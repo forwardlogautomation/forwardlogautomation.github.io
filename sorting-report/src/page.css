@@ -92,3 +92,5 @@ td a{color:var(--brand);font-weight:800;text-decoration:none;margin-right:10px}
   .show-m{display:block}
   td{white-space:normal}
 }
+@media(min-width:641px){.overlay{align-items:center}.sheet{border-radius:18px}}
+.sheet textarea{min-height:0}

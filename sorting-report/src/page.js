@@ -302,9 +302,10 @@ function daysChart(days, label) {
   return '<div class="mini">' + days.map(function (x) { return '<div title="' + esc(dayTxt(x.day, true)) + '"><small>' + n0(x.sorted) + '</small><i style="height:' + Math.max(1, Math.round(x.sorted / mx * 80)) + '%"></i></div>'; }).join('') + '</div>' +
     '<div class="mlab">' + days.map(function (x) { return '<span>' + (days.length <= 8 ? DOW[dOf(x.day).getDay()] : dOf(x.day).getDate()) + '</span>'; }).join('') + '</div>';
 }
-function fileBtns(pdf, xlsx, folderOnly) {
+function fileBtns(pdf, xlsx, shareId) {
   return '<div class="btns">' + (pdf ? '<a class="btn sm" data-file="1" href="' + esc(pdf) + '" target="_blank" rel="noopener">Open PDF</a>' : '') +
-    (xlsx ? '<a class="btn sm sec" data-file="1" href="' + esc(xlsx) + '" target="_blank" rel="noopener">Open Excel</a>' : '') + '</div>';
+    (xlsx ? '<a class="btn sm sec" data-file="1" href="' + esc(xlsx) + '" target="_blank" rel="noopener">Open Excel</a>' : '') +
+    (shareId ? '<button class="btn sm sec" type="button" data-share="' + esc(shareId) + '">✉ Email</button>' : '') + '</div>';
 }
 function resultHtml(p, r, mine) {
   var h = '<h2>Result' + (r ? ' <span class="sp chip ' + ({ Done: 'ok', Failed: 'bad', Running: 'warn' }[r.status] || '') + '">' + esc(r.status === 'Done' ? 'Done ' + hm(r.done) : r.status) + '</span>' : '') + '</h2>';
@@ -320,7 +321,7 @@ function resultHtml(p, r, mine) {
       h += '<div class="res"><div><b>' + n0(x.sorted) + '</b><span>Sorted pcs</span></div><div><b>' + (x.fill == null ? '–' : x.fill + '%') + '</b><span>Fill</span></div>' +
         '<div><b>' + n0(x.rate) + '</b><span>Adj pcs/h</span></div><div><b class="' + (x.rejects ? 'r' : '') + '">' + n0(x.rejects) + '</b><span>Rejects</span></div></div>';
       h += x.flags.slice(0, 3).map(function (f) { return '<div class="flag">⚠ ' + esc(f) + '</div>'; }).join('') + (x.flags.length > 3 ? '<div class="muted">+ ' + (x.flags.length - 3) + ' more in the PDF</div>' : '');
-      h += daysChart(x.days) + fileBtns(x.pdf, x.xlsx);
+      h += daysChart(x.days) + fileBtns(x.pdf, x.xlsx, x.id);
     } else {
       h += '<p style="margin:0 0 4px;font-weight:600">' + esc(r.result) + '</p>';
       var pdf = r.files.find(function (u) { return /pdf/i.test(u); }) || r.files[0], xl = r.files.find(function (u) { return u !== pdf; });
@@ -370,7 +371,8 @@ function libHtml(p, reps) {
       '<td class="hide-m"><span class="chip ' + ({ weekly: 'brand', request: 'warn' }[r.kind] || '') + '">' + kindTxt(r.kind) + '</span></td><td class="hide-m">' + esc(madeTxt(r.made)) + (r.kind === 'request' && r.by ? ' · ' + esc(r.by.split('@')[0]) : '') + '</td>' +
       '<td class="n">' + n0(r.sorted) + '</td><td class="n hide-m">' + (r.fill == null ? '–' : r.fill) + '</td><td class="n hide-m">' + n0(r.rejects) + '</td><td>' +
       (r.expired ? '<span class="muted" title="On-request files are kept 7 days. Generate it again if you need it.">Removed</span>' : '') +
-      (r.expired ? '' : r.pdf ? '<a data-file="1" href="' + esc(r.pdf) + '" target="_blank" rel="noopener">PDF</a>' : '') + (!r.expired && r.xlsx ? '<a data-file="1" href="' + esc(r.xlsx) + '" target="_blank" rel="noopener">Excel</a>' : '') + '</td></tr>';
+      (r.expired ? '' : r.pdf ? '<a data-file="1" href="' + esc(r.pdf) + '" target="_blank" rel="noopener">PDF</a>' : '') + (!r.expired && r.xlsx ? '<a data-file="1" href="' + esc(r.xlsx) + '" target="_blank" rel="noopener">Excel</a>' : '') +
+      (!r.expired && (r.pdf || r.xlsx) ? '<a href="#" data-share="' + esc(r.id) + '" title="Email this report">Email</a>' : '') + '</td></tr>';
   });
   h += '</tbody></table></div>';
   if (list.length > l.n) h += '<div class="more"><button class="btn sm sec" id="libmore" type="button">Show more (' + (list.length - l.n) + ')</button></div>';
@@ -399,6 +401,54 @@ document.addEventListener('click', function (e) {
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
     toast('Downloaded ' + f.name);
   }).catch(function (err) { toast(err.message, true); }).then(function () { delete a.dataset.busy; });
+});
+
+/* ---------- email a report ---------- */
+function findReport(id) {
+  var d = S.proj[S.key]; if (!d) return null;
+  var r = d.reports.find(function (x) { return x.id === id; });
+  if (!r) d.myRequests.forEach(function (q) { if (q.report && q.report.id === id) r = q.report; });
+  return r;
+}
+function openShare(id) {
+  var r = findReport(id), d = S.proj[S.key]; if (!r || !d) return;
+  var saved = ls(K + 'to_' + S.key) || '';
+  var o = openSheet('<h3>Email this report</h3><div class="sub">' + esc(d.project.name) + ' · ' + esc(repLabel(r)) + ' · ' + n0(r.sorted) + ' sorted pcs</div>' +
+    '<label for="sh_to">To (email addresses, separated by commas)</label><textarea id="sh_to" rows="2" placeholder="name@company.com, other@company.com" autocomplete="email">' + esc(saved) + '</textarea>' +
+    '<label for="sh_note">Message (optional)</label><textarea id="sh_note" rows="3" placeholder="Hi, please find the sorting report attached."></textarea>' +
+    '<label>Attach</label><div class="inrow">' + (r.pdf ? '<label class="cb"><input type="checkbox" id="sh_pdf" checked>PDF summary</label>' : '') +
+    (r.xlsx ? '<label class="cb"><input type="checkbox" id="sh_xlsx"' + (r.pdf ? '' : ' checked') + '>Excel history</label>' : '') + '</div>' +
+    '<p class="muted" style="margin:10px 0 0">You get a copy, and replies come to you. Up to 10 people per email.</p>' +
+    '<div class="btns"><button class="btn sec" type="button" id="sh_cancel">Cancel</button><button class="btn" type="button" id="sh_send">Send email</button></div>');
+  $('#sh_cancel', o).onclick = function () { o.close(); };
+  $('#sh_send', o).onclick = function () {
+    var to = $('#sh_to', o).value.split(/[\s,;]+/).map(function (x) { return x.trim(); }).filter(Boolean), files = [];
+    if ($('#sh_pdf', o) && $('#sh_pdf', o).checked) files.push('pdf');
+    if ($('#sh_xlsx', o) && $('#sh_xlsx', o).checked) files.push('xlsx');
+    if (!to.length) return toast('Type at least one email address', true);
+    if (!files.length) return toast('Tick PDF or Excel', true);
+    var bad = to.filter(function (x) { return !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(x); });
+    if (bad.length) return toast('Check this email address: ' + bad[0], true);
+    api('share', [{ id: id, to: to, note: $('#sh_note', o).value, files: files }]).then(function (res) {
+      ls(K + 'to_' + S.key, to.join(', '));
+      o.close(); toast('Sent to ' + res.sent + (res.sent === 1 ? ' person' : ' people'));
+    }).catch(function (e) { toast(e.message, true); });
+  };
+}
+function openSheet(html) {
+  var o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
+  function close() { o.remove(); document.removeEventListener('keydown', key); }
+  function key(e) { if (e.key === 'Escape') close(); }
+  o.addEventListener('mousedown', function (e) { if (e.target === o) close(); });
+  document.addEventListener('keydown', key);
+  document.body.appendChild(o); o.close = close;
+  var f = o.querySelector('textarea'); if (f && matchMedia('(min-width:641px)').matches) f.focus();
+  return o;
+}
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('[data-share]'); if (!a) return;
+  e.preventDefault(); openShare(a.getAttribute('data-share'));
 });
 
 /* ---------- start ---------- */
