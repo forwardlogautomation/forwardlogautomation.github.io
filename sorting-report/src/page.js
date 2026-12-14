@@ -308,7 +308,7 @@ function fileBtns(pdf, xlsx, folderOnly) {
 }
 function resultHtml(p, r, mine) {
   var h = '<h2>Result' + (r ? ' <span class="sp chip ' + ({ Done: 'ok', Failed: 'bad', Running: 'warn' }[r.status] || '') + '">' + esc(r.status === 'Done' ? 'Done ' + hm(r.done) : r.status) + '</span>' : '') + '</h2>';
-  if (!r) return h + '<p class="muted" style="margin:0">Pick a period and press <b>Generate report</b>. The site PC makes the report, usually within a minute or two, and it shows up here and in Google Drive.</p>' + prevHtml(mine, null);
+  if (!r) return h + '<p class="muted" style="margin:0">Pick a period and press <b>Generate report</b>. The site PC makes the report, usually within a minute or two, and you download it here. Reports you ask for are kept for 7 days; daily and weekly reports are also saved in the SORTING REPORT folder in Google Drive.</p>' + prevHtml(mine, null);
   h += stepsHtml(r.status) + '<div class="ptitle">' + esc(reqTitle(r)) + (r.site && p.sites.length > 1 ? ' · ' + esc(r.site) : '') + ' <span class="muted">· asked ' + esc(madeTxt(r.requested)) + '</span></div>';
   if (r.status === 'Waiting') h += '<p class="muted" style="margin:0">Waiting for the site PC to pick it up' + (p.online && p.online.up ? ' (it checks every minute).' : '. The site PC is offline, so this waits until it is back on.') + '</p>';
   else if (r.status === 'Running') h += '<p class="muted" style="margin:0">The site PC is reading the sorter and making the files' + (r.picked ? ' (started ' + hm(r.picked) + ')' : '') + '. A long period can take a few minutes.</p>';
@@ -369,7 +369,8 @@ function libHtml(p, reps) {
       '<div class="show-m">' + chip + (multi ? ' <span class="muted">' + esc(r.site) + '</span>' : '') + '</div></td>' + (multi ? '<td class="hide-m">' + esc(r.site) + '</td>' : '') +
       '<td class="hide-m"><span class="chip ' + ({ weekly: 'brand', request: 'warn' }[r.kind] || '') + '">' + kindTxt(r.kind) + '</span></td><td class="hide-m">' + esc(madeTxt(r.made)) + (r.kind === 'request' && r.by ? ' · ' + esc(r.by.split('@')[0]) : '') + '</td>' +
       '<td class="n">' + n0(r.sorted) + '</td><td class="n hide-m">' + (r.fill == null ? '–' : r.fill) + '</td><td class="n hide-m">' + n0(r.rejects) + '</td><td>' +
-      (r.pdf ? '<a data-file="1" href="' + esc(r.pdf) + '" target="_blank" rel="noopener">PDF</a>' : '') + (r.xlsx ? '<a data-file="1" href="' + esc(r.xlsx) + '" target="_blank" rel="noopener">Excel</a>' : '') + '</td></tr>';
+      (r.expired ? '<span class="muted" title="On-request files are kept 7 days. Generate it again if you need it.">Removed</span>' : '') +
+      (r.expired ? '' : r.pdf ? '<a data-file="1" href="' + esc(r.pdf) + '" target="_blank" rel="noopener">PDF</a>' : '') + (!r.expired && r.xlsx ? '<a data-file="1" href="' + esc(r.xlsx) + '" target="_blank" rel="noopener">Excel</a>' : '') + '</td></tr>';
   });
   h += '</tbody></table></div>';
   if (list.length > l.n) h += '<div class="more"><button class="btn sm sec" id="libmore" type="button">Show more (' + (list.length - l.n) + ')</button></div>';
