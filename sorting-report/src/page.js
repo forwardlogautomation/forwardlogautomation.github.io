@@ -303,8 +303,8 @@ function daysChart(days, label) {
     '<div class="mlab">' + days.map(function (x) { return '<span>' + (days.length <= 8 ? DOW[dOf(x.day).getDay()] : dOf(x.day).getDate()) + '</span>'; }).join('') + '</div>';
 }
 function fileBtns(pdf, xlsx, folderOnly) {
-  return '<div class="btns">' + (pdf ? '<a class="btn sm" href="' + esc(pdf) + '" target="_blank" rel="noopener">Open PDF</a>' : '') +
-    (xlsx ? '<a class="btn sm sec" href="' + esc(xlsx) + '" target="_blank" rel="noopener">Open Excel</a>' : '') + '</div>';
+  return '<div class="btns">' + (pdf ? '<a class="btn sm" data-file="1" href="' + esc(pdf) + '" target="_blank" rel="noopener">Open PDF</a>' : '') +
+    (xlsx ? '<a class="btn sm sec" data-file="1" href="' + esc(xlsx) + '" target="_blank" rel="noopener">Open Excel</a>' : '') + '</div>';
 }
 function resultHtml(p, r, mine) {
   var h = '<h2>Result' + (r ? ' <span class="sp chip ' + ({ Done: 'ok', Failed: 'bad', Running: 'warn' }[r.status] || '') + '">' + esc(r.status === 'Done' ? 'Done ' + hm(r.done) : r.status) + '</span>' : '') + '</h2>';
@@ -369,7 +369,7 @@ function libHtml(p, reps) {
       '<div class="show-m">' + chip + (multi ? ' <span class="muted">' + esc(r.site) + '</span>' : '') + '</div></td>' + (multi ? '<td class="hide-m">' + esc(r.site) + '</td>' : '') +
       '<td class="hide-m"><span class="chip ' + ({ weekly: 'brand', request: 'warn' }[r.kind] || '') + '">' + kindTxt(r.kind) + '</span></td><td class="hide-m">' + esc(madeTxt(r.made)) + (r.kind === 'request' && r.by ? ' · ' + esc(r.by.split('@')[0]) : '') + '</td>' +
       '<td class="n">' + n0(r.sorted) + '</td><td class="n hide-m">' + (r.fill == null ? '–' : r.fill) + '</td><td class="n hide-m">' + n0(r.rejects) + '</td><td>' +
-      (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank" rel="noopener">PDF</a>' : '') + (r.xlsx ? '<a href="' + esc(r.xlsx) + '" target="_blank" rel="noopener">Excel</a>' : '') + '</td></tr>';
+      (r.pdf ? '<a data-file="1" href="' + esc(r.pdf) + '" target="_blank" rel="noopener">PDF</a>' : '') + (r.xlsx ? '<a data-file="1" href="' + esc(r.xlsx) + '" target="_blank" rel="noopener">Excel</a>' : '') + '</td></tr>';
   });
   h += '</tbody></table></div>';
   if (list.length > l.n) h += '<div class="more"><button class="btn sm sec" id="libmore" type="button">Show more (' + (list.length - l.n) + ')</button></div>';
@@ -382,6 +382,23 @@ function bindLib(p, reps) {
   var q = $('#libq'); if (q) q.oninput = function () { l.q = q.value.trim(); l.n = 30; redraw(true); };
   var more = $('#libmore'); if (more) more.onclick = function () { l.n += 50; redraw(); };
 }
+
+/* ---------- files: download through the portal (no Google Drive sign-in) ---------- */
+function fileId(u) { var m = String(u).match(/\/d\/([\w-]{10,})/) || String(u).match(/[?&]id=([\w-]{10,})/); return m ? m[1] : ''; }
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[data-file]'); if (!a) return;
+  var id = fileId(a.getAttribute('href')); if (!id) return;          // not a Drive link: open it normally
+  e.preventDefault();
+  if (a.dataset.busy) return; a.dataset.busy = '1';
+  api('file', [id]).then(function (f) {
+    var bin = atob(f.b64), u8 = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([u8], { type: f.mime })), d = document.createElement('a');
+    d.href = url; d.download = f.name; document.body.appendChild(d); d.click(); d.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    toast('Downloaded ' + f.name);
+  }).catch(function (err) { toast(err.message, true); }).then(function () { delete a.dataset.busy; });
+});
 
 /* ---------- start ---------- */
 (function start() {
