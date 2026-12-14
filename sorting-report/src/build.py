@@ -40,7 +40,7 @@ html = f'''<!doctype html>
 {wide}
 </head>
 <body>
-<script>window.FL_LOADER={{"quiet": ["status"], "messages": {{"request": "Sending your request\\u2026", "file": "Getting the file\\u2026", "share": "Sending the email\\u2026"}}, "app": "Sorting Report"}}</script>
+<script>window.FL_LOADER={{"quiet": ["status", "contacts"], "messages": {{"request": "Sending your request\\u2026", "file": "Getting the file\\u2026", "share": "Sending the email\\u2026", "sharePreview": "Making the preview\\u2026"}}, "app": "Sorting Report"}}</script>
 {loader}
 <header class="top">
   <a class="logolink" id="logoHome" href="./" aria-label="Home" title="Home"><img class="logo" alt="Forwardlog" src="/logo.png"></a>

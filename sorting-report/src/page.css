@@ -94,3 +94,21 @@ td a{color:var(--brand);font-weight:800;text-decoration:none;margin-right:10px}
 }
 @media(min-width:641px){.overlay{align-items:center}.sheet{border-radius:18px}}
 .sheet textarea{min-height:0}
+
+/* email form */
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:46px;padding:5px 6px;border:1.5px solid #CBD3CB;border-radius:11px;background:#fff;cursor:text}
+.chips:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(95,122,97,.22)}
+.chips input{flex:1;min-width:140px;border:0;box-shadow:none!important;padding:6px 4px;outline:none}
+.chipx{display:inline-flex;align-items:center;gap:4px;background:var(--brand-lt);color:var(--brand-dk);border-radius:999px;padding:4px 4px 4px 10px;font-size:13px;font-weight:600;max-width:100%}
+.chipx.ext{background:#FDF1DC;color:#8A5A12}
+.chipx button{border:0;background:none;color:inherit;opacity:.6;font-size:12px;padding:2px 6px;cursor:pointer;border-radius:99px}
+.chipx button:hover{opacity:1;background:rgba(0,0,0,.06)}
+.sugs{border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);margin-top:4px;overflow:hidden;background:#fff;position:relative;z-index:5}
+.sug{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.sug:last-child{border-bottom:0}.sug.on,.sug:hover{background:var(--brand-lt)}
+.sug .av{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center}
+.sug.raw .av{background:#B7791F}
+.sug b{display:block;font-size:13px;overflow-wrap:anywhere}.sug small{display:block;font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.two{grid-template-columns:1fr;gap:0}}
+.mailprev{width:100%;height:60vh;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:8px}
