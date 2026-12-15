@@ -1,0 +1,34 @@
+# 3D Simulation portal
+
+forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our sorting sites.
+
+- **All sites:** one card per system from the sorter registry, with search and a filter (3D ready / waiting for layout).
+- **A site with a model:** the model fills the screen under the header (camera views, live parcel flow, drawing
+  dimensions). Full screen button. NINSO has two layouts: V22 (current) and the previous V21, switched inside the model.
+- **A site without a model:** what is needed to build one (layout drawing, photos, chute list, heights and speeds).
+
+| Site | Model | Opened as |
+|---|---|---|
+| JIFEE wheel sorter | `sites/jifee.html` | `sites/jifee.html#embed` (portal header shows the title) |
+| NINSO AirRob + T-sort + seeding, layout V22 | `sites/ninso.html` | as is (keeps its own layout switch) |
+| NINSO previous layout V21 | `sites/ninso-v21.html` | from the V22 model's layout switch |
+| AD Trends wheel sorter | `sites/ad-trends.html` | `sites/ad-trends.html#embed` |
+
+The models are self-contained pages that load three.js 0.160.0 from cdn.jsdelivr.net. They use the shared
+`/fonts/fonts.css`; their localStorage keys start with `s3d_`.
+
+## Access
+
+No backend of its own. After the shared Google sign-in (`fl_auth`), the page asks the control centre's `myPortals`
+whether this person may open portal key `3d-simulation` (control-centre admins always may). Who can open it is set in
+Settings → Access once the `3d-simulation` column exists in the Access tab of the Forwardlog Admin Portal sheet.
+
+The repo is public, so the model files themselves can be opened by anyone who has a direct link to them; the sign-in
+only guards the portal page.
+
+## Add or update a model
+
+1. Put the model page in `sites/<id>.html` and a 960 × 540 picture in `img/<id>.jpg`.
+2. In `src/page.js`, set that site's entry in `SITES` to `status: 'ready'` with `model` and `img`.
+3. `python3 src/build.py` (takes the shared base styles, FL-WIDE v1, FL-LOADER v2 and the control-centre API URL
+   from `../index.html`) and commit `index.html` with the sources.

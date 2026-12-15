@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5F7A61">
+<title>All sites · 3D Simulation · Forwardlog</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="prefetch" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" as="script" crossorigin="anonymous">
+<style>:root{--brand:#5F7A61;--brand-dk:#475C4A;--brand-lt:#E9F0E9;--brand-ink:#fff;--bg:#F3F5F2;--card:#fff;--ink:#262A27;--grey:#6B6B6B;--muted:#7A807B;--line:#E2E7E2;--ok:#2E7D4F;--ok-bg:#E2F3E8;--bad:#C0392B;--bad-bg:#FBE4E1;--warn:#B7791F;--warn-bg:#FDF1DC;--info:#2A5D9F;--info-bg:#E7F1FB;--radius:14px;--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(40,60,45,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:3px solid var(--brand);padding:8px 12px 6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+header.top .logo{height:58px;width:auto;margin:-4px auto -4px 0;display:block;min-width:60px}
+header.top .logo[src=""]{visibility:hidden}
+header.top .htitle{order:3;flex:1 0 100%;display:flex;align-items:baseline;gap:8px;padding:5px 2px 0;border-top:1px solid var(--line)}
+header.top .app{font-size:10px;font-weight:800;letter-spacing:1.6px;color:var(--brand);text-transform:uppercase}
+header.top h1{font-size:15px;font-weight:700;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+header.top .hlink{font-size:13px;font-weight:700;color:var(--brand-dk);text-decoration:none;padding:4px 2px}
+header.top button{background:var(--brand-lt);color:var(--brand-dk);border:0;border-radius:10px;padding:7px 11px;font-weight:700;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#acct{display:flex;align-items:center;gap:8px}
+#acct .av{width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+#acct .who{line-height:1.15;text-align:right}#acct .who b{display:block;font-size:12.5px}#acct .who span{display:block;font-size:11px;color:var(--muted)} #acct button{margin-left:2px} header.top .htitle{min-height:33px;box-sizing:border-box} header.top .htitle .app{line-height:14.5px} header.top .htitle h1{line-height:21.75px} header.top .htitle .hlink{align-self:center} #n_client,#n_solution,#f_client,#f_solution{text-transform:uppercase} .solpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 6px} .solbox{display:flex;align-items:center;gap:8px;margin:0;padding:9px 10px;border:1.5px solid #CBD3CB;border-radius:11px;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;background:#fff} .solbox input{width:auto;margin:0;padding:0;accent-color:var(--brand)} .solbox:has(input:checked){border-color:var(--brand);background:var(--brand-lt)} .solother{text-transform:uppercase} @media (max-width:560px){header.top .logo{height:46px;margin:-2px auto -2px 0}}
+@media (max-width:640px){#acct .who{display:none}}
+main{max-width:900px;margin:0 auto;padding:14px 12px 120px}
+footer.tag{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.4px;padding:4px 0 22px}footer.tag b{color:var(--brand)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card h2{font-size:13px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.8px;color:var(--grey);font-weight:700}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 5px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid #CBD3CB;border-radius:11px;background:#fff;color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(95,122,97,.22)}
+input[type=checkbox],input[type=radio]{width:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:11px;padding:12px 16px;min-height:44px;font:inherit;font-size:15px;font-weight:700;background:var(--brand);color:#fff;cursor:pointer;text-decoration:none}
+.btn:active{transform:scale(.97);filter:brightness(.93)}.btn.sec{background:#EDF1ED;color:var(--ink)}.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}.btn.sm{padding:8px 12px;font-size:13px;min-height:36px}.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1 1 150px}.muted{color:var(--muted);font-size:12.5px}.hidden{display:none!important}
+.chip{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.4px;padding:4px 9px;border-radius:999px;background:#ECEFEC;color:#4B524C;text-transform:uppercase;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.brand{background:var(--brand-lt);color:var(--brand-dk)}.chip.info{background:var(--info-bg);color:var(--info)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.stat{background:#F7F9F7;border:1.5px solid var(--line);border-radius:12px;padding:9px 2px 8px;text-align:center;cursor:pointer;font:inherit;color:inherit}
+.stat b{display:block;font-size:24px;font-weight:800;line-height:1.1}.stat span{display:block;line-height:1.2;margin-top:3px;font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:700;letter-spacing:.2px}
+.stat.on{border-color:var(--brand);background:var(--brand-lt)}
+.stat.me b{color:var(--ok)}.stat.sales b{color:var(--warn)}.stat.client b{color:var(--info)}
+.toolbar{display:flex;gap:8px;margin:12px 0 10px;flex-wrap:wrap;align-items:center}.toolbar input[type=search]{flex:2 1 160px;min-width:0}.toolbar select{flex:1 1 130px;min-width:0}
+.toggle{display:flex;flex:1 0 100%;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--grey);margin:0}
+.list{list-style:none;margin:0;padding:0}
+.list li.pj{background:#fff;border:1px solid var(--line);border-left:5px solid #CBD3CB;border-radius:12px;padding:12px 10px 12px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start;cursor:pointer;box-shadow:var(--shadow)}
+.list li.pj.w-me{border-left-color:var(--ok)}.list li.pj.w-sales{border-left-color:#E0A33A}.list li.pj.w-client{border-left-color:#4F8AD1}.list li.pj.w-hold{border-left-color:#9AA19B;background:#FAFBFA}
+.pj .main{flex:1;min-width:0}.pj .t1{font-size:15px}.pj .t1 b{font-weight:700}.pj .clock{font-size:12px;color:var(--grey);margin-top:6px}.pj .na{font-size:13px;color:var(--ink);margin-top:3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.empty{text-align:center;color:var(--muted);padding:26px 10px}
+details.done{margin-top:14px}details.done summary{cursor:pointer;font-weight:700;color:var(--grey);padding:10px 4px;font-size:13px}
+.stagebar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.stagebar button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 1px;font:inherit;font-size:9.5px;font-weight:700;color:var(--grey);cursor:pointer;line-height:1.2;min-height:60px;min-width:0;overflow-wrap:anywhere}
+.stagebar button b{display:block;font-size:15px;color:var(--ink)}
+.stagebar button.on{background:var(--brand);border-color:var(--brand);color:#fff}.stagebar button.on b{color:#fff}
+@media (max-width:480px){.stagebar{grid-template-columns:repeat(3,minmax(0,1fr))}.stagebar button{font-size:11px;min-height:58px}}
+.seg{display:flex;gap:6px;margin-top:10px}.seg button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 6px;font:inherit;font-size:13px;font-weight:700;color:var(--grey);cursor:pointer;min-height:44px}
+.seg button.on{background:var(--brand-lt);border-color:var(--brand);color:var(--brand-dk)}
+dl.facts{display:grid;grid-template-columns:130px 1fr;gap:8px 10px;margin:0}dl.facts dt{font-size:12px;font-weight:600;color:var(--muted)}dl.facts dd{margin:0;word-break:break-word}
+@media (max-width:480px){dl.facts{grid-template-columns:1fr}dl.facts dt{margin-top:6px}}
+.tl{list-style:none;margin:0;padding:0}.tl li{border-left:3px solid var(--line);padding:2px 0 14px 12px;margin-left:5px;position:relative}
+.tl li:before{content:"";position:absolute;left:-8px;top:4px;width:11px;height:11px;border-radius:50%;background:var(--brand)}
+.tl li.undone{opacity:.5}.tl .d{font-size:12px;color:var(--muted)}.tl .n{margin-top:2px;white-space:pre-wrap;word-break:break-word}
+.actionbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px max(12px, calc((100% - 900px) / 2 + 12px)) calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:25}
+.actionbar .btn{flex:1;padding:12px 8px}
+.fab{position:fixed;right:max(14px, calc((100% - 900px) / 2 + 14px));bottom:calc(18px + env(safe-area-inset-bottom));z-index:24;box-shadow:0 6px 18px rgba(40,60,45,.35);border-radius:999px;padding:14px 20px}
+.overlay{position:fixed;inset:0;background:rgba(20,28,22,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sheet h3{margin:0 0 4px;font-size:17px}.sheet .sub{color:var(--muted);font-size:13px;margin-bottom:6px}
+.sheet .btns{display:flex;gap:8px;margin-top:16px}.sheet .btns .btn{flex:1}
+.chipsel{display:flex;flex-wrap:wrap;gap:6px}.chipsel button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--grey);cursor:pointer;min-height:40px}
+.chipsel button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.hint{background:var(--info-bg);color:var(--info);border-radius:10px;padding:8px 10px;font-size:12.5px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;z-index:60;font-weight:600;max-width:90vw}
+.toast.err{background:var(--bad)}
+#wall{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+#wall .box{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:26px 22px;max-width:380px;width:100%;text-align:center}
+#wall img{height:64px;margin-bottom:6px}#wall h2{font-size:17px;margin:6px 0 4px}#wall p{color:var(--muted);font-size:13px;margin:0 0 16px}
+#wall #gbtn{display:flex;justify-content:center;min-height:44px}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:10.5px;color:var(--muted);text-transform:uppercase;font-weight:700;white-space:nowrap}
+table select,table input[type=date]{font-size:14px;padding:7px 8px;min-width:130px}
+.tablewrap table{min-width:1020px}
+td select[data-k=stage]{min-width:180px}
+tr.check td{background:var(--warn-bg)}
+@media print{header.top button,.noprint{display:none!important}body{background:#fff}.card{border:0;box-shadow:none}}
+header.top .logolink{display:block;flex:0 0 auto;margin-right:auto;line-height:0;cursor:pointer;border-radius:6px}header.top .logolink .logo{margin-left:0;margin-right:0}header.top .logolink:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+</style>
+<style>
+/* 3D Simulation: page styles (on top of the shared Forwardlog base styles) */
+main{max-width:1200px;padding:14px 16px 28px}
+.empty{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px;color:var(--muted);text-align:center}
+header.top .htitle{align-items:center;flex-wrap:nowrap;min-height:36px}
+header.top .htitle h1{flex:0 1 auto;min-width:0}
+.flhub{font-size:11px;font-weight:700;letter-spacing:.3px;color:#5F7A61;text-decoration:none;white-space:nowrap;margin-right:8px}
+.back{font-size:13px;font-weight:800;color:var(--brand-dk);background:var(--brand-lt);border-radius:8px;padding:4px 10px;text-decoration:none;margin-right:4px;white-space:nowrap}
+.hsp{flex:1}
+header.top .htitle .fsbtn{min-height:32px;padding:0 12px;white-space:nowrap}
+body.insite header.top .htitle .app{display:none}
+@media (max-width:560px){body.insite .fsbtn,body.insite .htitle .chip{display:none}}
+
+/* home: hero with counts */
+.hero{background:linear-gradient(135deg,var(--brand),var(--brand-dk));color:#fff;border:0;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px 24px;align-items:center;padding:22px}
+.hero h2{color:rgba(255,255,255,.8)}
+.hero .big{font-size:clamp(24px,3.2vw,34px);font-weight:800;line-height:1.08;margin:0 0 8px;text-wrap:balance}
+.hero p{margin:0;max-width:60ch;color:rgba(255,255,255,.9)}
+.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hstats div{background:rgba(255,255,255,.12);border-radius:12px;padding:12px 10px}
+.hstats b{display:block;font-size:30px;font-weight:800;line-height:1}
+.hstats span{font-size:12px;font-weight:600;color:rgba(255,255,255,.88)}
+@media (max-width:700px){.hero{grid-template-columns:1fr;padding:18px}}
+
+/* search and filter */
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 12px}
+.tools input{flex:1 1 240px;width:auto;min-height:44px}
+.ftabs{display:flex;gap:6px;overflow-x:auto}
+.ftabs button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:0 14px;min-height:40px;font:inherit;font-size:13px;font-weight:600;color:var(--grey);cursor:pointer}
+.ftabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+
+/* site cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.site{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s;animation:site-in .4s ease both;animation-delay:calc(var(--n,0) * 50ms)}
+.site:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(0,0,0,.05),0 10px 26px rgba(40,60,45,.13)}
+.site:active{transform:scale(.985)}
+.site:focus-visible{outline:3px solid rgba(95,122,97,.35);outline-offset:2px}
+@keyframes site-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pic{position:relative;aspect-ratio:16/9;background:var(--brand-lt);display:grid;place-items:center;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic svg{width:72%;height:auto}
+.pic .ov{position:absolute;left:10px;bottom:10px;font-size:12px;font-weight:700;color:var(--brand-dk);background:#fff;padding:3px 8px;border-radius:999px}
+.sbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.row1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.row1 h3{margin:0;font-size:18px;font-weight:800}
+.sys{margin:0;color:var(--grey);font-weight:600;font-size:14px}
+dl.sf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:6px 0 0;font-size:13px}
+dl.sf dt{color:var(--grey)}dl.sf dd{margin:0;font-weight:600;text-align:right}
+.open{margin-top:auto;padding-top:10px;font-weight:700;font-size:13.5px;color:var(--brand)}
+
+/* a site with no model yet */
+.todo{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:center}
+.tpic{background:var(--brand-lt);border-radius:12px;aspect-ratio:16/9;display:grid;place-items:center}
+.tpic svg{width:78%}
+.todo h3{margin:0 0 2px;font-size:24px;font-weight:800}
+.todo p{margin:8px 0 0}
+.need{list-style:none;counter-reset:n;margin:0;padding:0;display:grid;gap:10px}
+.need li{counter-increment:n;display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 10px}
+.need li::before{content:counter(n);grid-row:span 2;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
+.need b{font-weight:700}.need span{color:var(--grey);font-size:14px}
+.note{color:var(--grey);font-size:13px;margin:12px 0 0}
+@media (max-width:640px){.todo{grid-template-columns:1fr}}
+
+/* a site with a model: the model fills the screen under the header */
+#frameWrap{position:fixed;left:0;right:0;bottom:0;top:var(--hh,96px);background:#dedcd6}
+#frameWrap iframe{width:100%;height:100%;border:0;display:block}
+body.inmodel{overflow:hidden}
+
+/* no access */
+.noacc{max-width:560px;margin:30px auto;text-align:center}
+.noacc img{width:72px;height:72px;border-radius:16px;box-shadow:var(--shadow);margin-bottom:8px}
+.noacc h2{justify-content:center}
+.noacc p{color:var(--grey);margin:6px 0 16px}
+@media (prefers-reduced-motion:reduce){.site{animation:none;transition:none}.site:hover,.site:active{transform:none}}
+</style>
+<style id="fl-wide">
+/* FL-WIDE v1: on a computer (761px and wider) every portal uses the full width from the left edge,
+   lined up with the logo; no centred column. Phones are unchanged. */
+@media (min-width:761px){
+  main,main.hub,main.wide,.wrap,.topbar-in{max-width:none!important;margin-left:0!important;margin-right:0!important}
+  .actionbar{padding-left:12px!important;padding-right:12px!important}
+  .fab{right:14px!important}
+  .ftag{max-width:none!important;margin-left:0!important;margin-right:0!important}
+}
+</style>
+</head>
+<body>
+<script>window.FL_LOADER={"quiet": [], "messages": {}, "app": "3D Simulation"}</script>
+<!-- FL-LOADER v2: Forwardlog loading signs (splash, top bar, button spinner, long-job card). Paste right after <body>. -->
+<style id="fl-loader-css">
+#fl-splash{position:fixed;inset:0;z-index:9999;background:#F3F5F2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .3s ease}
+#fl-splash.fl-hide{opacity:0;pointer-events:none}
+#fl-splash .fl-mark{height:64px;width:auto;max-width:70vw}
+#fl-splash .fl-word{font:800 30px/1 Montserrat,system-ui,sans-serif;letter-spacing:.5px;color:#6B6B6B}
+#fl-splash .fl-word b{color:#5F7A61}
+#fl-splash .fl-app{font:800 11px/1 Montserrat,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#5F7A61}
+.fl-track{width:150px;height:4px;border-radius:9px;background:#DCE3DC;overflow:hidden;position:relative}
+.fl-track i,#fl-bar i{position:absolute;top:0;bottom:0;width:40%;border-radius:9px;background:#5F7A61;animation:fl-slide 1.1s ease-in-out infinite}
+@keyframes fl-slide{0%{left:-40%}100%{left:100%}}
+#fl-bar{position:fixed;left:0;right:0;top:0;height:3px;z-index:9998;overflow:hidden;opacity:0;transition:opacity .2s;pointer-events:none;background:rgba(95,122,97,.15)}
+#fl-bar.fl-on{opacity:1}
+#fl-bar i{width:30%;background:linear-gradient(90deg,#5F7A61,#8FB092)}
+.fl-busy{position:relative!important;color:transparent!important;pointer-events:none!important;opacity:.85}
+.fl-busy *{visibility:hidden}
+.fl-busy::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2.5px solid currentColor;border-color:rgba(255,255,255,.45);border-top-color:#fff;animation:fl-spin .7s linear infinite;visibility:visible}
+.fl-busy.fl-light::after{border-color:rgba(95,122,97,.3);border-top-color:#5F7A61}
+@keyframes fl-spin{to{transform:rotate(360deg)}}
+#fl-wait{position:fixed;inset:0;z-index:9997;background:rgba(38,42,39,.35);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s}
+#fl-wait.fl-on{opacity:1;pointer-events:auto}
+#fl-wait .fl-card{background:#fff;border-radius:14px;border-top:4px solid #5F7A61;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:22px 22px 18px;max-width:330px;width:100%;text-align:center;font:600 14.5px/1.45 Montserrat,system-ui,sans-serif;color:#262A27}
+#fl-wait .fl-ring{width:34px;height:34px;margin:0 auto 12px;border-radius:50%;border:3.5px solid #DCE3DC;border-top-color:#5F7A61;animation:fl-spin .8s linear infinite}
+#fl-wait small{display:block;margin-top:6px;font-weight:500;font-size:12.5px;color:#7A807B}
+@media (prefers-reduced-motion:reduce){.fl-track i,#fl-bar i{animation-duration:2.2s}#fl-splash{transition:none}}
+@media print{#fl-splash,#fl-bar,#fl-wait{display:none!important}}
+</style>
+<div id="fl-splash" aria-hidden="true"><div class="fl-word">FORWARD<b>LOG</b></div><div class="fl-app"></div><div class="fl-track"><i></i></div></div>
+<div id="fl-bar" aria-hidden="true"><i></i></div>
+<div id="fl-wait" role="status" aria-live="polite"><div class="fl-card"><div class="fl-ring"></div><div class="fl-msg">Working…</div><small>Please keep this page open.</small></div></div>
+<script>
+/* FL-LOADER v2. Settings per portal go in window.FL_LOADER before this script:
+   { app:'SortCheck', quiet:['poll','sync',...], messages:{fn:'Saving…'}, waitAfter:1500, splashMin:1100, logo:'/logo.png' }
+   v2: the logo is the shared file /logo.png (no Apps Script call, cached by the browser for every portal),
+   and the splash always stays at least splashMin ms so every portal opens the same way. */
+(function () {
+  var C = window.FL_LOADER || {}, quiet = ['getLogo', 'logClientError'].concat(C.quiet || []), msgs = C.messages || {};
+  var waitAfter = C.waitAfter || 1500, slow = 0, pending = 0, started = 0, lastBtn = null, lastBtnAt = 0, busyBtns = [], waitTimer = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var splash = $('fl-splash'), bar = $('fl-bar'), wait = $('fl-wait');
+  if (C.app) splash.querySelector('.fl-app').textContent = C.app;
+  // the shared logo file (falls back to the FORWARDLOG word if it cannot load)
+  try { var im = new Image(); im.className = 'fl-mark'; im.alt = 'Forwardlog';
+    im.onload = function () { var w = splash.querySelector('.fl-word'); if (w) w.parentNode.replaceChild(im, w); };
+    im.src = C.logo || '/logo.png'; } catch (e) {}
+  // logo copies the v1 portals kept in localStorage are no longer used
+  try { ['fl_logo', 'pp_logo', 'sc_logo', 'slc_logo'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+  var splashGone = false, loadedAt = 0, splashMin = C.splashMin == null ? 1100 : C.splashMin;
+  function hideSplash() {
+    if (splashGone) return;
+    var left = splashMin - (window.performance ? performance.now() : splashMin);
+    if (left > 0) { setTimeout(hideSplash, left); return; }
+    splashGone = true; splash.classList.add('fl-hide'); setTimeout(function () { splash.style.display = 'none'; }, 350);
+  }
+  setTimeout(hideSplash, C.splashMax || 9000);                    // never block the page for long
+  window.addEventListener('load', function () { loadedAt = Date.now(); setTimeout(function () { if (!started) hideSplash(); }, 900); });
+  // remember the last button / link pressed, so its own spinner can show
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button,.btn,[role=button],input[type=submit]');
+    if (b && !b.disabled && !(C.noSpin && b.matches(C.noSpin))) { lastBtn = b; lastBtnAt = Date.now(); }
+  }, true);
+  function fnOf(init) { try { return JSON.parse(init && init.body).fn || ''; } catch (e) { return ''; } }
+  function begin(fn) {
+    pending++; started++;
+    bar.classList.add('fl-on');
+    var b = lastBtn && Date.now() - lastBtnAt < 600 ? lastBtn : null; lastBtn = null;
+    if (b && b.offsetParent !== null) {
+      var bg = getComputedStyle(b).backgroundColor, m = bg.match(/\d+/g), light = m && (m[0] * 299 + m[1] * 587 + m[2] * 114) / 1000 > 150;
+      b.classList.add('fl-busy'); if (light) b.classList.add('fl-light'); b.setAttribute('aria-busy', 'true'); busyBtns.push(b);
+    }
+    var tracked = splashGone && !!(msgs[fn] || C.waitAll);
+    if (tracked) {
+      slow++;
+      setTimeout(function () { if (slow) { wait.querySelector('.fl-msg').textContent = msgs[fn] || 'Working…'; wait.classList.add('fl-on'); } }, waitAfter);
+    }
+    return tracked;
+  }
+  function endSlow() { slow = Math.max(0, slow - 1); if (!slow) wait.classList.remove('fl-on'); }
+  function end() {
+    pending = Math.max(0, pending - 1);
+    if (pending) return;
+    bar.classList.remove('fl-on');
+    busyBtns.forEach(function (b) { b.classList.remove('fl-busy', 'fl-light'); b.removeAttribute('aria-busy'); }); busyBtns = [];
+    if (!splashGone) setTimeout(function () { if (!pending) hideSplash(); }, 120);
+  }
+  var api = C.match || /script\.google(usercontent)?\.com\/macros\//;
+  var f0 = window.fetch;
+  window.fetch = function (url, init) {
+    var u = typeof url === 'string' ? url : (url && url.url) || '', fn = fnOf(init);
+    if (!api.test(u) || quiet.indexOf(fn) >= 0) return f0.apply(this, arguments);
+    var tracked = begin(fn), done = function () { if (tracked) endSlow(); end(); };
+    var p = f0.apply(this, arguments);
+    p.then(function (r) { return r.clone().text(); }).then(done, done);   // stop when the reply has fully arrived
+    return p;
+  };
+  window.FL_LOADER_API = { hideSplash: hideSplash, show: function (t) { wait.querySelector('.fl-msg').textContent = t || 'Working…'; wait.classList.add('fl-on'); }, hide: function () { wait.classList.remove('fl-on'); } };
+})();
+</script>
+<header class="top">
+  <a class="logolink" id="logoHome" href="./" aria-label="Home" title="Home"><img class="logo" alt="Forwardlog" src="/logo.png"></a>
+  <div id="acct"></div>
+  <div class="htitle" id="htitle"><a class="flhub" href="https://forwardlogautomation.github.io/" title="All Forwardlog portals">&#8962; All portals</a><span class="app">3D Simulation</span><h1>All sites</h1></div>
+</header>
+<main id="main"><div class="empty">Loading…</div></main>
+<div id="frameWrap" class="hidden"></div>
+<footer class="tag" id="foot">Forwardlog <b>Automation</b></footer>
+<script>
+var API_URL = 'https://script.google.com/macros/s/AKfycby0Lyzg3dCFv4fodfLHy5xdDJgTEr-BsfpjjOZSUmeuY_ceaoem1VAr0dgNRCLpIFAk5w/exec', CLIENT_ID = '91172054296-efavj9to958vrqkdk67pa96fo82466gk.apps.googleusercontent.com';
+/* ===== 3D Simulation portal ===== */
+var APP_TITLE = '3D Simulation', PORTAL = '3d-simulation', K = 's3d_', AUTH_KEY = 'fl_auth', HD = 'forwardlogauto.com';
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } return null; }
+function toast(msg, err) {
+  var t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; t.setAttribute('role', 'status'); document.body.appendChild(t);
+  setTimeout(function () { t.remove(); }, err ? 5000 : 2200);
+}
+
+/* ---------- shared Forwardlog sign-in (localStorage key fl_auth, one sign-in for every portal) ---------- */
+var _auth = null, _gsi = null, _waiters = [], _renew = null;
+function readAuth() { try { var a = JSON.parse(ls(AUTH_KEY) || 'null'); if (a && a.token && a.exp - Date.now() > 60000) return a; } catch (e) { } return null; }
+function lastEmail() { try { return (JSON.parse(ls(AUTH_KEY) || 'null') || {}).email || ''; } catch (e) { return ''; } }
+function loadGsi() {
+  if (_gsi) return _gsi;
+  _gsi = new Promise(function (res, rej) {
+    if (window.google && google.accounts && google.accounts.id) return res();
+    var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = function () { res(); }; s.onerror = function () { _gsi = null; rej(new Error('Could not load Google sign-in')); };
+    document.head.appendChild(s);
+  }).then(function () { google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onCredential, auto_select: true, hd: HD, use_fedcm_for_prompt: true }); });
+  return _gsi;
+}
+function decodeJwt(t) { var p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(p + '==='.slice((p.length + 3) % 4))))); }
+function onCredential(resp) {
+  try {
+    var p = decodeJwt(resp.credential);
+    if (p.hd !== HD) { toast('Please sign in with your @' + HD + ' account', true); return; }
+    var prev = lastEmail();
+    _auth = { token: resp.credential, exp: p.exp * 1000, name: p.name || p.email, email: p.email };
+    ls(AUTH_KEY, JSON.stringify(_auth));
+    if (prev && prev !== p.email) clearCaches();
+    var w = $('#wall'); if (w) w.remove();
+    scheduleRenew(); renderChip();
+    var q = _waiters; _waiters = []; q.forEach(function (f) { f(_auth); });
+  } catch (e) { toast('Sign-in failed. Try again.', true); }
+}
+function scheduleRenew() {
+  clearTimeout(_renew);
+  _renew = setTimeout(function () { loadGsi().then(function () { google.accounts.id.prompt(); }).catch(function () { }); }, Math.max(15000, _auth.exp - Date.now() - 5 * 60000));
+}
+function showWall() {
+  if ($('#wall')) return;
+  var d = document.createElement('div'); d.id = 'wall';
+  d.innerHTML = '<div class="box"><img alt="Forwardlog" src="/logo.png"><h2>' + APP_TITLE + '</h2><p>Sign in with your @' + HD + ' Google account to continue.</p><div id="gbtn"></div><p id="wallerr" class="muted" style="margin:12px 0 0"></p></div>';
+  document.body.appendChild(d);
+  if (window.FL_LOADER_API) FL_LOADER_API.hideSplash();
+  loadGsi().then(function () {
+    google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: 260 });
+    google.accounts.id.prompt();
+  }).catch(function (e) { $('#wallerr').textContent = e.message + '. Check your connection and reload.'; });
+}
+function requireLogin(quiet) {
+  _auth = readAuth();
+  if (_auth) { scheduleRenew(); renderChip(); return Promise.resolve(_auth); }
+  return new Promise(function (res) {
+    _waiters.push(res);
+    if (quiet) {
+      loadGsi().then(function () { google.accounts.id.prompt(); }).catch(function () { });
+      setTimeout(function () { if (!_auth) showWall(); }, 2500);
+    } else showWall();
+  });
+}
+function clearCaches() { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(K + 'c_') === 0) ls(k, null); }); }
+function signOut() {
+  if (!confirm('Sign out of every Forwardlog portal?')) return;
+  ls(AUTH_KEY, null); clearCaches(); _auth = null;
+  loadGsi().then(function () { google.accounts.id.disableAutoSelect(); }).catch(function () { }).then(function () { location.reload(); });
+}
+function renderChip() {
+  var a = $('#acct'); if (!a || !_auth) return;
+  var ini = (_auth.name || '?').split(/\s+/).map(function (x) { return x[0]; }).join('').slice(0, 2).toUpperCase();
+  a.innerHTML = '<div class="av">' + esc(ini) + '</div><div class="who"><b>' + esc(_auth.name) + '</b><span>' + esc(_auth.email) + '</span></div><button id="so" type="button">Sign out</button>';
+  $('#so').onclick = signOut;
+}
+function api(fn, args) {
+  var a = _auth || readAuth();
+  if (!a) { _auth = null; return requireLogin().then(function () { return api(fn, args); }); }
+  return fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args || [], token: a.token }), redirect: 'follow', credentials: 'omit' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j.ok) return j.result;
+      if (j.error === 'LOGIN_REQUIRED') { ls(AUTH_KEY, null); _auth = null; return requireLogin().then(function () { return api(fn, args); }); }
+      var e = new Error(j.error || 'Request failed'); e.server = true; throw e;
+    });
+}
+function cacheGet(name) { try { var c = JSON.parse(ls(K + 'c_' + name) || 'null'); return c && c.email === lastEmail() ? c.data : null; } catch (e) { return null; } }
+function cacheSet(name, data) { try { var s = JSON.stringify({ email: lastEmail(), at: Date.now(), data: data }); if (s.length < 3.5e6) ls(K + 'c_' + name, s); } catch (e) { } }
+['pp_auth', 'slc_auth', 'fl_prog_tok', 'sc_idtok', 'sc_idexp', 'sc_idemail', 'fla_filter', 'fla_ninso_panel'].forEach(function (k) { ls(k, null); });
+
+/* ---------- the sites ----------
+   Systems come from the Forwardlog sorter registry. A site with status 'ready' opens its 3D model from sites/;
+   the others show what is needed to build one. Add a model: put its page in sites/ and its picture in img/, then set it here. */
+var SITES = [
+  { id: 'jifee', client: 'JIFEE', system: 'Wheel sorter', type: 'wheel', status: 'ready', model: 'sites/jifee.html#embed', img: 'img/jifee.jpg',
+    facts: [['Overall length', '25,405 mm'], ['Chutes', '24 + reject'], ['Infeed', 'Induction, 3 spacers, scan + checkweigher']] },
+  { id: 'ninso', client: 'Ninso', system: 'AirRob + T-sort + seeding', type: 'tsort', status: 'ready', model: 'sites/ninso.html', img: 'img/ninso.jpg',
+    facts: [['Stage', 'Tender · layout V22'], ['Building', '146 × 156 m'], ['AirRob', '30 (20 PRO + 10 PLUS)'], ['T-sort', '77 robots · 40 chutes']] },
+  { id: 'ad-trends', client: 'AD Trends', system: 'Wheel sorter', type: 'wheel', status: 'ready', model: 'sites/ad-trends.html#embed', img: 'img/ad-trends.jpg',
+    facts: [['Line length', '15,729 mm'], ['Totes', '26 + reject'], ['Infeed', 'Induction, 2 incline belts, scan tunnel'], ['Building', 'Under a mezzanine']] },
+  { id: 'elgini', client: 'Elgini', system: 'Sorter', type: 'sorter', status: 'todo', facts: [['Chutes', 'A01–A04 + ERR reject']] },
+  { id: 'watsons', client: 'Watsons', system: 'Putwall', type: 'putwall', status: 'todo' },
+  { id: 'gdex', client: 'GDEX', system: 'Putwall', type: 'putwall', status: 'todo' },
+  { id: 'snt-3d', client: 'SNT', system: 'Tsort + 3D sorter', type: 'tsort', status: 'todo' },
+  { id: 'snt-wheel', client: 'SNT', system: 'Wheel sorter', type: 'wheel', status: 'todo' },
+  { id: 'snt-airrob', client: 'SNT', system: 'AIRROB', type: 'sorter', status: 'todo' }
+];
+var NEED = [
+  ['Layout drawing', 'Top view and one section, with overall length, belt lengths, chute pitch and cage or tote sizes.'],
+  ['Site photos', '4 to 8 photos: infeed, scan area, sorter, chutes and the end of the line.'],
+  ['Chute list', 'Chute names as used on site, for example L01, R01, ERR.'],
+  ['Heights and speeds', 'Belt and gantry heights and belt speeds, if known.'],
+  ['Scan and weigh', 'Scanner, checkweigher and reject rules, if the line has them.']
+];
+
+/* pictograms by sorter type, drawn in brand green */
+var G = '#5F7A61';
+function pict(t) {
+  var o = '<svg viewBox="0 0 160 90" aria-hidden="true">', c = '</svg>', i, k, x, y;
+  if (t === 'wheel') {
+    var d = '', ch = '';
+    for (i = 0; i < 18; i++) d += '<circle cx="' + (15 + i * 7.6) + '" cy="45" r="2.2" fill="#fff"/>';
+    for (k = 0; k < 5; k++) { x = 24 + k * 24; ch += '<path d="M' + x + ' 37h16l-3-15h-10z M' + x + ' 53h16l-3 15h-10z" fill="#fff" stroke="' + G + '" stroke-width="2" stroke-linejoin="round"/>'; }
+    return o + ch + '<rect x="8" y="37" width="144" height="16" rx="3" fill="' + G + '"/>' + d + '<rect x="58" y="29" width="16" height="11" rx="1.5" fill="#c79c6a" stroke="' + G + '" stroke-width="1.5"/>' + c;
+  }
+  if (t === 'putwall') {
+    var r = '';
+    for (y = 0; y < 3; y++) for (x = 0; x < 6; x++) {
+      var lit = (x * 3 + y * 5) % 7 === 0;
+      r += '<rect x="' + (26 + x * 19) + '" y="' + (12 + y * 22) + '" width="16" height="19" rx="2" fill="' + (lit ? G : '#fff') + '" stroke="' + G + '" stroke-width="2"/>';
+      if (lit) r += '<circle cx="' + (34 + x * 19) + '" cy="' + (16 + y * 22) + '" r="2" fill="#f1c21b"/>';
+    }
+    return o + r + '<rect x="22" y="78" width="118" height="4" rx="2" fill="' + G + '"/>' + c;
+  }
+  if (t === 'tsort') {
+    var g = '';
+    for (i = 0; i <= 8; i++) g += '<path d="M' + (12 + i * 17) + ' 18v58" stroke="' + G + '" stroke-opacity=".35" stroke-width="1.5"/>';
+    for (i = 0; i <= 4; i++) g += '<path d="M12 ' + (18 + i * 14.5) + 'h136" stroke="' + G + '" stroke-opacity=".35" stroke-width="1.5"/>';
+    var bot = function (x, y) { return '<rect x="' + x + '" y="' + y + '" width="22" height="14" rx="3" fill="' + G + '"/><rect x="' + (x + 4) + '" y="' + (y - 8) + '" width="14" height="10" rx="1.5" fill="#c79c6a" stroke="' + G + '" stroke-width="1.5"/>'; };
+    return o + g + bot(30, 40) + bot(78, 25) + bot(110, 55) + c;
+  }
+  if (t === 'sorter') return o + '<rect x="8" y="40" width="144" height="14" rx="3" fill="' + G + '"/><path d="M60 40l22-22h16M100 54l22 22h16" fill="none" stroke="' + G + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 13l8 5-8 5M130 71l8 5-8 5" fill="none" stroke="' + G + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="26" y="31" width="18" height="12" rx="1.5" fill="#c79c6a" stroke="' + G + '" stroke-width="1.5"/>' + c;
+  return o + '<rect x="34" y="12" width="92" height="66" rx="10" fill="#fff" stroke="' + G + '" stroke-width="2.5" stroke-dasharray="7 6"/><text x="80" y="57" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="34" fill="' + G + '">?</text>' + c;
+}
+function chip(s) { return s.status === 'ready' ? '<span class="chip ok">3D model</span>' : '<span class="chip warn">Waiting for layout</span>'; }
+function factsHtml(f) { return f ? '<dl class="sf">' + f.map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('') + '</dl>' : ''; }
+
+/* ---------- header row 2 ---------- */
+function setTitle(s) {
+  var h = s ? '<a class="back" href="./" id="backbtn" aria-label="All sites">← All sites</a>'
+            : '<a class="flhub" href="https://forwardlogautomation.github.io/" title="All Forwardlog portals">&#8962; All portals</a>';
+  h += '<span class="app">' + APP_TITLE + '</span><h1>' + esc(s ? s.client + ' · ' + s.system : 'All sites') + '</h1>' + (s ? chip(s) : '') + '<span class="hsp"></span>';
+  if (s && s.status === 'ready') h += '<button class="fsbtn" id="fs" type="button">Full screen</button>';
+  $('#htitle').innerHTML = h;
+  if ($('#backbtn')) $('#backbtn').onclick = function (e) { e.preventDefault(); goHome(); };
+  if ($('#fs')) $('#fs').onclick = function () { var f = $('#frameWrap iframe'); if (f && f.requestFullscreen) f.requestFullscreen().catch(function () { }); };
+  document.title = (s ? s.client : 'All sites') + ' · ' + APP_TITLE + ' · Forwardlog';
+}
+
+/* ---------- home: all sites ---------- */
+var S = { ok: false, view: '', fromHome: false, filter: ls(K + 'filter') || 'all', q: '' };
+function drawHome() {
+  var ready = SITES.filter(function (s) { return s.status === 'ready'; }).length;
+  $('#main').innerHTML =
+    '<section class="card hero"><div><h2>' + APP_TITLE + '</h2><p class="big">3D models of our sorting sites</p>' +
+    '<p>Open a site to walk around its line, watch parcels sort, and check layout dimensions against the drawing.</p></div>' +
+    '<div class="hstats"><div><b>' + SITES.length + '</b><span>Systems</span></div><div><b>' + ready + '</b><span>3D ready</span></div><div><b>' + (SITES.length - ready) + '</b><span>Waiting for layout</span></div></div></section>' +
+    '<div class="tools"><input id="q" type="search" placeholder="Search site or system" aria-label="Search sites" autocomplete="off" value="' + esc(S.q) + '">' +
+    '<div class="ftabs" id="ftabs" role="group" aria-label="Filter"><button type="button" data-f="all">All</button><button type="button" data-f="ready">3D ready</button><button type="button" data-f="todo">Waiting for layout</button></div></div>' +
+    '<div class="grid" id="grid"></div><p class="empty hidden" id="none">No site matches that search.</p>';
+  $('#q').addEventListener('input', function () { S.q = this.value; drawGrid(); });
+  $('#ftabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.filter = b.dataset.f; ls(K + 'filter', S.filter); drawGrid(); });
+  drawGrid();
+}
+function drawGrid() {
+  var q = S.q.trim().toLowerCase();
+  var list = SITES.filter(function (s) { return (S.filter === 'all' || s.status === S.filter) && (!q || (s.client + ' ' + s.system).toLowerCase().indexOf(q) >= 0); });
+  $('#grid').innerHTML = list.map(function (s, n) {
+    return '<a class="site" style="--n:' + n + '" href="#' + s.id + '">' +
+      '<div class="pic">' + (s.img ? '<img src="' + s.img + '" alt="3D model of the ' + esc(s.client) + ' line" loading="lazy">' : pict(s.type) + '<span class="ov">No model yet</span>') + '</div>' +
+      '<div class="sbody"><div class="row1"><h3>' + esc(s.client) + '</h3>' + chip(s) + '</div><p class="sys">' + esc(s.system) + '</p>' + factsHtml(s.facts) +
+      '<span class="open">' + (s.status === 'ready' ? 'Open 3D model →' : 'See what is needed →') + '</span></div></a>';
+  }).join('');
+  $('#none').classList.toggle('hidden', list.length > 0);
+  $$('#ftabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.f === S.filter); });
+}
+
+/* ---------- routes: #  (all sites)   #<site id>  (one site). Each is a history step, so Back/Forward move between them. ---------- */
+function route() {
+  if (!S.ok) return;
+  var s = SITES.filter(function (x) { return x.id === location.hash.slice(1); })[0] || null;
+  var ready = !!s && s.status === 'ready', wrap = $('#frameWrap');
+  S.fromHome = !!s && S.view === 'home';
+  S.view = s ? 'site' : 'home';
+  document.body.classList.toggle('insite', !!s);
+  document.body.classList.toggle('inmodel', ready);
+  $('#main').classList.toggle('hidden', ready);
+  $('#foot').classList.toggle('hidden', ready);
+  wrap.classList.toggle('hidden', !ready);
+  setTitle(s);
+  if (ready) {
+    var cur = wrap.querySelector('iframe');
+    if (!cur || cur.dataset.id !== s.id) {
+      wrap.innerHTML = '';
+      var f = document.createElement('iframe');
+      f.src = s.model; f.title = '3D model of the ' + s.client + ' line'; f.dataset.id = s.id;
+      f.setAttribute('allow', 'fullscreen'); f.setAttribute('allowfullscreen', '');
+      wrap.appendChild(f);
+    }
+  } else wrap.innerHTML = '';
+  if (s && !ready) {
+    $('#main').innerHTML = '<section class="card todo"><div class="tpic">' + pict(s.type) + '</div><div><h3>' + esc(s.client) + '</h3><p class="sys">' + esc(s.system) + '</p><p>' + chip(s) + '</p>' + factsHtml(s.facts) +
+      '<p>This site has no 3D model yet. Once its layout and photos are in, it gets the same walk-through model as JIFEE.</p></div></section>' +
+      '<section class="card"><h2>Needed to build the 3D model</h2><ol class="need">' + NEED.map(function (p) { return '<li><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></li>'; }).join('') + '</ol>' +
+      '<p class="note">The JIFEE and AD Trends models were each built from one layout drawing plus site photos or a short video.</p></section>';
+  }
+  if (!s) drawHome();
+  window.scrollTo(0, 0);
+}
+function goHome() { if (S.view === 'site' && S.fromHome) history.back(); else location.hash = ''; }
+window.addEventListener('hashchange', route);
+/* the model sits under the header: keep its top edge on the header's bottom edge */
+(function () { var top = $('header.top'); if (window.ResizeObserver) new ResizeObserver(function () { document.documentElement.style.setProperty('--hh', top.offsetHeight + 'px'); }).observe(top); })();
+
+/* ---------- access: decided in the control centre (Settings → Access), never here ----------
+   myPortals lists the portals this person may open. Control-centre admins may open every portal. */
+function hasAccess(d) { return !!d && (!!d.admin || (d.portals || []).some(function (p) { return p.key === PORTAL; })); }
+function showNoAccess() {
+  S.ok = false; S.view = '';
+  document.body.classList.remove('insite', 'inmodel');
+  $('#frameWrap').innerHTML = ''; $('#frameWrap').classList.add('hidden');
+  $('#main').classList.remove('hidden'); $('#foot').classList.remove('hidden');
+  setTitle(null); document.title = APP_TITLE + ' · Forwardlog';
+  $('#main').innerHTML = '<section class="card noacc"><img alt="" src="icon-180.png"><h2>No access yet</h2>' +
+    '<p>You don\'t have access to ' + APP_TITLE + '. Ask an admin to add you in Settings → Access.</p>' +
+    '<a class="btn" href="https://forwardlogautomation.github.io/">All portals</a></section>';
+}
+function showFail(e) {
+  $('#main').innerHTML = '<div class="empty">Could not check your access: ' + esc(e.message) + '<br><br><button class="btn sm" type="button" id="retry">Try again</button></div>';
+  $('#retry').onclick = function () { location.reload(); };
+}
+
+/* ---------- start ---------- */
+(function start() {
+  $('#logoHome').addEventListener('click', function (e) { e.preventDefault(); if (location.hash.length > 1) goHome(); window.scrollTo(0, 0); });
+  var had = !!lastEmail();
+  function reveal() { if (window.FL_LOADER_API && $('#main').textContent.trim() !== 'Loading…') FL_LOADER_API.hideSplash(); }
+  if (had && hasAccess(cacheGet('access'))) { S.ok = true; route(); reveal(); }      // saved answer on screen while the fresh check runs
+  requireLogin(had).then(function () { return api('myPortals', []); }).then(function (d) {
+    cacheSet('access', { admin: !!d.admin, portals: (d.portals || []).map(function (p) { return { key: p.key }; }) });
+    if (hasAccess(d)) { if (!S.ok) { S.ok = true; route(); } } else { clearCaches(); showNoAccess(); }
+    reveal();
+  }).catch(function (e) { if (S.ok) toast('Could not check your access: ' + e.message, true); else showFail(e); reveal(); });
+})();
+</script>
+</body>
+</html>
