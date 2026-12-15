@@ -303,8 +303,8 @@ function daysChart(days, label) {
     '<div class="mlab">' + days.map(function (x) { return '<span>' + (days.length <= 8 ? DOW[dOf(x.day).getDay()] : dOf(x.day).getDate()) + '</span>'; }).join('') + '</div>';
 }
 function fileBtns(pdf, xlsx, shareId) {
-  return '<div class="btns">' + (pdf ? '<a class="btn sm" data-file="1" href="' + esc(pdf) + '" target="_blank" rel="noopener">Open PDF</a>' : '') +
-    (xlsx ? '<a class="btn sm sec" data-file="1" href="' + esc(xlsx) + '" target="_blank" rel="noopener">Open Excel</a>' : '') +
+  return '<div class="btns">' + (pdf ? '<a class="btn sm" data-file="1" href="' + esc(pdf) + '" target="_blank" rel="noopener">Preview PDF</a>' : '') +
+    (xlsx ? '<a class="btn sm sec" data-file="1" href="' + esc(xlsx) + '" target="_blank" rel="noopener">Preview Excel</a>' : '') +
     (shareId ? '<button class="btn sm sec" type="button" data-share="' + esc(shareId) + '">✉ Email</button>' : '') + '</div>';
 }
 function resultHtml(p, r, mine) {
@@ -388,19 +388,97 @@ function bindLib(p, reps) {
 
 /* ---------- files: download through the portal (no Google Drive sign-in) ---------- */
 function fileId(u) { var m = String(u).match(/\/d\/([\w-]{10,})/) || String(u).match(/[?&]id=([\w-]{10,})/); return m ? m[1] : ''; }
+/* ---------- preview a report file, then download ----------
+   PDF pages are drawn with pdf.js and Excel sheets shown as tables with SheetJS; both load
+   only the first time a preview opens. Download saves the same file without asking again. */
+var FILES = {};
+function loadScript(src) {
+  return new Promise(function (ok, bad) {
+    var s = document.createElement('script'); s.src = src; s.onload = ok;
+    s.onerror = function () { bad(new Error('Could not load the preview tool')); };
+    document.head.appendChild(s);
+  });
+}
+var LIB = {};
+function pdfLib() {
+  return LIB.pdf || (LIB.pdf = loadScript('https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js').then(function () {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    return window.pdfjsLib;
+  }));
+}
+function xlsxLib() {
+  return LIB.xlsx || (LIB.xlsx = loadScript('https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js').then(function () { return window.XLSX; }));
+}
+function getFile(id) {
+  if (FILES[id]) return Promise.resolve(FILES[id]);
+  return api('file', [id]).then(function (f) {
+    var bin = atob(f.b64), u8 = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    FILES[id] = { name: f.name, mime: f.mime, bytes: u8 };
+    return FILES[id];
+  });
+}
+function saveFile(f) {
+  var url = URL.createObjectURL(new Blob([f.bytes], { type: f.mime })), d = document.createElement('a');
+  d.href = url; d.download = f.name; document.body.appendChild(d); d.click(); document.body.removeChild(d);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  toast('Downloaded ' + f.name);
+}
+function drawPdf(f, box) {
+  return pdfLib().then(function (lib) {
+    return lib.getDocument({ data: f.bytes.slice() }).promise;
+  }).then(function (doc) {
+    var max = Math.min(doc.numPages, 30), w = Math.max(280, box.clientWidth - 24), chain = Promise.resolve();
+    box.innerHTML = '<div class="pvinfo">' + doc.numPages + (doc.numPages === 1 ? ' page' : ' pages') + (doc.numPages > max ? ' · showing the first ' + max : '') + '</div>';
+    for (var i = 1; i <= max; i++) (function (n) {
+      chain = chain.then(function () { return doc.getPage(n); }).then(function (pg) {
+        var v1 = pg.getViewport({ scale: 1 }), dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var vp = pg.getViewport({ scale: w / v1.width * dpr }), c = document.createElement('canvas');
+        c.width = vp.width; c.height = vp.height; c.style.width = w + 'px';
+        box.appendChild(c);
+        return pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      });
+    })(i);
+    return chain;
+  });
+}
+function drawXlsx(f, box) {
+  return xlsxLib().then(function (X) {
+    var wb = X.read(f.bytes, { type: 'array', cellDates: true }), names = wb.SheetNames;
+    box.innerHTML = '<div class="tabs pvtabs">' + names.map(function (n, i) { return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="on"') + '>' + esc(n) + '</button>'; }).join('') + '</div><div class="pvsheet"></div>';
+    var sheetBox = box.querySelector('.pvsheet');
+    function show(i) {
+      var rows = X.utils.sheet_to_json(wb.Sheets[names[i]], { header: 1, raw: false, defval: '' }), lim = 300;
+      var head = rows[0] || [], body = rows.slice(1, lim + 1);
+      sheetBox.innerHTML = '<div class="pvinfo">' + Math.max(rows.length - 1, 0).toLocaleString('en-US') + ' rows' + (rows.length - 1 > lim ? ' · showing the first ' + lim : '') + '</div>' +
+        '<div class="pvtable"><table><thead><tr>' + head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        body.map(function (r) { return '<tr>' + head.map(function (_, j) { return '<td>' + esc(r[j]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+      Array.prototype.forEach.call(box.querySelectorAll('.pvtabs button'), function (b) { b.classList.toggle('on', +b.getAttribute('data-i') === i); });
+    }
+    box.querySelector('.pvtabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) show(+b.getAttribute('data-i')); });
+    show(0);
+  });
+}
+function openPreview(id, label) {
+  var o = openSheet('<div class="pvhead"><h3>' + esc(label) + '</h3><div class="pvbtns"><button class="btn sm" type="button" id="pv_dl" disabled>⬇ Download</button>' +
+    '<button class="btn sm sec" type="button" id="pv_x">Close</button></div></div><div class="sub" id="pv_name">Getting the file…</div><div class="pvbox" id="pv_box"><div class="pvinfo">Loading the preview…</div></div>');
+  o.querySelector('.sheet').classList.add('wide');
+  $('#pv_x', o).onclick = function () { o.close(); };
+  var box = $('#pv_box', o);
+  getFile(id).then(function (f) {
+    $('#pv_name', o).textContent = f.name;
+    var dl = $('#pv_dl', o); dl.disabled = false; dl.onclick = function () { saveFile(f); };
+    var isPdf = /pdf/i.test(f.mime) || /\.pdf$/i.test(f.name);
+    return (isPdf ? drawPdf(f, box) : drawXlsx(f, box)).catch(function (e) {
+      box.innerHTML = '<div class="pvinfo">Preview not available (' + esc(e.message) + '). You can still download the file.</div>';
+    });
+  }).catch(function (err) { o.close(); toast(err.message, true); });
+}
 document.addEventListener('click', function (e) {
   var a = e.target.closest && e.target.closest('a[data-file]'); if (!a) return;
   var id = fileId(a.getAttribute('href')); if (!id) return;          // not a Drive link: open it normally
   e.preventDefault();
-  if (a.dataset.busy) return; a.dataset.busy = '1';
-  api('file', [id]).then(function (f) {
-    var bin = atob(f.b64), u8 = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    var url = URL.createObjectURL(new Blob([u8], { type: f.mime })), d = document.createElement('a');
-    d.href = url; d.download = f.name; document.body.appendChild(d); d.click(); d.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    toast('Downloaded ' + f.name);
-  }).catch(function (err) { toast(err.message, true); }).then(function () { delete a.dataset.busy; });
+  openPreview(id, /excel/i.test(a.textContent) ? 'Excel preview' : 'PDF preview');
 });
 
 /* ---------- email a report ---------- */
