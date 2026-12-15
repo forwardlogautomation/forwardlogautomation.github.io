@@ -302,9 +302,10 @@ function daysChart(days, label) {
   return '<div class="mini">' + days.map(function (x) { return '<div title="' + esc(dayTxt(x.day, true)) + '"><small>' + n0(x.sorted) + '</small><i style="height:' + Math.max(1, Math.round(x.sorted / mx * 80)) + '%"></i></div>'; }).join('') + '</div>' +
     '<div class="mlab">' + days.map(function (x) { return '<span>' + (days.length <= 8 ? DOW[dOf(x.day).getDay()] : dOf(x.day).getDate()) + '</span>'; }).join('') + '</div>';
 }
-function fileBtns(pdf, xlsx, folderOnly) {
+function fileBtns(pdf, xlsx, shareId) {
   return '<div class="btns">' + (pdf ? '<a class="btn sm" data-file="1" href="' + esc(pdf) + '" target="_blank" rel="noopener">Open PDF</a>' : '') +
-    (xlsx ? '<a class="btn sm sec" data-file="1" href="' + esc(xlsx) + '" target="_blank" rel="noopener">Open Excel</a>' : '') + '</div>';
+    (xlsx ? '<a class="btn sm sec" data-file="1" href="' + esc(xlsx) + '" target="_blank" rel="noopener">Open Excel</a>' : '') +
+    (shareId ? '<button class="btn sm sec" type="button" data-share="' + esc(shareId) + '">✉ Email</button>' : '') + '</div>';
 }
 function resultHtml(p, r, mine) {
   var h = '<h2>Result' + (r ? ' <span class="sp chip ' + ({ Done: 'ok', Failed: 'bad', Running: 'warn' }[r.status] || '') + '">' + esc(r.status === 'Done' ? 'Done ' + hm(r.done) : r.status) + '</span>' : '') + '</h2>';
@@ -320,7 +321,7 @@ function resultHtml(p, r, mine) {
       h += '<div class="res"><div><b>' + n0(x.sorted) + '</b><span>Sorted pcs</span></div><div><b>' + (x.fill == null ? '–' : x.fill + '%') + '</b><span>Fill</span></div>' +
         '<div><b>' + n0(x.rate) + '</b><span>Adj pcs/h</span></div><div><b class="' + (x.rejects ? 'r' : '') + '">' + n0(x.rejects) + '</b><span>Rejects</span></div></div>';
       h += x.flags.slice(0, 3).map(function (f) { return '<div class="flag">⚠ ' + esc(f) + '</div>'; }).join('') + (x.flags.length > 3 ? '<div class="muted">+ ' + (x.flags.length - 3) + ' more in the PDF</div>' : '');
-      h += daysChart(x.days) + fileBtns(x.pdf, x.xlsx);
+      h += daysChart(x.days) + fileBtns(x.pdf, x.xlsx, x.id);
     } else {
       h += '<p style="margin:0 0 4px;font-weight:600">' + esc(r.result) + '</p>';
       var pdf = r.files.find(function (u) { return /pdf/i.test(u); }) || r.files[0], xl = r.files.find(function (u) { return u !== pdf; });
@@ -370,7 +371,8 @@ function libHtml(p, reps) {
       '<td class="hide-m"><span class="chip ' + ({ weekly: 'brand', request: 'warn' }[r.kind] || '') + '">' + kindTxt(r.kind) + '</span></td><td class="hide-m">' + esc(madeTxt(r.made)) + (r.kind === 'request' && r.by ? ' · ' + esc(r.by.split('@')[0]) : '') + '</td>' +
       '<td class="n">' + n0(r.sorted) + '</td><td class="n hide-m">' + (r.fill == null ? '–' : r.fill) + '</td><td class="n hide-m">' + n0(r.rejects) + '</td><td>' +
       (r.expired ? '<span class="muted" title="On-request files are kept 7 days. Generate it again if you need it.">Removed</span>' : '') +
-      (r.expired ? '' : r.pdf ? '<a data-file="1" href="' + esc(r.pdf) + '" target="_blank" rel="noopener">PDF</a>' : '') + (!r.expired && r.xlsx ? '<a data-file="1" href="' + esc(r.xlsx) + '" target="_blank" rel="noopener">Excel</a>' : '') + '</td></tr>';
+      (r.expired ? '' : r.pdf ? '<a data-file="1" href="' + esc(r.pdf) + '" target="_blank" rel="noopener">PDF</a>' : '') + (!r.expired && r.xlsx ? '<a data-file="1" href="' + esc(r.xlsx) + '" target="_blank" rel="noopener">Excel</a>' : '') +
+      (!r.expired && (r.pdf || r.xlsx) ? '<a href="#" data-share="' + esc(r.id) + '" title="Email this report">Email</a>' : '') + '</td></tr>';
   });
   h += '</tbody></table></div>';
   if (list.length > l.n) h += '<div class="more"><button class="btn sm sec" id="libmore" type="button">Show more (' + (list.length - l.n) + ')</button></div>';
@@ -399,6 +401,163 @@ document.addEventListener('click', function (e) {
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
     toast('Downloaded ' + f.name);
   }).catch(function (err) { toast(err.message, true); }).then(function () { delete a.dataset.busy; });
+});
+
+/* ---------- email a report ---------- */
+function findReport(id) {
+  var d = S.proj[S.key]; if (!d) return null;
+  var r = d.reports.find(function (x) { return x.id === id; });
+  if (!r) d.myRequests.forEach(function (q) { if (q.report && q.report.id === id) r = q.report; });
+  return r;
+}
+/* ---------- Email a report ----------
+   To / CC: type to see company people (directory + Admin Portal sheet); any other
+   address can be typed in full. Fixed email text; the sender fills "Hi ___" and
+   their name, position and mobile (remembered). */
+var CONTACTS = null;
+function loadContacts() {
+  if (!CONTACTS) CONTACTS = cacheGet('contacts');
+  return api('contacts', []).then(function (c) { CONTACTS = c; cacheSet('contacts', c); return c; })
+    .catch(function () { return CONTACTS || { people: [], me: {} }; });
+}
+var EMAIL_RE = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[a-z]{2,}$/i;
+function personName(em) {
+  var p = CONTACTS && CONTACTS.people.filter(function (x) { return x.email === em; })[0];
+  return p ? p.name : em;
+}
+function chipBox(o, id, init) {
+  var wrap = $('#' + id, o), inp = $('input', wrap), drop = $('#' + id + '_drop', o), list = [], hi = 0, opts = [];
+  function isCo(em) { return /@forwardlogauto\.com$/i.test(em); }
+  function draw() {
+    Array.prototype.forEach.call(wrap.querySelectorAll('.chipx'), function (c) { wrap.removeChild(c); });
+    list.forEach(function (em, i) {
+      var c = document.createElement('span'); c.className = 'chipx' + (isCo(em) ? '' : ' ext'); c.title = em;
+      c.innerHTML = esc(isCo(em) ? personName(em) : em) + '<button type="button" aria-label="Remove ' + esc(em) + '">✕</button>';
+      c.querySelector('button').onclick = function () { list.splice(i, 1); draw(); inp.focus(); };
+      wrap.insertBefore(c, inp);
+    });
+    inp.placeholder = list.length ? '' : inp.getAttribute('data-ph');
+  }
+  function add(em) {
+    em = String(em || '').trim().toLowerCase().replace(/[,;]+$/, '');
+    if (!em) return true;
+    if (!EMAIL_RE.test(em)) { toast('Check this email address: ' + em, true); return false; }
+    if (list.indexOf(em) < 0) list.push(em);
+    inp.value = ''; draw(); suggest(); return true;
+  }
+  function suggest() {
+    var q = inp.value.trim().toLowerCase(), people = (CONTACTS && CONTACTS.people) || [];
+    if (!q) { drop.classList.add('hidden'); opts = []; return; }
+    opts = people.filter(function (p) { return list.indexOf(p.email) < 0 && (p.name.toLowerCase().indexOf(q) >= 0 || p.email.indexOf(q) >= 0); }).slice(0, 6)
+      .map(function (p) { return { email: p.email, name: p.name }; });
+    opts.push({ email: q, raw: true });
+    hi = 0; paint();
+  }
+  function paint() {
+    drop.innerHTML = opts.map(function (p, i) {
+      var ini = p.raw ? '+' : p.name.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase();
+      return '<div class="sug' + (i === hi ? ' on' : '') + (p.raw ? ' raw' : '') + '" data-i="' + i + '"><span class="av">' + esc(ini) + '</span><span><b>' +
+        (p.raw ? 'Use “' + esc(p.email) + '”' : esc(p.name)) + '</b><small>' +
+        (p.raw ? (EMAIL_RE.test(p.email) ? 'Other email address' : 'For people outside Forwardlog, type the full address') : esc(p.email)) + '</small></span></div>';
+    }).join('');
+    drop.classList.remove('hidden');
+  }
+  drop.addEventListener('mousedown', function (e) {
+    var d = e.target.closest('.sug'); if (!d) return; e.preventDefault();
+    add(opts[+d.getAttribute('data-i')].email); inp.focus();
+  });
+  inp.addEventListener('input', function () {
+    if (/[,;\s]$/.test(inp.value) && EMAIL_RE.test(inp.value.trim().replace(/[,;]$/, ''))) { add(inp.value); return; }
+    suggest();
+  });
+  inp.addEventListener('keydown', function (e) {
+    var open = !drop.classList.contains('hidden') && opts.length;
+    if (e.key === 'ArrowDown' && open) { e.preventDefault(); hi = Math.min(hi + 1, opts.length - 1); paint(); }
+    else if (e.key === 'ArrowUp' && open) { e.preventDefault(); hi = Math.max(hi - 1, 0); paint(); }
+    else if ((e.key === 'Enter' || e.key === 'Tab' || e.key === ',' || e.key === ';') && inp.value.trim()) {
+      e.preventDefault(); add(open ? opts[hi].email : inp.value);
+    } else if (e.key === 'Backspace' && !inp.value && list.length) { list.pop(); draw(); }
+    else if (e.key === 'Escape' && open) { e.stopPropagation(); drop.classList.add('hidden'); }
+  });
+  inp.addEventListener('blur', function () { setTimeout(function () { drop.classList.add('hidden'); }, 150); });
+  wrap.addEventListener('click', function (e) { if (e.target === wrap) inp.focus(); });
+  (init || []).forEach(function (em) { if (EMAIL_RE.test(em) && list.indexOf(em) < 0) list.push(em); });
+  draw();
+  return {
+    get: function () { if (inp.value.trim() && !add(inp.value)) return null; return list.slice(); },
+    redraw: draw
+  };
+}
+function openShare(id) {
+  var r = findReport(id), d = S.proj[S.key]; if (!r || !d) return;
+  var me = (CONTACTS && CONTACTS.me) || {}, sig = {};
+  try { sig = JSON.parse(ls(K + 'sig') || '{}') || {}; } catch (e) { }
+  var savedTo = String(ls(K + 'to_' + S.key) || '').split(/[\s,;]+/).filter(Boolean);
+  var f = function (fid, label, val, ph) { return '<div><label for="' + fid + '">' + label + '</label><input id="' + fid + '" value="' + esc(val || '') + '" placeholder="' + esc(ph) + '" autocomplete="off"></div>'; };
+  var o = openSheet('<h3>Email this report</h3><div class="sub">' + esc(d.project.name) + ' · ' + esc(repLabel(r)) + ' · ' + n0(r.sorted) + ' sorted pcs</div>' +
+    '<label for="sh_to_in">To</label><div class="chips" id="sh_to"><input id="sh_to_in" data-ph="Type a name or email" autocomplete="off"></div><div class="sugs hidden" id="sh_to_drop"></div>' +
+    '<label for="sh_cc_in">CC</label><div class="chips" id="sh_cc"><input id="sh_cc_in" data-ph="Optional · e.g. your own email" autocomplete="off"></div><div class="sugs hidden" id="sh_cc_drop"></div>' +
+    '<div class="two">' + f('sh_hi', 'Hi …', '', 'e.g. Mr. Lim') + f('sh_name', 'Regards, (your name)', sig.name || me.name, 'Your name') + '</div>' +
+    '<div class="two">' + f('sh_title', 'Your position', sig.title || me.title, 'e.g. Project Engineer') + f('sh_mobile', 'Your mobile', sig.mobile || me.mobile, 'e.g. +6012 345 6789') + '</div>' +
+    '<p class="muted" style="margin:6px 0 0">Your name, position and mobile are remembered for next time.</p>' +
+    '<label>Attach</label><div class="inrow">' + (r.pdf ? '<label class="cb"><input type="checkbox" id="sh_pdf" checked>PDF summary</label>' : '') +
+    (r.xlsx ? '<label class="cb"><input type="checkbox" id="sh_xlsx"' + (r.pdf ? '' : ' checked') + '>Excel history</label>' : '') + '</div>' +
+    '<p class="muted" style="margin:10px 0 0">The email text is standard: press Preview to see it. Replies come to you. Up to 10 people (To and CC together).</p>' +
+    '<div class="btns"><button class="btn sec" type="button" id="sh_cancel">Cancel</button><button class="btn sec" type="button" id="sh_prev">Preview</button><button class="btn" type="button" id="sh_send">Send email</button></div>');
+  var toBox = chipBox(o, 'sh_to', savedTo), ccBox = chipBox(o, 'sh_cc', []);
+  loadContacts().then(function (c) {
+    toBox.redraw(); ccBox.redraw();
+    [['sh_name', 'name'], ['sh_title', 'title'], ['sh_mobile', 'mobile']].forEach(function (k) {
+      var el = $('#' + k[0], o); if (el && !el.value && c.me && c.me[k[1]]) el.value = c.me[k[1]];
+    });
+  });
+  function collect(preview) {
+    var to = toBox.get(), cc = ccBox.get(), files = []; if (!to || !cc) return null;
+    if ($('#sh_pdf', o) && $('#sh_pdf', o).checked) files.push('pdf');
+    if ($('#sh_xlsx', o) && $('#sh_xlsx', o).checked) files.push('xlsx');
+    var a = { id: id, to: to, cc: cc, files: files, hi: $('#sh_hi', o).value.trim(), name: $('#sh_name', o).value.trim(),
+      title: $('#sh_title', o).value.trim(), mobile: $('#sh_mobile', o).value.trim(), preview: !!preview };
+    if (preview) return a;
+    if (!to.length) { toast('Add at least one person in To', true); return null; }
+    if (to.length + cc.length > 10) { toast('Up to 10 people (To and CC together)', true); return null; }
+    if (!a.hi) { toast('Type the name for “Hi …”', true); $('#sh_hi', o).focus(); return null; }
+    if (!a.name) { toast('Type your name for “Regards”', true); $('#sh_name', o).focus(); return null; }
+    if (!files.length) { toast('Tick PDF or Excel', true); return null; }
+    return a;
+  }
+  $('#sh_cancel', o).onclick = function () { o.close(); };
+  $('#sh_prev', o).onclick = function () {
+    var a = collect(true); if (!a) return;
+    api('sharePreview', [a]).then(function (p) {
+      var v = openSheet('<h3>Preview</h3><div class="sub">' + esc(p.subject) + '</div><iframe class="mailprev" title="Email preview" sandbox=""></iframe>' +
+        '<div class="btns"><button class="btn sec" type="button" id="pv_close">Back</button></div>');
+      $('iframe', v).srcdoc = '<!DOCTYPE html><html><body style="margin:12px">' + p.html + '</body></html>';
+      $('#pv_close', v).onclick = function () { v.close(); };
+    }).catch(function (e) { toast(e.message, true); });
+  };
+  $('#sh_send', o).onclick = function () {
+    var a = collect(false); if (!a) return;
+    api('share', [a]).then(function (res) {
+      ls(K + 'to_' + S.key, a.to.join(', '));
+      ls(K + 'sig', JSON.stringify({ name: a.name, title: a.title, mobile: a.mobile }));
+      o.close(); toast('Sent to ' + res.sent + (res.sent === 1 ? ' person' : ' people'));
+    }).catch(function (e) { toast(e.message, true); });
+  };
+}
+function openSheet(html) {
+  var o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
+  function close() { o.remove(); document.removeEventListener('keydown', key); }
+  function key(e) { if (e.key === 'Escape') close(); }
+  o.addEventListener('mousedown', function (e) { if (e.target === o) close(); });
+  document.addEventListener('keydown', key);
+  document.body.appendChild(o); o.close = close;
+  var f = o.querySelector('textarea, input:not([type=checkbox])'); if (f && matchMedia('(min-width:641px)').matches) f.focus();
+  return o;
+}
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('[data-share]'); if (!a) return;
+  e.preventDefault(); openShare(a.getAttribute('data-share'));
 });
 
 /* ---------- start ---------- */
