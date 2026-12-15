@@ -14,6 +14,7 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 | NINSO previous layout V21 | `sites/ninso-v21.html` | from the V22 model's layout switch |
 | AD Trends wheel sorter | `sites/ad-trends.html` | `sites/ad-trends.html#embed` |
 | Watsons putwall (72 totes in 5 walls, 2 lanes, 2 robots) | `sites/watsons.html` | `sites/watsons.html#embed` |
+| Elgini sorter (A01–A04 + ERR; Option 1 21 m conveyor as a planned layer) | `sites/elgini.html` | `sites/elgini.html#embed` |
 
 The models are self-contained pages that load three.js 0.160.0 from cdn.jsdelivr.net. They use the shared
 `/fonts/fonts.css`; their localStorage keys start with `s3d_`.
