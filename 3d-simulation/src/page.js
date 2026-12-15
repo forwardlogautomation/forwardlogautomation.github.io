@@ -105,10 +105,11 @@ var SITES = [
   { id: 'watsons', client: 'Watsons', system: 'Putwall', type: 'putwall', status: 'ready', model: 'sites/watsons.html#embed', img: 'img/watsons.jpg',
     facts: [['Totes', '72 in 5 walls'], ['Tote size', '600 × 400 × 230 mm'], ['Induction', '1 station, 2 lanes, 2 robots'], ['Footprint', '≈ 7.2 × 2.7 m']] },
   { id: 'gdex', client: 'GDEX', system: 'Putwall', type: 'putwall', status: 'todo' },
-  { id: 'snt-3d', client: 'SNT', system: 'Tsort + 3D sorter', type: 'tsort', status: 'todo' },
-  { id: 'snt-wheel', client: 'SNT', system: 'Wheel sorter', type: 'wheel', status: 'todo' },
-  { id: 'snt-airrob', client: 'SNT', system: 'AIRROB', type: 'sorter', status: 'todo' }
+  { id: 'snt', client: 'SNT', system: 'Tsort + 3D sorter, wheel sorter, AIRROB', type: 'tsort', status: 'todo', systems: 3,
+    facts: [['Tsort + 3D sorter', 'Waiting for layout'], ['Wheel sorter', 'Waiting for layout'], ['AIRROB', 'Waiting for layout']] }
 ];
+/* old links to the separate SNT cards open the merged SNT site */
+var ALIAS = { 'snt-3d': 'snt', 'snt-wheel': 'snt', 'snt-airrob': 'snt' };
 var NEED = [
   ['Layout drawing', 'Top view and one section, with overall length, belt lengths, chute pitch and cage or tote sizes.'],
   ['Site photos', '4 to 8 photos: infeed, scan area, sorter, chutes and the end of the line.'],
@@ -168,7 +169,7 @@ function drawHome() {
   $('#main').innerHTML =
     '<section class="card hero"><div><h2>' + APP_TITLE + '</h2><p class="big">3D models of our sorting sites</p>' +
     '<p>Open a site to walk around its line, watch parcels sort, and check layout dimensions against the drawing.</p></div>' +
-    '<div class="hstats"><div><b>' + SITES.length + '</b><span>Systems</span></div><div><b>' + ready + '</b><span>3D ready</span></div><div><b>' + (SITES.length - ready) + '</b><span>Waiting for layout</span></div></div></section>' +
+    '<div class="hstats"><div><b>' + SITES.length + '</b><span>Sites</span></div><div><b>' + ready + '</b><span>3D ready</span></div><div><b>' + (SITES.length - ready) + '</b><span>Waiting for layout</span></div></div></section>' +
     '<div class="tools"><input id="q" type="search" placeholder="Search site or system" aria-label="Search sites" autocomplete="off" value="' + esc(S.q) + '">' +
     '<div class="ftabs" id="ftabs" role="group" aria-label="Filter"><button type="button" data-f="all">All</button><button type="button" data-f="ready">3D ready</button><button type="button" data-f="todo">Waiting for layout</button></div></div>' +
     '<div class="grid" id="grid"></div><p class="empty hidden" id="none">No site matches that search.</p>';
@@ -192,7 +193,8 @@ function drawGrid() {
 /* ---------- routes: #  (all sites)   #<site id>  (one site). Each is a history step, so Back/Forward move between them. ---------- */
 function route() {
   if (!S.ok) return;
-  var s = SITES.filter(function (x) { return x.id === location.hash.slice(1); })[0] || null;
+  var id = location.hash.slice(1); if (ALIAS[id]) { location.replace('#' + ALIAS[id]); return; }
+  var s = SITES.filter(function (x) { return x.id === id; })[0] || null;
   var ready = !!s && s.status === 'ready', wrap = $('#frameWrap');
   S.fromHome = !!s && S.view === 'home';
   S.view = s ? 'site' : 'home';
@@ -214,7 +216,7 @@ function route() {
   } else wrap.innerHTML = '';
   if (s && !ready) {
     $('#main').innerHTML = '<section class="card todo"><div class="tpic">' + pict(s.type) + '</div><div><h3>' + esc(s.client) + '</h3><p class="sys">' + esc(s.system) + '</p><p>' + chip(s) + '</p>' + factsHtml(s.facts) +
-      '<p>This site has no 3D model yet. Once its layout and photos are in, it gets the same walk-through model as JIFEE.</p></div></section>' +
+      '<p>' + (s.systems ? 'This site has ' + s.systems + ' systems and no 3D model yet. Once their layouts and photos are in, all ' + s.systems + ' go into one walk-through model of the site, like the JIFEE and Elgini models.' : 'This site has no 3D model yet. Once its layout and photos are in, it gets the same walk-through model as JIFEE.') + '</p></div></section>' +
       '<section class="card"><h2>Needed to build the 3D model</h2><ol class="need">' + NEED.map(function (p) { return '<li><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></li>'; }).join('') + '</ol>' +
       '<p class="note">The JIFEE, AD Trends, Watsons and Elgini models were each built from one layout drawing plus site photos or a short video.</p></section>';
   }
