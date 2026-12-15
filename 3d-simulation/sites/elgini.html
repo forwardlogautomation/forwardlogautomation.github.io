@@ -188,7 +188,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
         <label class="wide"><input type="checkbox" id="cOpt">Option 1: 21 m conveyor (planned, not installed)</label>
       </div>
     </section>
-    <p class="note">From the layout drawing: belt lengths 1,460 / 730 / 730 / 730 / 2,190 mm, belt width 600 mm, sorter 454 mm wide and 1,408 mm high, chute cages 1,000 × 1,200 mm and 1,000 mm high, 3,776 mm across the chutes, 8,833 and 9,865 mm overall. Belt heights along the incline, speeds and the parcel mix are estimates. The chute positions (which side A01 to A04 sit) are assumed.</p>
+    <p class="note">From the layout drawing: belt lengths 1,460 / 730 / 730 / 730 / 2,190 mm, belt width 600 mm, sorter 454 mm wide and 1,408 mm high, chute cages 1,000 × 1,200 mm (roll cages about 1,750 mm high, as in the photos), 3,776 mm across the chutes, 8,833 and 9,865 mm overall. Belt heights along the incline, speeds and the parcel mix are estimates. The chute positions (which side A01 to A04 sit) are assumed.</p>
   </div>
 </aside>
 <div id="load">Loading 3D model…</div>
@@ -207,16 +207,16 @@ const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 
 /* ---------- layout in metres: x along the line (flow +x), z across (building wall on +z), y up ----------
    From the drawing: belts 1460 / 730 / 730 / 730 / 2190, belt width 600, sorter 454 wide and 1408 high, chute cages
-   1000 × 1200 × 1000 high, 3776 across, 8833 to the end of the side chutes, 9865 overall. The infeed climbs from about
+   1000 × 1200 (roll cages about 1750 high, from the photos), 3776 across, 8833 to the end of the side chutes, 9865 overall. The infeed climbs from about
    750 mm to the sorter (estimate from the photos). */
 const H0=0.75, HS=1.30, XS=5.84, BW=0.60, SW=0.454, SX1=8.83, XEND=9.865, SV=1.5;
 const ANG=Math.atan2(HS-H0,XS);
 const GX0=3.15, GX1=4.25, SCAN_X=(GX0+GX1)/2;
 const CZ0=SW/2, CZ1=0.688, CY1=1.05, CH_ANG=Math.atan2(HS-CY1,CZ1-CZ0);
-const CG={wid:1.0,dep:1.2,h:1.0,floor:0.15};
+const CG={wid:1.0,dep:1.2,h:1.75,floor:0.15};   // footprint from the drawing, height of the roll cages in the photos
 const MODS=[7.23,8.29], ML=1.0, TR0=5.95;
 const RJ={x0:SX1,x1:9.12,y1:1.05,cage:8.865}; const RJ_ANG=Math.atan2(HS-RJ.y1,RJ.x1-RJ.x0);
-const CAP_H=0.55, CAP_N=22, NOREAD=0.02, WALLZ=2.65;
+const CAP_H=0.8, CAP_N=30, NOREAD=0.02, WALLZ=2.65;
 const SEGS=[
   {id:'ind',name:'Induction belt',lab:'Induction',x0:0,len:1.46,v:0.8,note:'The operator puts parcels on one at a time, label up. Like the whole infeed, it climbs gently toward the sorter.'},
   {id:'sp1',name:'Spacer belt 1',lab:'Spacer 1',x0:1.46,len:0.73,v:1.0,note:'Runs faster than the induction belt, so a gap opens behind each parcel.'},
@@ -429,8 +429,8 @@ function makeCage(code,o){
   bx('cage',W,0.035,D,0,F-0.0175,D/2);
   for(const u of [-W/2+0.0125,W/2-0.0125]) for(const d of [0.0125,D-0.0125]) bx('cage',0.025,Ht-F,0.025,u,F+(Ht-F)/2,d);
   for(const d of [0.0125,D-0.0125]) bx('cage',W,0.025,0.025,0,Ht,d);
-  for(const u of [-W/2+0.0125,W/2-0.0125]){bx('cage',0.025,0.025,D,u,Ht,D/2);bx('cage',0.025,0.025,D,u,0.6,D/2);}
-  bx('cage',W,0.025,0.025,0,0.6,D-0.0125);
+  for(const u of [-W/2+0.0125,W/2-0.0125]){bx('cage',0.025,0.025,D,u,Ht,D/2);for(const y of [0.6,1.2])bx('cage',0.025,0.025,D,u,y,D/2);}
+  for(const y of [0.6,1.2]) bx('cage',W,0.025,0.025,0,y,D-0.0125);
   const P=(u,y,d)=>{tmpP.set(u,y,d).applyMatrix4(base);MESHV.push(tmpP.x,tmpP.y,tmpP.z);}, dB=D-0.012;
   for(let u=-W/2+0.1;u<W/2-0.05;u+=0.1){P(u,F,dB);P(u,Ht,dB);} for(let y=F+0.1;y<Ht;y+=0.1){P(-W/2,y,dB);P(W/2,y,dB);}
   for(const u of [-W/2+0.012,W/2-0.012]){for(let d=0.1;d<D-0.05;d+=0.1){P(u,F,d);P(u,Ht,d);} for(let y=F+0.1;y<Ht;y+=0.1){P(u,y,0);P(u,y,D);}}
@@ -464,26 +464,56 @@ person(0.62,-0.85,Math.PI/2); person(7.7,-2.45,Math.PI/2,PM.tee);
 for(const k in B){const m=new THREE.Mesh(mergeGeometries(B[k]),M[k]);m.castShadow=m.receiveShadow=true;if(k==='ss')m.material.side=THREE.DoubleSide;scene.add(m);}
 for(const k in B) delete B[k];
 
-/* ---------- Option 1: the planned 21 m belt conveyor and packing stations (not installed) ---------- */
+/* ---------- Option 1: the planned belt conveyor and packing stations (not installed) ----------
+   Sizes from the Option 1 layout drawing: main belt 600 wide along the wall; 600-wide cross belts carry parcels to it, starting
+   70 mm off the main belt (670 from its outer edge), the one at the far end 3,600 from the main belt's outer edge; station rows
+   2,300 deep with 2,000 aisles; a row is 400 side rack | 1,350 table | 750 take-away belt | 1,350 table | 400 side rack, and the
+   single rows have a 1,150 × 1,250 unit in place of the second table. */
 const OPT=new THREE.Group(); OPT.visible=false; scene.add(OPT);
-const GH=new THREE.MeshStandardMaterial({color:0x8db8e6,transparent:true,opacity:.45,roughness:.5,depthWrite:false});
-const GHT=new THREE.MeshStandardMaterial({color:0xf0b56a,transparent:true,opacity:.5,roughness:.6,depthWrite:false});
-const optEls=[], OX0=-16.0, OH=H0, FEEDS=[-15.7,-8.1,-1.0], ROWS=[-13.4,-9.4,-6.9,-3.0,-1.0];
-const optTex=beltTex.clone(); optTex.needsUpdate=true; optTex.repeat.set(32,1);
+const gm=(c,o)=>new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:o,roughness:.55,depthWrite:false});
+const GM={gh:gm(0x8db8e6,.45),ght:gm(0xf0b56a,.55),ghg:gm(0x9fd39a,.6),ghw:gm(0xeef2f6,.6),ghb:gm(0x34506e,.6),ghm:gm(0xe56fb0,.7)};
+const optEls=[], OPT_HITS=[], OH=H0, CBW=0.6, RDP=2.3, AIS=2.0, ZE=-(BW/2+0.07), ZO=BW/2;
+const SEQ=[['cb'],['row',{dbl:1,dir:-1,z0:-0.46,cb:0}],['gap'],['row',{dbl:0,dir:1,z0:-0.46,cb:1}],['cb'],['row',{dbl:1,dir:-1,z0:-1.0,cb:1}],['gap'],['row',{dbl:0,dir:1,z0:-0.46,cb:2}],['cb'],['row',{dbl:1,dir:-1,z0:-0.46,cb:2}]];
+const LEN={cb:CBW,row:RDP,gap:AIS}, ZONE=SEQ.reduce((a,[k])=>a+LEN[k],0), OX0=-(ZONE+0.1);
+const CBS=[], ROWS2=[];
+{let x=OX0;for(const [k,o] of SEQ){const L=LEN[k];if(k==='cb')CBS.push({x0:x,x1:x+L,xc:x+L/2});if(k==='row')ROWS2.push({...o,x0:x,x1:x+L,n:ROWS2.length+1});x+=L;}}
+CBS[0].z1=ZO-3.6; CBS[1].z1=-5.25; CBS[2].z1=-5.25;                 // far ends of the cross belts
+// main belt: from the far end to the induction belt
+const optTex=beltTex.clone(); optTex.needsUpdate=true; optTex.repeat.set((-OX0)/0.5,1);
 const ob=new THREE.Mesh(new THREE.BoxGeometry(-OX0,0.03,BW),new THREE.MeshStandardMaterial({map:optTex,roughness:.85,transparent:true,opacity:.8})); ob.position.set(OX0/2,OH-0.015,0); OPT.add(ob);
-for(const s of [-1,1]) box('gh',-OX0,0.1,0.035,OX0/2,OH-0.045,s*(BW/2+0.03));
-for(let x=OX0+0.2;x<-0.1;x+=1.6) for(const s of [-1,1]) box('gh',0.045,OH-0.1,0.045,x,(OH-0.1)/2,s*(BW/2+0.02));
-for(const xf of FEEDS){box('gh',0.5,0.03,3.4,xf,OH-0.01,-2.0);for(const e of [-1,1]) box('gh',0.03,0.08,3.4,xf+e*0.27,OH+0.02,-2.0);
-  for(let z=-0.6;z>-3.8;z-=1.2) for(const e of [-1,1]) box('gh',0.04,OH-0.1,0.04,xf+e*0.25,(OH-0.1)/2,z);}
-for(const xr of ROWS) for(const zt of [-2.2,-3.9]){box('ght',1.6,0.05,1.3,xr,0.78,zt);for(const e of [-1,1]) for(const f of [-1,1]) box('ght',0.05,0.76,0.05,xr+e*0.74,0.38,zt+f*0.58);
-  for(let i=0;i<3;i++) box('ght',rnd(0.2,0.35),rnd(0.06,0.18),rnd(0.15,0.25),xr+rnd(-0.5,0.5),0.86,zt+rnd(-0.4,0.4));}
-for(const k in B){const m=new THREE.Mesh(mergeGeometries(B[k]),k==='ght'?GHT:GH);OPT.add(m);} for(const k in B) delete B[k];
+for(const s of [-1,1]) box('gh',-OX0,0.1,0.035,OX0/2,OH-0.045,s*(BW/2+0.03)); box('gh',0.035,0.1,BW,OX0-0.02,OH-0.045,0);
+for(let x=OX0+0.15;x<-0.1;x+=1.6) for(const s of [-1,1]) box('gh',0.045,OH-0.1,0.045,x,(OH-0.1)/2,s*(BW/2+0.02));
+// cross belts (moving belt surface), frames, legs and drive
+const cbTex=beltTex.clone(); cbTex.needsUpdate=true; cbTex.repeat.set(1,8);
+for(const c of CBS){const L=ZE-c.z1, zc=(ZE+c.z1)/2;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(CBW-0.06,0.03,L),new THREE.MeshStandardMaterial({map:cbTex,roughness:.85,transparent:true,opacity:.8})); m.position.set(c.xc,OH-0.015,zc); OPT.add(m);
+  for(const e of [-1,1]) box('gh',0.035,0.1,L,c.xc+e*(CBW/2-0.02),OH-0.045,zc); box('gh',CBW,0.1,0.035,c.xc,OH-0.045,c.z1-0.02);
+  for(let z=ZE-0.25;z>c.z1;z-=1.3) for(const e of [-1,1]) box('gh',0.045,OH-0.1,0.045,c.xc+e*(CBW/2-0.03),(OH-0.1)/2,z);
+  box('ghm',0.14,0.1,0.12,c.xc,OH-0.12,(ZE+c.z1)/2);}
+// station rows
+for(const r of ROWS2){
+  const far=r.dir<0?r.x1:r.x0, sg=r.dir<0?-1:1, xa=(L)=>far+sg*L/2;                // furniture sits at the end of the row away from its cross belt
+  r.zb=r.z0-2.125; r.tables=[];
+  const rack=(z)=>{box('ghw',1.9,1.2,0.4,xa(1.9),0.6,z);box('ghb',1.7,0.05,0.18,xa(1.9),1.22,z);};
+  const table=(z)=>{box('ght',1.7,0.05,1.35,xa(1.7),0.8,z);for(const e of [-1,1]) for(const f of [-1,1]) box('ght',0.05,0.78,0.05,xa(1.7)+e*0.8,0.39,z+f*0.62);
+    for(let i=0;i<3;i++) box('ght',rnd(0.18,0.32),rnd(0.06,0.16),rnd(0.14,0.24),xa(1.7)+rnd(-0.6,0.6),0.86,z+rnd(-0.45,0.45));
+    r.tables.push({x0:Math.min(far,far+sg*1.7),x1:Math.max(far,far+sg*1.7),zc:z});};
+  rack(r.z0-0.2); table(r.z0-0.4-0.675);
+  box('ghw',RDP,0.06,0.75,(r.x0+r.x1)/2,OH-0.07,r.zb); box('ghb',RDP,0.03,0.42,(r.x0+r.x1)/2,OH-0.02,r.zb);       // take-away belt to the cross belt
+  for(const x of [r.x0+0.2,r.x1-0.2]) for(const e of [-1,1]) box('gh',0.04,OH-0.1,0.04,x,(OH-0.1)/2,r.zb+e*0.3);
+  if(r.dbl){table(r.z0-2.5-0.675);rack(r.z0-4.05);}
+  else {const xg=r.dir>0?r.x1-0.625:r.x0+0.625;box('ghg',1.25,1.0,1.15,xg,0.5,r.z0-2.55-0.575);box('ghw',0.9,0.05,0.5,xg,1.02,r.z0-2.55-0.575);r.green={xg,zg:r.z0-2.55-0.575};}
+  const h=hit({title:'Option 1: packing row '+r.n+' (planned)',rows:[['Status','Not installed yet'],['Layout',r.dbl?'400 rack · 1,350 table · 750 take-away belt · 1,350 table · 400 rack':'400 rack · 1,350 table · 750 take-away belt · 1,150 × 1,250 unit'],['Row depth','2,300 mm'],['Sends to','Cross belt '+(r.cb+1)+(r.dir<0?' (toward the far end)':' (toward the line)')]],note:'Packed parcels go from the tables onto the take-away belt in the middle of the row, then along the cross belt onto the main belt. Sizes from the Option 1 layout drawing.'},RDP,1.3,4.3,(r.x0+r.x1)/2,0.65,r.z0-2.15);
+  OPT_HITS.push(h);
+}
+for(const k in B){const m=new THREE.Mesh(mergeGeometries(B[k]),GM[k]);OPT.add(m);} for(const k in B) delete B[k];
 const optLab=(t,x,y,z,cls='lab plan')=>{const el=label(t,x,y,z,cls,OPT);optEls.push(el);return el;};
-optLab('Option 1 · planned belt conveyor (not installed yet)',-8,1.7,0.2); optLab('Packing stations (Option 1 layout)',-7.5,1.5,-3.1);
-const ghostP=new THREE.MeshStandardMaterial({color:0x8db8e6,transparent:true,opacity:.5,depthWrite:false});
-for(const [x,z] of [[-13.4,-1.35],[-9.4,-1.35],[-3.0,-1.35]]) person(x,z,Math.PI/2,ghostP,OPT).traverse(o=>{if(o.isMesh){o.material=ghostP;o.castShadow=false;}});
-const optHit=hit({title:'Option 1: belt conveyor (planned)',rows:[['Status','Not installed yet'],['Length','≈ 21,100 mm with the existing infeed (16,000 mm new)'],['Feeds','3 cross belts from the packing stations'],['Stations','5 rows of packing tables (from the Option 1 layout)']],note:'From the Option 1 layout drawing: a long belt along the wall brings parcels from the packing stations straight onto the induction belt, so no one needs to carry parcels to the line. Positions are read off the drawing and approximate.'},-OX0,0.4,0.8,OX0/2,OH,0);
-optHit.visible=false;
+optLab('Option 1 · planned belt conveyor (not installed yet)',OX0/2,1.7,0.3); optLab('Packing stations (Option 1 layout)',OX0/2,1.7,-3.0);
+CBS.forEach((c,i)=>optLab('Cross belt '+(i+1),c.xc,1.2,c.z1+0.5,'clab'));
+const ghostP=gm(0x8db8e6,.5);
+for(const r of [ROWS2[0],ROWS2[2],ROWS2[4]]) person(r.x1+0.4,r.z0-1.075,Math.PI/2,ghostP,OPT).traverse(o=>{if(o.isMesh){o.material=ghostP;o.castShadow=false;}});
+OPT_HITS.push(hit({title:'Option 1: belt conveyor (planned)',rows:[['Status','Not installed yet'],['Main belt','≈ '+fmt(-OX0*1000)+' mm new, up to the induction belt; ≈ 21,100 mm to the scan gantry'],['Belt width','600 mm'],['Cross belts','3, 600 wide: 3,600 mm at the far end (from the main belt’s outer edge); the other two ≈ 5,550 mm (read off the drawing)'],['Stations','5 rows, 2,300 deep with 2,000 aisles: 8 packing tables and 2 units of 1,150 × 1,250']],note:'From the Option 1 layout drawings: a long belt along the wall brings parcels from the packing stations onto the induction belt, so no one carries parcels to the line.'},-OX0,0.4,0.8,OX0/2,OH,0));
+OPT_HITS.push(hit({title:'Option 1: end cross belt (planned)',rows:[['Status','Not installed yet'],['Length','3,600 mm from the main belt’s outer edge (670 mm of that is the main belt and the gap)'],['Width','600 mm'],['Height (est.)','750 mm, level with the induction belt'],['Takes from','packing row 1']],note:'At the far end of the planned conveyor; it carries parcels from row 1’s take-away belt onto the main belt.'},CBW,0.4,ZE-CBS[0].z1,CBS[0].xc,OH,(ZE+CBS[0].z1)/2));
 
 /* ---------- dimensions (drawing style: red lines, blue figures) ---------- */
 const dimG=new THREE.Group(); dimG.visible=false; scene.add(dimG);
@@ -507,8 +537,12 @@ function dimV(x,z,y0,y1,text){
 dim([0,-2.55],[SX1,-2.55],'8833'); dim([0,-3.1],[XEND,-3.1],'9865');
 dim([MODS[0]-0.5,-2.05],[MODS[0]+0.5,-2.05],'1000'); dim([6.45,-CZ1],[6.45,-(CZ1+1.2)],'1200');
 dim([10.25,-(CZ1+1.2)],[10.25,CZ1+1.2],'3776'); dim([-0.35,-BW/2],[-0.35,BW/2],'600');
-dimV(6.15,-0.62,0,1.408,'1408'); dimV(MODS[1],-2.05,0,1.0,'1000');
-const optDims=[dim([OX0,-0.95],[0,-0.95],'16000 (planned)',OPT)];
+dimV(6.15,-0.62,0,1.408,'1408'); dimV(MODS[1],-2.05,0,CG.h,'≈ 1750');
+const R1=ROWS2[0], R2=ROWS2[1], R1z=R1.z0, DX=R1.x1+0.6;
+const optDims=[dim([OX0,0.95],[0,0.95],'≈ '+fmt(-OX0*1000)+' (planned)',OPT),dim([OX0-0.55,ZO],[OX0-0.55,CBS[0].z1],'3600',OPT),dim([OX0-1.1,ZO],[OX0-1.1,ZE],'670',OPT),
+  dim([CBS[0].x0,CBS[0].z1-0.45],[CBS[0].x1,CBS[0].z1-0.45],'600',OPT),dim([R1.x0,-5.7],[R1.x1,-5.7],'2300',OPT),dim([R1.x1,-5.7],[R2.x0,-5.7],'2000',OPT),
+  ...[[0,0.4,'400'],[0.4,1.75,'1350'],[1.75,2.5,'750'],[2.5,3.85,'1350'],[3.85,4.25,'400']].map(([a,b,t])=>dim([DX,R1z-a],[DX,R1z-b],t,OPT)),
+  dim([R2.green.xg-0.625,R2.green.zg-0.85],[R2.green.xg+0.625,R2.green.zg-0.85],'1250',OPT),dim([R2.x0-0.35,R2.green.zg+0.575],[R2.x0-0.35,R2.green.zg-0.575],'1150',OPT)];
 OPT.children.filter(o=>o.isMesh&&o.material===DM).forEach(o=>o.userData.dim=true);
 optEls.push(...optDims);
 
@@ -528,7 +562,10 @@ function newParcel(x,y,z){
   const p={mesh,l,w,h,x,z,state:'belt',dest:null,scanned:false,tag:null,yaw:rnd(-0.15,0.15)}; mesh.position.set(x,y,z); parcels.push(p); return p;
 }
 function spawn(){const p=newParcel(0.32,H0,rnd(-0.07,0.07)); lastSp=p; st.ind++; placeBelt(p); return p;}
-function spawnFeed(){const xr=pick(ROWS)+rnd(-0.6,0.6); const p=newParcel(Math.min(-0.5,xr),OH,rnd(-0.06,0.06)); p.state='feed'; p.mesh.position.y=OH+p.h/2; return p;}
+function spawnFeed(){
+  const r=pick(ROWS2), t=pick(r.tables), cb=CBS[r.cb], xt=rnd(t.x0+0.35,t.x1-0.35);
+  const p=newParcel(xt,0.825,t.zc+rnd(-0.3,0.3)); p.state='path'; p.py=0.825; p.mesh.position.y=p.py+p.h/2;
+  p.path=[[xt,r.zb],[cb.xc,r.zb],[cb.xc,ZE-0.05]]; p.pi=0; return p;}
 function placeBelt(p){p.mesh.position.set(p.x,lineH(p.x)+p.h/2,p.z);p.mesh.rotation.set(0,0,p.x<XS?ANG:0);}
 function decide(p){
   let r=Math.random(),cum=0,car=CARRIERS[0]; for(const c of CARRIERS){cum+=c[1];if(r<cum){car=c;break;}}
@@ -568,6 +605,14 @@ function startChute(p,c){
   p.len=p.P0.distanceTo(p.P1); p.T=landing(c,p);
 }
 function upd(p,dt){
+  if(p.state==='path'){                                   // table → take-away belt → cross belt → main belt
+    const tg=p.path[p.pi], dx=tg[0]-p.x, dz=tg[1]-p.z, d=Math.hypot(dx,dz), L=0.9*dt;
+    if(p.pi===p.path.length-1&&d<=L+1e-4){
+      if(parcels.some(q=>q.state==='feed'&&q.x>tg[0]-0.8&&q.x<tg[0]+(q.l+p.l)/2+0.15)) return;   // wait for a gap on the main belt
+      p.state='feed'; p.x=tg[0]; p.z=rnd(-0.05,0.05); p.mesh.position.set(p.x,OH+p.h/2,p.z); return;}
+    if(d<=L){p.x=tg[0];p.z=tg[1];p.pi++;p.py=OH;} else {p.x+=dx/d*L;p.z+=dz/d*L;}
+    p.mesh.position.set(p.x,p.py+p.h/2,p.z); return;
+  }
   if(p.state==='feed'){
     let lim=0.32; for(const q of parcels) if(q!==p&&q.state==='feed'&&q.x>p.x) lim=Math.min(lim,q.x-q.l/2-p.l/2-0.1);
     p.x=Math.min(lim,p.x+1.0*dt); p.mesh.position.set(p.x,lineH(p.x)+p.h/2,p.z);
@@ -605,10 +650,10 @@ function swapCage(c){for(const m of c.meshes) scene.remove(m); c.meshes=[]; c.hm
 function step(dt){
   simT+=dt;
   for(const b of belts) b.tex.offset.x-=b.v*dt/0.5;
-  if(optOn) optTex.offset.x-=1.0*dt/0.5;
+  if(optOn){optTex.offset.x-=1.0*dt/0.5;cbTex.offset.y-=0.9*dt/0.5;}
   spawnAcc+=dt; const iv=3600/pph;
   if(spawnAcc>=iv){
-    if(optOn){const nf=parcels.filter(q=>q.state==='feed').length; if(nf<14){spawnFeed();spawnAcc-=iv;} else spawnAcc=Math.min(spawnAcc,iv*2);}
+    if(optOn){const nf=parcels.filter(q=>q.state==='feed'||q.state==='path').length; if(nf<18){spawnFeed();spawnAcc-=iv;} else spawnAcc=Math.min(spawnAcc,iv*2);}
     else if(!lastSp||lastSp.state!=='belt'||lastSp.x-lastSp.l/2>0.62){spawn();spawnAcc-=iv;} else spawnAcc=Math.min(spawnAcc,iv*2);
   }
   for(let i=parcels.length-1;i>=0;i--){const p=parcels[i];upd(p,dt);if(p.state==='settled')parcels.splice(i,1);}
@@ -629,9 +674,10 @@ function resetSim(){
   if(follow) setFollow(null); ui();
 }
 function setOpt(on){
-  optOn=on; OPT.visible=on; optHit.visible=on; $('#cOpt').checked=on; $('#optNote').hidden=!on;
+  optOn=on; OPT.visible=on; $('#cOpt').checked=on; $('#optNote').hidden=!on;
   for(const el of optEls) el.style.visibility=on?'':'hidden';
-  if(on){if(!hits.includes(optHit))hits.push(optHit);} else {const i=hits.indexOf(optHit);if(i>=0)hits.splice(i,1);clearParcels(p=>p.state==='feed');}
+  for(const h of OPT_HITS){const i=hits.indexOf(h);if(on&&i<0)hits.push(h);if(!on&&i>=0)hits.splice(i,1);}
+  if(!on) clearParcels(p=>p.state==='feed'||p.state==='path');
 }
 
 /* ---------- camera views, fly, follow ---------- */
@@ -644,7 +690,7 @@ const VIEWS={
   scan:()=>fit(V(1.8,2.0,-2.6),V(3.8,1.4,0)),
   sorter:()=>fit(V(4.6,3.3,-4.2),V(7.6,1.0,0.1)),
   end:()=>fit(V(14.2,2.4,-1.4),V(7.4,1.0,0)),
-  option:()=>visA<0.9?[V(-16,20,17),V(-4.0,0.4,-1.2)]:fit(V(-8.5,15.5,16.5),V(-4.2,0.3,-1.3))
+  option:()=>visA<0.9?[V(-22,24,19),V(-7.5,0.4,-2.0)]:fit(V(-12.5,17.5,16.0),V(-8.0,0.3,-2.2))
 };
 function flyTo(pos,tgt,dur=1.1){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos.clone(),t1:tgt.clone(),t:0,dur};}
 controls.addEventListener('start',()=>{fly=null;});
@@ -683,7 +729,7 @@ function renderInfo(){
   if(!selObj) return; const i=selObj.userData.info; let title,rows,note;
   if(i.kind==='cage'){const c=i.c;
     title=c.isRej?'ERR · Reject':'Chute '+c.code+' · '+c.name;
-    rows=[['Takes',c.rule],['Side',c.isRej?'End of the line':c.s<0?'Left, open side (assumed)':'Right, wall side (assumed)'],['Cage','1,000 × 1,200 × 1,000 mm'],['Parcels in cage',String(c.count)],['Status',c.full?'Full, being swapped':'Filling'],['Cages swapped',String(c.swaps)]];
+    rows=[['Takes',c.rule],['Side',c.isRej?'End of the line':c.s<0?'Left, open side (assumed)':'Right, wall side (assumed)'],['Cage','1,000 × 1,200 mm, ≈ 1,750 mm high'],['Open side','faces the chute'],['Parcels in cage',String(c.count)],['Status',c.full?'Full, being swapped':'Filling'],['Cages swapped',String(c.swaps)]];
     note=c.isRej?'Parcels that match no rule, have no readable label, or whose cage is full run off the end of the sorter into this cage.':'The parcel is turned off the sorter by the swivel wheels and slides down the stainless chute into the blue cage.';
     const key=c.code+c.count+c.full+c.swaps; if(key===shown) return; shown=key;
   } else {title=i.title;rows=i.rows;note=i.note;if(shown===title)return;shown=title;}
