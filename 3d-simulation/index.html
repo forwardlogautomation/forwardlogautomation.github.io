@@ -459,7 +459,7 @@ function pict(t) {
   return o + '<rect x="34" y="12" width="92" height="66" rx="10" fill="#fff" stroke="' + G + '" stroke-width="2.5" stroke-dasharray="7 6"/><text x="80" y="57" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="34" fill="' + G + '">?</text>' + c;
 }
 /* Client logos: shared files in /clients/ on the main site. A site with no logo, or whose logo fails to load, shows its initials. */
-var CLIENT_LOGOS = [[/watsons/i, 'watsons'], [/elgini/i, 'elgini'], [/\bsnt\b/i, 'snt'], [/gdex/i, 'gdex'], [/jaya/i, 'jaya-grocer'], [/^ad\b|ad trends|alain delon/i, 'ad-trends'], [/jifee/i, 'jifee']];
+var CLIENT_LOGOS = [[/watsons/i, 'watsons'], [/elgini/i, 'elgini'], [/\bsnt\b/i, 'snt'], [/gdex/i, 'gdex'], [/jaya/i, 'jaya-grocer'], [/^ad\b|ad trends|alain delon/i, 'ad-trends'], [/jifee/i, 'jifee'], [/ninso/i, 'ninso']];
 function logoFor(n) { for (var i = 0; i < CLIENT_LOGOS.length; i++) if (CLIENT_LOGOS[i][0].test(n)) return '/clients/' + CLIENT_LOGOS[i][1] + '.png'; return ''; }
 function initials(n) { var w = n.split(/\s+/); return /^[A-Z]{2,3}$/.test(w[0]) ? w[0] : w.map(function (x) { return x[0]; }).join('').slice(0, 2).toUpperCase(); }
 function badge(n) {
