@@ -108,6 +108,11 @@ main{max-width:1200px;padding:14px 16px 28px}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;background:var(--ok);vertical-align:1px}
 .dot.off{background:#B8C0B9}.dot.warn{background:var(--warn)}
 .hero .dot{background:#8EE0AE}.hero .dot.warn{background:#F2C46B}.hero .dot.off{background:#C9D3CA}
+.hero .ph{margin:0 0 12px;gap:12px}
+.hero .ph .ic{width:52px;height:52px;border-radius:13px;background:rgba(255,255,255,.18);font-size:17px}
+.hero .ph .ic.lg{background:#fff;outline:0;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.hero .ph b{font-size:21px;color:#fff;line-height:1.2}
+.hero .ph small{font-size:13px;color:#DDE8DE}
 .show-m{display:none;margin-top:4px}
 /* project tiles */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
@@ -562,8 +567,10 @@ function F(key) {
 var PERIODS = [['today', 'Today so far'], ['yesterday', 'Yesterday'], ['this week', 'This week'], ['last week', 'Last week'], ['last 7 days', 'Last 7 days'], ['custom', 'Custom dates']];
 function drawProject(d) {
   var p = d.project, f = F(p.key), keep = document.activeElement && document.activeElement.id;
-  setTitle('Sorting Report', p.name, true);
-  var h = '<div class="card hero"><h2>' + esc(p.name) + ' · ' + onlineTxt(p) + '</h2><div class="kp">' +
+  var sol = solution(p.sub, p.name);
+  setTitle('Sorting Report', p.name + (sol ? ' · ' + sol : ''), true);
+  var h = '<div class="card hero"><div class="tn ph">' + badge(p.name) + '<div><b>' + esc(p.name) + '</b>' + (sol ? '<small>' + esc(sol) + '</small>' : '') + '</div></div>' +
+    '<h2>' + onlineTxt(p) + '</h2><div class="kp">' +
     '<div><span>Today so far' + (p.todayAt ? ' (' + hm(p.todayAt) + ')' : '') + '</span><b>' + n0(p.today) + '</b></div>' +
     '<div><span>Yesterday</span><b>' + n0(p.yesterday) + '</b></div>' +
     '<div><span>This week</span><b>' + n0(p.thisWeek) + '</b></div>' +

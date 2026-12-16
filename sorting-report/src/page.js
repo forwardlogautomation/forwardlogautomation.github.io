@@ -217,8 +217,10 @@ function F(key) {
 var PERIODS = [['today', 'Today so far'], ['yesterday', 'Yesterday'], ['this week', 'This week'], ['last week', 'Last week'], ['last 7 days', 'Last 7 days'], ['custom', 'Custom dates']];
 function drawProject(d) {
   var p = d.project, f = F(p.key), keep = document.activeElement && document.activeElement.id;
-  setTitle('Sorting Report', p.name, true);
-  var h = '<div class="card hero"><h2>' + esc(p.name) + ' · ' + onlineTxt(p) + '</h2><div class="kp">' +
+  var sol = solution(p.sub, p.name);
+  setTitle('Sorting Report', p.name + (sol ? ' · ' + sol : ''), true);
+  var h = '<div class="card hero"><div class="tn ph">' + badge(p.name) + '<div><b>' + esc(p.name) + '</b>' + (sol ? '<small>' + esc(sol) + '</small>' : '') + '</div></div>' +
+    '<h2>' + onlineTxt(p) + '</h2><div class="kp">' +
     '<div><span>Today so far' + (p.todayAt ? ' (' + hm(p.todayAt) + ')' : '') + '</span><b>' + n0(p.today) + '</b></div>' +
     '<div><span>Yesterday</span><b>' + n0(p.yesterday) + '</b></div>' +
     '<div><span>This week</span><b>' + n0(p.thisWeek) + '</b></div>' +
