@@ -163,8 +163,14 @@ function badge(n) {
   var u = logoFor(n);
   return '<div class="ic' + (u ? ' lg' : '') + '">' + (u ? '<img src="' + u + '" alt="" onerror="this.parentNode.classList.remove(\'lg\');this.remove()">' : '') + '<span>' + esc(initials(n)) + '</span></div>';
 }
-/* the backend's subtitle is 'solution · supplier': show the solution only (the supplier is for our own reference) */
-function solution(sub) { return String(sub || '').split(' · ')[0]; }
+/* Each client's solution, as Forwardlog names it. It wins over the backend's subtitle ('solution · supplier');
+   for any other project the page shows the backend's solution only, never the supplier (that is for our own reference). */
+var SOLUTIONS = [[/watsons/i, 'Putwall'], [/elgini/i, 'Wheel sorter'], [/^ad\b|ad trends/i, 'Wheel sorter'], [/\bsnt\b/i, 'Tsort + 3D sorter'],
+  [/gdex/i, 'Putwall'], [/jifee/i, 'Wheel sorter'], [/jaya/i, 'AIRROB']];
+function solution(sub, name) {
+  for (var i = 0; i < SOLUTIONS.length; i++) if (SOLUTIONS[i][0].test(name || '')) return SOLUTIONS[i][1];
+  return String(sub || '').split(' · ')[0];
+}
 function initials(n) { var w = n.split(/\s+/); return /^[A-Z]{2,3}$/.test(w[0]) ? w[0] : w.map(function (x) { return x[0]; }).join('').slice(0, 2).toUpperCase(); }
 function drawHome(d) {
   var P = d.projects, up = P.filter(function (p) { return p.online && p.online.up; }).length, live = P.filter(function (p) { return p.setUp; }).length;
@@ -176,7 +182,7 @@ function drawHome(d) {
     '<div><span>Site PCs online</span><b>' + up + ' of ' + live + '</b><small>' + (P.length - live) + ' projects not set up yet</small></div></div></div><div class="tiles">';
   P.forEach(function (p) {
     var off = !p.setUp;
-    h += '<a class="tile' + (off ? ' off' : '') + '" href="#p=' + esc(p.key) + '"><div class="tn">' + badge(p.name) + '<div><b>' + esc(p.name) + '</b><small>' + esc(solution(p.sub)) + '</small></div></div>' +
+    h += '<a class="tile' + (off ? ' off' : '') + '" href="#p=' + esc(p.key) + '"><div class="tn">' + badge(p.name) + '<div><b>' + esc(p.name) + '</b><small>' + esc(solution(p.sub, p.name)) + '</small></div></div>' +
       '<div class="st">' + onlineTxt(p) + '</div>';
     if (!off) {
       var third = p.rejectPct != null && p.fill == null ? '<div><span>Rejects</span><b>' + p.rejectPct + '%</b></div>' : '<div><span>Fill %</span><b>' + (p.fill == null ? '–' : p.fill) + '</b></div>';
@@ -193,7 +199,8 @@ function kindTxt(k) { return { daily: 'Daily', weekly: 'Weekly', request: 'On re
 function openProject(key) {
   S.view = 'project'; S.key = key;
   var c = S.proj[key] || cacheGet('p_' + key), name = c ? c.project.name : ((S.home && (S.home.projects.find(function (p) { return p.key === key; }) || {}).name) || 'Project');
-  setTitle('Sorting Report', name + (c && c.project.sub ? ' · ' + solution(c.project.sub) : ''), true);
+  var sol = solution(c ? c.project.sub : '', name);
+  setTitle('Sorting Report', name + (sol ? ' · ' + sol : ''), true);
   if (c) drawProject(c); else $('#main').innerHTML = '<div class="empty">Loading…</div>';
   loadProject(key);
 }
