@@ -1484,7 +1484,7 @@ const ledCol={charge:0x2fb6ff,turn:0x37d05a,drive:0x37d05a,pick:0xffffff,queue:0
 const FB=(()=>{const rr=(w,d,r)=>{const sh=new THREE.Shape();sh.moveTo(-w/2+r,-d/2);sh.lineTo(w/2-r,-d/2);sh.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);sh.lineTo(w/2,d/2-r);sh.quadraticCurveTo(w/2,d/2,w/2-r,d/2);sh.lineTo(-w/2+r,d/2);sh.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);sh.lineTo(-w/2,-d/2+r);sh.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);return sh;};
   const slab=(w,d,r,h,y,bev)=>{const g=new THREE.ExtrudeGeometry(rr(w,d,r),{depth:h,bevelEnabled:!!bev,bevelSize:bev||0,bevelThickness:bev||0,bevelSegments:2,curveSegments:6});g.rotateX(-Math.PI/2);g.translate(0,y,0);return g.toNonIndexed();};
   const P={yellow:[],black:[],green:[],sil:[],white:[],glass:[],red:[]},add=(k,g,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{tmpE.set(rx,ry,rz);tmpQ.setFromEuler(tmpE);tmpM.compose(tmpP.set(x,y,z),tmpQ,ONE);g.applyMatrix4(tmpM);P[k].push(g.index?g.toNonIndexed():g);};
-  // after the site photo (Libiao floorbot 640 x 491 x 276): black skirt, yellow body with a black top rim, a big drive wheel
+  // after the site photo (floorbot 640 x 491 x 276): black skirt, yellow body with a black top rim, a big drive wheel
   // with a silver ring in each side, red power switch; a raised belt module with black side frames, silver end rollers,
   // white plastic corner guides and a clear guard along one side.
   add('black',slab(0.62,0.47,0.1,0.06,0.008));
