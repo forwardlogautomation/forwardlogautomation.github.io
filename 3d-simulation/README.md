@@ -2,7 +2,12 @@
 
 forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our sorting sites.
 
-- **All sites:** one card per system from the sorter registry, with search and a filter (3D ready / waiting for layout).
+- **All sites:** one card per site, grouped by stage, with search and a filter (All / Projects / Presales):
+  - **Projects** (completed): JIFEE, AD Trends, Elgini, Watsons, GDEX, SNT.
+  - **Presales** (still at tender): Ninso, Jaya Grocer.
+
+  Each site's `stage` in `src/page.js` is `'project'` or `'presales'`; when a tender is won and the project is
+  complete, change its stage and rebuild with `python3 src/build.py`.
 - **A site with a model:** the model fills the screen under the header (camera views, live parcel flow, drawing
   dimensions). Full screen button. NINSO has two layouts: V22 (current) and the previous V21, switched inside the model.
 - **A site without a model:** what is needed to build one (layout drawing, photos, chute list, heights and speeds).

@@ -179,7 +179,7 @@ function drawHome() {
   $('#main').innerHTML =
     '<section class="card hero"><div><h2>' + APP_TITLE + '</h2><p class="big">3D models of our sites</p>' +
     '<p>Completed projects and presales tenders. Open a site to walk around it, watch it run, and check layout dimensions against the drawing.</p></div>' +
-    '<div class="hstats"><div><b>' + n('project') + '</b><span>Projects</span></div><div><b>' + n('presales') + '</b><span>Presales</span></div><div><b>' + ready + ' of ' + SITES.length + '</b><span>3D ready</span></div></div></section>' +
+    '<div class="hstats"><div><b>' + n('project') + '</b><span>Projects</span></div><div><b>' + n('presales') + '</b><span>Presales</span></div><div><b>' + ready + '</b><span>3D ready of ' + SITES.length + '</span></div></div></section>' +
     '<div class="tools"><input id="q" type="search" placeholder="Search site or system" aria-label="Search sites" autocomplete="off" value="' + esc(S.q) + '">' +
     '<div class="ftabs" id="ftabs" role="group" aria-label="Show"><button type="button" data-f="all">All</button>' +
     STAGES.map(function (g) { return '<button type="button" data-f="' + g.key + '">' + g.name + '</button>'; }).join('') + '</div></div>' +
