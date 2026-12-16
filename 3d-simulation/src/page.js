@@ -93,21 +93,26 @@ function cacheSet(name, data) { try { var s = JSON.stringify({ email: lastEmail(
 /* ---------- the sites ----------
    Systems come from the Forwardlog sorter registry. A site with status 'ready' opens its 3D model from sites/;
    the others show what is needed to build one. Add a model: put its page in sites/ and its picture in img/, then set it here. */
+/* stage: 'project' = completed project, 'presales' = still at tender. The home page groups the sites by stage. */
+var STAGES = [
+  { key: 'project', name: 'Projects', sub: 'Completed' },
+  { key: 'presales', name: 'Presales', sub: 'Still at tender' }
+];
 var SITES = [
-  { id: 'jifee', client: 'JIFEE', system: 'Wheel sorter', type: 'wheel', status: 'ready', model: 'sites/jifee.html#embed', img: 'img/jifee.jpg',
+  { id: 'jifee', stage: 'project', client: 'JIFEE', system: 'Wheel sorter', type: 'wheel', status: 'ready', model: 'sites/jifee.html#embed', img: 'img/jifee.jpg',
     facts: [['Overall length', '25,405 mm'], ['Chutes', '24 + reject'], ['Infeed', 'Induction, 3 spacers, scan + checkweigher']] },
-  { id: 'ninso', client: 'Ninso', system: 'AirRob + T-sort + seeding', type: 'tsort', status: 'ready', model: 'sites/ninso.html', img: 'img/ninso.jpg',
+  { id: 'ninso', stage: 'presales', client: 'Ninso', system: 'AirRob + T-sort + seeding', type: 'tsort', status: 'ready', model: 'sites/ninso.html', img: 'img/ninso.jpg',
     facts: [['Stage', 'Tender · layout V22'], ['Building', '146 × 156 m'], ['AirRob', '30 (20 PRO + 10 PLUS)'], ['T-sort', '77 robots · 40 chutes']] },
-  { id: 'ad-trends', client: 'AD Trends', system: 'Wheel sorter', type: 'wheel', status: 'ready', model: 'sites/ad-trends.html#embed', img: 'img/ad-trends.jpg',
+  { id: 'ad-trends', stage: 'project', client: 'AD Trends', system: 'Wheel sorter', type: 'wheel', status: 'ready', model: 'sites/ad-trends.html#embed', img: 'img/ad-trends.jpg',
     facts: [['Line length', '15,729 mm'], ['Totes', '26 + reject'], ['Infeed', 'Induction, 2 incline belts, scan tunnel'], ['Building', 'Under a mezzanine']] },
-  { id: 'elgini', client: 'Elgini', system: 'Sorter', type: 'sorter', status: 'ready', model: 'sites/elgini.html#embed', img: 'img/elgini.jpg',
+  { id: 'elgini', stage: 'project', client: 'Elgini', system: 'Sorter', type: 'sorter', status: 'ready', model: 'sites/elgini.html#embed', img: 'img/elgini.jpg',
     facts: [['Overall length', '9,865 mm'], ['Chutes', 'A01–A04 + ERR reject'], ['Infeed', 'Induction, 3 spacers, scan gantry'], ['Option 1', '21 m feed conveyor (planned)']] },
-  { id: 'watsons', client: 'Watsons', system: 'Putwall', type: 'putwall', status: 'ready', model: 'sites/watsons.html#embed', img: 'img/watsons.jpg',
+  { id: 'watsons', stage: 'project', client: 'Watsons', system: 'Putwall', type: 'putwall', status: 'ready', model: 'sites/watsons.html#embed', img: 'img/watsons.jpg',
     facts: [['Totes', '72 in 5 walls'], ['Tote size', '600 × 400 × 230 mm'], ['Induction', '1 station, 2 lanes, 2 robots'], ['Footprint', '≈ 7.2 × 2.7 m']] },
-  { id: 'jaya-grocer', client: 'Jaya Grocer', system: 'AIRROB tote storage', type: 'tsort', status: 'ready', model: 'sites/jaya-grocer.html#embed', img: 'img/jaya-grocer.jpg',
+  { id: 'jaya-grocer', stage: 'presales', client: 'Jaya Grocer', system: 'AIRROB tote storage', type: 'tsort', status: 'ready', model: 'sites/jaya-grocer.html#embed', img: 'img/jaya-grocer.jpg',
     facts: [['Storage', '1,728 cells · 3 rows × 16 levels'], ['AIRROB', '2 (one per aisle) · 120 totes/h each'], ['Floorbots', '8 · 1 workstation'], ['Area', '15,200 × 6,600 mm · racks 8,125 mm high']] },
-  { id: 'gdex', client: 'GDEX', system: 'Putwall', type: 'putwall', status: 'todo' },
-  { id: 'snt', client: 'SNT', system: 'Tsort + 3D sorter, wheel sorter, AIRROB', type: 'tsort', status: 'todo', systems: 3,
+  { id: 'gdex', stage: 'project', client: 'GDEX', system: 'Putwall', type: 'putwall', status: 'todo' },
+  { id: 'snt', stage: 'project', client: 'SNT', system: 'Tsort + 3D sorter, wheel sorter, AIRROB', type: 'tsort', status: 'todo', systems: 3,
     facts: [['Tsort + 3D sorter', 'Waiting for layout'], ['Wheel sorter', 'Waiting for layout'], ['AIRROB', 'Waiting for layout']] }
 ];
 /* old links to the separate SNT cards open the merged SNT site */
@@ -149,6 +154,7 @@ function pict(t) {
   if (t === 'sorter') return o + '<rect x="8" y="40" width="144" height="14" rx="3" fill="' + G + '"/><path d="M60 40l22-22h16M100 54l22 22h16" fill="none" stroke="' + G + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 13l8 5-8 5M130 71l8 5-8 5" fill="none" stroke="' + G + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="26" y="31" width="18" height="12" rx="1.5" fill="#c79c6a" stroke="' + G + '" stroke-width="1.5"/>' + c;
   return o + '<rect x="34" y="12" width="92" height="66" rx="10" fill="#fff" stroke="' + G + '" stroke-width="2.5" stroke-dasharray="7 6"/><text x="80" y="57" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="34" fill="' + G + '">?</text>' + c;
 }
+function stageChip(s) { return s.stage === 'presales' ? '<span class="chip pre">Presales · tender</span>' : '<span class="chip brand">Project · completed</span>'; }
 function chip(s) { return s.status === 'ready' ? '<span class="chip ok">3D model</span>' : '<span class="chip warn">Waiting for layout</span>'; }
 function factsHtml(f) { return f ? '<dl class="sf">' + f.map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('') + '</dl>' : ''; }
 
@@ -156,7 +162,7 @@ function factsHtml(f) { return f ? '<dl class="sf">' + f.map(function (p) { retu
 function setTitle(s) {
   var h = s ? '<a class="back" href="./" id="backbtn" aria-label="All sites">← All sites</a>'
             : '<a class="flhub" href="https://forwardlogautomation.github.io/" title="All Forwardlog portals">&#8962; All portals</a>';
-  h += '<span class="app">' + APP_TITLE + '</span><h1>' + esc(s ? s.client + ' · ' + s.system : 'All sites') + '</h1>' + (s ? chip(s) : '') + '<span class="hsp"></span>';
+  h += '<span class="app">' + APP_TITLE + '</span><h1>' + esc(s ? s.client + ' · ' + s.system : 'All sites') + '</h1>' + (s ? stageChip(s) + chip(s) : '') + '<span class="hsp"></span>';
   if (s && s.status === 'ready') h += '<button class="fsbtn" id="fs" type="button">Full screen</button>';
   $('#htitle').innerHTML = h;
   if ($('#backbtn')) $('#backbtn').onclick = function (e) { e.preventDefault(); goHome(); };
@@ -165,30 +171,41 @@ function setTitle(s) {
 }
 
 /* ---------- home: all sites ---------- */
-var S = { ok: false, view: '', fromHome: false, filter: ls(K + 'filter') || 'all', q: '' };
+var S = { ok: false, view: '', fromHome: false, filter: ls(K + 'stage') || 'all', q: '' };
+if (!/^(all|project|presales)$/.test(S.filter)) S.filter = 'all';
 function drawHome() {
   var ready = SITES.filter(function (s) { return s.status === 'ready'; }).length;
+  var n = function (k) { return SITES.filter(function (s) { return s.stage === k; }).length; };
   $('#main').innerHTML =
-    '<section class="card hero"><div><h2>' + APP_TITLE + '</h2><p class="big">3D models of our sorting sites</p>' +
-    '<p>Open a site to walk around its line, watch parcels sort, and check layout dimensions against the drawing.</p></div>' +
-    '<div class="hstats"><div><b>' + SITES.length + '</b><span>Sites</span></div><div><b>' + ready + '</b><span>3D ready</span></div><div><b>' + (SITES.length - ready) + '</b><span>Waiting for layout</span></div></div></section>' +
+    '<section class="card hero"><div><h2>' + APP_TITLE + '</h2><p class="big">3D models of our sites</p>' +
+    '<p>Completed projects and presales tenders. Open a site to walk around it, watch it run, and check layout dimensions against the drawing.</p></div>' +
+    '<div class="hstats"><div><b>' + n('project') + '</b><span>Projects</span></div><div><b>' + n('presales') + '</b><span>Presales</span></div><div><b>' + ready + ' of ' + SITES.length + '</b><span>3D ready</span></div></div></section>' +
     '<div class="tools"><input id="q" type="search" placeholder="Search site or system" aria-label="Search sites" autocomplete="off" value="' + esc(S.q) + '">' +
-    '<div class="ftabs" id="ftabs" role="group" aria-label="Filter"><button type="button" data-f="all">All</button><button type="button" data-f="ready">3D ready</button><button type="button" data-f="todo">Waiting for layout</button></div></div>' +
-    '<div class="grid" id="grid"></div><p class="empty hidden" id="none">No site matches that search.</p>';
+    '<div class="ftabs" id="ftabs" role="group" aria-label="Show"><button type="button" data-f="all">All</button>' +
+    STAGES.map(function (g) { return '<button type="button" data-f="' + g.key + '">' + g.name + '</button>'; }).join('') + '</div></div>' +
+    '<div id="grid"></div><p class="empty hidden" id="none">No site matches that search.</p>';
   $('#q').addEventListener('input', function () { S.q = this.value; drawGrid(); });
-  $('#ftabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.filter = b.dataset.f; ls(K + 'filter', S.filter); drawGrid(); });
+  $('#ftabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.filter = b.dataset.f; ls(K + 'stage', S.filter); drawGrid(); });
   drawGrid();
 }
 function drawGrid() {
   var q = S.q.trim().toLowerCase();
-  var list = SITES.filter(function (s) { return (S.filter === 'all' || s.status === S.filter) && (!q || (s.client + ' ' + s.system).toLowerCase().indexOf(q) >= 0); });
-  $('#grid').innerHTML = list.map(function (s, n) {
-    return '<a class="site" style="--n:' + n + '" href="#' + s.id + '">' +
+  var n = 0, total = 0;
+  $('#grid').innerHTML = STAGES.map(function (g) {
+    if (S.filter !== 'all' && S.filter !== g.key) return '';
+    var list = SITES.filter(function (s) { return s.stage === g.key && (!q || (s.client + ' ' + s.system).toLowerCase().indexOf(q) >= 0); });
+    total += list.length;
+    if (!list.length) return '';
+    return '<section class="stage" aria-label="' + g.name + '"><h2 class="gh">' + g.name + '<span>' + g.sub + ' · ' + list.length + (list.length === 1 ? ' site' : ' sites') + '</span></h2>' +
+      '<div class="grid">' + list.map(card).join('') + '</div></section>';
+  }).join('');
+  function card(s) {
+    return '<a class="site" style="--n:' + (n++) + '" href="#' + s.id + '">' +
       '<div class="pic">' + (s.img ? '<img src="' + s.img + '" alt="3D model of the ' + esc(s.client) + ' line" loading="lazy">' : pict(s.type) + '<span class="ov">No model yet</span>') + '</div>' +
       '<div class="sbody"><div class="row1"><h3>' + esc(s.client) + '</h3>' + chip(s) + '</div><p class="sys">' + esc(s.system) + '</p>' + factsHtml(s.facts) +
       '<span class="open">' + (s.status === 'ready' ? 'Open 3D model →' : 'See what is needed →') + '</span></div></a>';
-  }).join('');
-  $('#none').classList.toggle('hidden', list.length > 0);
+  }
+  $('#none').classList.toggle('hidden', total > 0);
   $$('#ftabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.f === S.filter); });
 }
 
@@ -217,7 +234,7 @@ function route() {
     }
   } else wrap.innerHTML = '';
   if (s && !ready) {
-    $('#main').innerHTML = '<section class="card todo"><div class="tpic">' + pict(s.type) + '</div><div><h3>' + esc(s.client) + '</h3><p class="sys">' + esc(s.system) + '</p><p>' + chip(s) + '</p>' + factsHtml(s.facts) +
+    $('#main').innerHTML = '<section class="card todo"><div class="tpic">' + pict(s.type) + '</div><div><h3>' + esc(s.client) + '</h3><p class="sys">' + esc(s.system) + '</p><p>' + stageChip(s) + ' ' + chip(s) + '</p>' + factsHtml(s.facts) +
       '<p>' + (s.systems ? 'This site has ' + s.systems + ' systems and no 3D model yet. Once their layouts and photos are in, all ' + s.systems + ' go into one walk-through model of the site, like the JIFEE and Elgini models.' : 'This site has no 3D model yet. Once its layout and photos are in, it gets the same walk-through model as JIFEE.') + '</p></div></section>' +
       '<section class="card"><h2>Needed to build the 3D model</h2><ol class="need">' + NEED.map(function (p) { return '<li><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></li>'; }).join('') + '</ol>' +
       '<p class="note">The JIFEE, AD Trends, Watsons and Elgini models were each built from one layout drawing plus site photos or a short video; Jaya Grocer from its layout drawing alone.</p></section>';
