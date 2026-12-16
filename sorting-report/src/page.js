@@ -163,6 +163,8 @@ function badge(n) {
   var u = logoFor(n);
   return '<div class="ic' + (u ? ' lg' : '') + '">' + (u ? '<img src="' + u + '" alt="" onerror="this.parentNode.classList.remove(\'lg\');this.remove()">' : '') + '<span>' + esc(initials(n)) + '</span></div>';
 }
+/* the backend's subtitle is 'solution · supplier': show the solution only (the supplier is for our own reference) */
+function solution(sub) { return String(sub || '').split(' · ')[0]; }
 function initials(n) { var w = n.split(/\s+/); return /^[A-Z]{2,3}$/.test(w[0]) ? w[0] : w.map(function (x) { return x[0]; }).join('').slice(0, 2).toUpperCase(); }
 function drawHome(d) {
   var P = d.projects, up = P.filter(function (p) { return p.online && p.online.up; }).length, live = P.filter(function (p) { return p.setUp; }).length;
@@ -174,7 +176,7 @@ function drawHome(d) {
     '<div><span>Site PCs online</span><b>' + up + ' of ' + live + '</b><small>' + (P.length - live) + ' projects not set up yet</small></div></div></div><div class="tiles">';
   P.forEach(function (p) {
     var off = !p.setUp;
-    h += '<a class="tile' + (off ? ' off' : '') + '" href="#p=' + esc(p.key) + '"><div class="tn">' + badge(p.name) + '<div><b>' + esc(p.name) + '</b><small>' + esc(p.sub) + '</small></div></div>' +
+    h += '<a class="tile' + (off ? ' off' : '') + '" href="#p=' + esc(p.key) + '"><div class="tn">' + badge(p.name) + '<div><b>' + esc(p.name) + '</b><small>' + esc(solution(p.sub)) + '</small></div></div>' +
       '<div class="st">' + onlineTxt(p) + '</div>';
     if (!off) {
       var third = p.rejectPct != null && p.fill == null ? '<div><span>Rejects</span><b>' + p.rejectPct + '%</b></div>' : '<div><span>Fill %</span><b>' + (p.fill == null ? '–' : p.fill) + '</b></div>';
@@ -191,7 +193,7 @@ function kindTxt(k) { return { daily: 'Daily', weekly: 'Weekly', request: 'On re
 function openProject(key) {
   S.view = 'project'; S.key = key;
   var c = S.proj[key] || cacheGet('p_' + key), name = c ? c.project.name : ((S.home && (S.home.projects.find(function (p) { return p.key === key; }) || {}).name) || 'Project');
-  setTitle('Sorting Report', name + (c && c.project.sub ? ' · ' + c.project.sub.split(' · ')[0] : ''), true);
+  setTitle('Sorting Report', name + (c && c.project.sub ? ' · ' + solution(c.project.sub) : ''), true);
   if (c) drawProject(c); else $('#main').innerHTML = '<div class="empty">Loading…</div>';
   loadProject(key);
 }
@@ -214,7 +216,7 @@ function drawProject(d) {
     '<div><span>Yesterday</span><b>' + n0(p.yesterday) + '</b></div>' +
     '<div><span>This week</span><b>' + n0(p.thisWeek) + '</b></div>' +
     '<div><span>Last week</span><b>' + n0(p.lastWeek) + '</b><small>' + dayTxt(p.lastWeekRange[0]) + ' – ' + dayTxt(p.lastWeekRange[1]) + '</small></div></div></div>';
-  if (!p.setUp) h += '<div class="card"><h2>Not set up yet</h2><p class="muted" style="margin:0">' + esc(p.name) + ' has no site PC sending reports yet. Once the FLBot agent is installed at the site, its daily reports appear here and you can ask for reports from this page.</p></div>';
+  if (!p.setUp) h += '<div class="card"><h2>Not set up yet</h2><p class="muted" style="margin:0">' + esc(p.name) + ' has no site PC sending reports yet. Once the reporting agent is installed on the site PC, its daily reports appear here and you can ask for reports from this page.</p></div>';
   h += '<div class="grid2"><div class="card"><h2>New report</h2>';
   if (p.sites.length > 1) h += '<label for="f_site">Sorter</label><select id="f_site">' + p.sites.map(function (s) { return '<option' + (s === (f.site || p.sites[0]) ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>';
   var byRef = !!(f.wave || f.order || f.last);
