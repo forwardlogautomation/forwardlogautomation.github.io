@@ -395,6 +395,8 @@ var SITES = [
     facts: [['Overall length', '9,865 mm'], ['Chutes', 'A01–A04 + ERR reject'], ['Infeed', 'Induction, 3 spacers, scan gantry'], ['Option 1', '21 m feed conveyor (planned)']] },
   { id: 'watsons', client: 'Watsons', system: 'Putwall', type: 'putwall', status: 'ready', model: 'sites/watsons.html#embed', img: 'img/watsons.jpg',
     facts: [['Totes', '72 in 5 walls'], ['Tote size', '600 × 400 × 230 mm'], ['Induction', '1 station, 2 lanes, 2 robots'], ['Footprint', '≈ 7.2 × 2.7 m']] },
+  { id: 'jaya-grocer', client: 'Jaya Grocer', system: 'AIRROB tote storage', type: 'tsort', status: 'ready', model: 'sites/jaya-grocer.html#embed', img: 'img/jaya-grocer.jpg',
+    facts: [['Storage', '1,728 cells · 3 rows × 16 levels'], ['AIRROB', '2 (one per aisle) · 120 totes/h each'], ['Floorbots', '8 · 1 workstation'], ['Area', '15,200 × 6,600 mm · racks 8,125 mm high']] },
   { id: 'gdex', client: 'GDEX', system: 'Putwall', type: 'putwall', status: 'todo' },
   { id: 'snt', client: 'SNT', system: 'Tsort + 3D sorter, wheel sorter, AIRROB', type: 'tsort', status: 'todo', systems: 3,
     facts: [['Tsort + 3D sorter', 'Waiting for layout'], ['Wheel sorter', 'Waiting for layout'], ['AIRROB', 'Waiting for layout']] }
@@ -509,7 +511,7 @@ function route() {
     $('#main').innerHTML = '<section class="card todo"><div class="tpic">' + pict(s.type) + '</div><div><h3>' + esc(s.client) + '</h3><p class="sys">' + esc(s.system) + '</p><p>' + chip(s) + '</p>' + factsHtml(s.facts) +
       '<p>' + (s.systems ? 'This site has ' + s.systems + ' systems and no 3D model yet. Once their layouts and photos are in, all ' + s.systems + ' go into one walk-through model of the site, like the JIFEE and Elgini models.' : 'This site has no 3D model yet. Once its layout and photos are in, it gets the same walk-through model as JIFEE.') + '</p></div></section>' +
       '<section class="card"><h2>Needed to build the 3D model</h2><ol class="need">' + NEED.map(function (p) { return '<li><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></li>'; }).join('') + '</ol>' +
-      '<p class="note">The JIFEE, AD Trends, Watsons and Elgini models were each built from one layout drawing plus site photos or a short video.</p></section>';
+      '<p class="note">The JIFEE, AD Trends, Watsons and Elgini models were each built from one layout drawing plus site photos or a short video; Jaya Grocer from its layout drawing alone.</p></section>';
   }
   if (!s) drawHome();
   window.scrollTo(0, 0);
