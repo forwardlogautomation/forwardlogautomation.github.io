@@ -116,8 +116,11 @@ main{max-width:1200px;padding:14px 16px 28px}
 .tile:active{transform:scale(.985)}
 .tile.off{opacity:.62}
 .tn{display:flex;align-items:center;gap:10px}
-.ic{width:40px;height:40px;border-radius:10px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none}
+.ic{width:44px;height:44px;border-radius:11px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none}
 .tile.off .ic{background:#B8C0B9}
+.ic.lg,.tile.off .ic.lg{background:#fff;overflow:hidden;outline:1px solid rgba(38,42,39,.1);outline-offset:-1px}
+.ic img{width:100%;height:100%;display:block}
+.ic.lg span{display:none}
 .tn b{font-size:17px}.tn small{display:block;font-size:12px;color:var(--muted);font-weight:600}
 .st{font-size:12.5px;color:var(--grey);font-weight:600}
 .num{display:flex;gap:18px;flex-wrap:wrap}
@@ -497,6 +500,14 @@ function onlineTxt(p) {
   return p.online.up ? '<span class="dot"></span>Site PC online · checked ' + ago(p.online.at)
     : '<span class="dot warn"></span>Site PC offline · last seen ' + ago(p.online.at);
 }
+/* Client logos: shared files in /clients/ on the main site (same origin, so cached once for every portal).
+   A project with no logo, or whose logo fails to load, shows its initials instead. */
+var CLIENT_LOGOS = [[/watsons/i, 'watsons'], [/elgini/i, 'elgini'], [/\bsnt\b/i, 'snt'], [/gdex/i, 'gdex'], [/jaya/i, 'jaya-grocer'], [/^ad\b|ad trends|alain delon/i, 'ad-trends'], [/jifee/i, 'jifee']];
+function logoFor(n) { for (var i = 0; i < CLIENT_LOGOS.length; i++) if (CLIENT_LOGOS[i][0].test(n)) return '/clients/' + CLIENT_LOGOS[i][1] + '.png'; return ''; }
+function badge(n) {
+  var u = logoFor(n);
+  return '<div class="ic' + (u ? ' lg' : '') + '">' + (u ? '<img src="' + u + '" alt="" onerror="this.parentNode.classList.remove(\'lg\');this.remove()">' : '') + '<span>' + esc(initials(n)) + '</span></div>';
+}
 function initials(n) { var w = n.split(/\s+/); return /^[A-Z]{2,3}$/.test(w[0]) ? w[0] : w.map(function (x) { return x[0]; }).join('').slice(0, 2).toUpperCase(); }
 function drawHome(d) {
   var P = d.projects, up = P.filter(function (p) { return p.online && p.online.up; }).length, live = P.filter(function (p) { return p.setUp; }).length;
@@ -508,7 +519,7 @@ function drawHome(d) {
     '<div><span>Site PCs online</span><b>' + up + ' of ' + live + '</b><small>' + (P.length - live) + ' projects not set up yet</small></div></div></div><div class="tiles">';
   P.forEach(function (p) {
     var off = !p.setUp;
-    h += '<a class="tile' + (off ? ' off' : '') + '" href="#p=' + esc(p.key) + '"><div class="tn"><div class="ic">' + esc(initials(p.name)) + '</div><div><b>' + esc(p.name) + '</b><small>' + esc(p.sub) + '</small></div></div>' +
+    h += '<a class="tile' + (off ? ' off' : '') + '" href="#p=' + esc(p.key) + '"><div class="tn">' + badge(p.name) + '<div><b>' + esc(p.name) + '</b><small>' + esc(p.sub) + '</small></div></div>' +
       '<div class="st">' + onlineTxt(p) + '</div>';
     if (!off) {
       var third = p.rejectPct != null && p.fill == null ? '<div><span>Rejects</span><b>' + p.rejectPct + '%</b></div>' : '<div><span>Fill %</span><b>' + (p.fill == null ? '–' : p.fill) + '</b></div>';

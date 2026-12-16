@@ -140,9 +140,17 @@ header.top .chip+.chip{margin-left:4px}
 .pic img{width:100%;height:100%;object-fit:cover;display:block}
 .pic svg{width:72%;height:auto}
 .pic .ov{position:absolute;left:10px;bottom:10px;font-size:12px;font-weight:700;color:var(--brand-dk);background:#fff;padding:3px 8px;border-radius:999px}
+.pic .ov.ok{color:#fff;background:var(--brand);box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .sbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
 .row1{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .row1 h3{margin:0;font-size:18px;font-weight:800}
+.nm{display:flex;align-items:center;gap:10px;min-width:0;margin-bottom:4px}
+.nm h3{margin:0;font-size:18px;font-weight:800;line-height:1.2}
+.nm .sys{margin-top:1px;line-height:1.3}
+.ic{width:44px;height:44px;border-radius:11px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none}
+.ic.lg{background:#fff;overflow:hidden;outline:1px solid rgba(38,42,39,.1);outline-offset:-1px}
+.ic img{width:100%;height:100%;display:block}
+.ic.lg span{display:none}
 .sys{margin:0;color:var(--grey);font-weight:600;font-size:14px}
 dl.sf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:6px 0 0;font-size:13px}
 dl.sf dt{color:var(--grey)}dl.sf dd{margin:0;font-weight:600;text-align:right}
@@ -450,6 +458,14 @@ function pict(t) {
   if (t === 'sorter') return o + '<rect x="8" y="40" width="144" height="14" rx="3" fill="' + G + '"/><path d="M60 40l22-22h16M100 54l22 22h16" fill="none" stroke="' + G + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 13l8 5-8 5M130 71l8 5-8 5" fill="none" stroke="' + G + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="26" y="31" width="18" height="12" rx="1.5" fill="#c79c6a" stroke="' + G + '" stroke-width="1.5"/>' + c;
   return o + '<rect x="34" y="12" width="92" height="66" rx="10" fill="#fff" stroke="' + G + '" stroke-width="2.5" stroke-dasharray="7 6"/><text x="80" y="57" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="34" fill="' + G + '">?</text>' + c;
 }
+/* Client logos: shared files in /clients/ on the main site. A site with no logo, or whose logo fails to load, shows its initials. */
+var CLIENT_LOGOS = [[/watsons/i, 'watsons'], [/elgini/i, 'elgini'], [/\bsnt\b/i, 'snt'], [/gdex/i, 'gdex'], [/jaya/i, 'jaya-grocer'], [/^ad\b|ad trends|alain delon/i, 'ad-trends'], [/jifee/i, 'jifee']];
+function logoFor(n) { for (var i = 0; i < CLIENT_LOGOS.length; i++) if (CLIENT_LOGOS[i][0].test(n)) return '/clients/' + CLIENT_LOGOS[i][1] + '.png'; return ''; }
+function initials(n) { var w = n.split(/\s+/); return /^[A-Z]{2,3}$/.test(w[0]) ? w[0] : w.map(function (x) { return x[0]; }).join('').slice(0, 2).toUpperCase(); }
+function badge(n) {
+  var u = logoFor(n);
+  return '<div class="ic' + (u ? ' lg' : '') + '">' + (u ? '<img src="' + u + '" alt="" onerror="this.parentNode.classList.remove(\'lg\');this.remove()">' : '') + '<span>' + esc(initials(n)) + '</span></div>';
+}
 function stageChip(s) { return s.stage === 'presales' ? '<span class="chip pre">Presales · tender</span>' : '<span class="chip brand">Project · completed</span>'; }
 function chip(s) { return s.status === 'ready' ? '<span class="chip ok">3D model</span>' : '<span class="chip warn">Waiting for layout</span>'; }
 function factsHtml(f) { return f ? '<dl class="sf">' + f.map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('') + '</dl>' : ''; }
@@ -497,8 +513,9 @@ function drawGrid() {
   }).join('');
   function card(s) {
     return '<a class="site" style="--n:' + (n++) + '" href="#' + s.id + '">' +
-      '<div class="pic">' + (s.img ? '<img src="' + s.img + '" alt="3D model of the ' + esc(s.client) + ' line" loading="lazy">' : pict(s.type) + '<span class="ov">No model yet</span>') + '</div>' +
-      '<div class="sbody"><div class="row1"><h3>' + esc(s.client) + '</h3>' + chip(s) + '</div><p class="sys">' + esc(s.system) + '</p>' + factsHtml(s.facts) +
+      '<div class="pic">' + (s.img ? '<img src="' + s.img + '" alt="3D model of the ' + esc(s.client) + ' line" loading="lazy">' : pict(s.type)) +
+      (s.status === 'ready' ? '<span class="ov ok">3D model</span>' : '<span class="ov">No model yet</span>') + '</div>' +
+      '<div class="sbody"><div class="nm">' + badge(s.client) + '<div><h3>' + esc(s.client) + '</h3><p class="sys">' + esc(s.system) + '</p></div></div>' + factsHtml(s.facts) +
       '<span class="open">' + (s.status === 'ready' ? 'Open 3D model →' : 'See what is needed →') + '</span></div></a>';
   }
   $('#none').classList.toggle('hidden', total > 0);
@@ -530,7 +547,7 @@ function route() {
     }
   } else wrap.innerHTML = '';
   if (s && !ready) {
-    $('#main').innerHTML = '<section class="card todo"><div class="tpic">' + pict(s.type) + '</div><div><h3>' + esc(s.client) + '</h3><p class="sys">' + esc(s.system) + '</p><p>' + stageChip(s) + ' ' + chip(s) + '</p>' + factsHtml(s.facts) +
+    $('#main').innerHTML = '<section class="card todo"><div class="tpic">' + pict(s.type) + '</div><div><div class="nm">' + badge(s.client) + '<h3>' + esc(s.client) + '</h3></div><p class="sys">' + esc(s.system) + '</p><p>' + stageChip(s) + ' ' + chip(s) + '</p>' + factsHtml(s.facts) +
       '<p>' + (s.systems ? 'This site has ' + s.systems + ' systems and no 3D model yet. Once their layouts and photos are in, all ' + s.systems + ' go into one walk-through model of the site, like the JIFEE and Elgini models.' : 'This site has no 3D model yet. Once its layout and photos are in, it gets the same walk-through model as JIFEE.') + '</p></div></section>' +
       '<section class="card"><h2>Needed to build the 3D model</h2><ol class="need">' + NEED.map(function (p) { return '<li><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></li>'; }).join('') + '</ol>' +
       '<p class="note">The JIFEE, AD Trends, Watsons and Elgini models were each built from one layout drawing plus site photos or a short video; Jaya Grocer from its layout drawing alone.</p></section>';
