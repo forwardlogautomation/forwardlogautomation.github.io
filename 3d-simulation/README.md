@@ -27,16 +27,21 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 
 ## Realistic look
 
-AD Trends, Elgini, Watsons, GDEX, Jaya Grocer and Ninso (V22, V21) use a shared kit, `sites/real/kit.js`, with a small
+AD Trends, Elgini, Watsons, GDEX, Jaya Grocer, SNT and Ninso (V22, V21) use a shared kit, `sites/real/kit.js`, with a small
 folder per site in `sites/real/<id>/`:
 
 - `kit.js` + `parts.glb`: rounded edges, real materials, swivel wheels, parcels, people, and automatic quality steps on slow devices.
 - `floor.jpg`, `env.hdr`, `ao.bin`, `meta.json` (and `hall.glb` where the hall is modelled): floor light and shadows,
   reflections, contact shading and hall, baked in Blender from that page's own geometry. **If a page's fixed geometry or
   its layout changes, bake these again**; contact shading that no longer fits is skipped, not shown wrong.
-- Ninso uses the kit without per-site baking, because of its size.
+- **SNT:** floor, hall (walls, roof, trusses, columns: light per point in `ao.bin`, keys starting with `H`) and reflections are baked.
+- **Ninso V22:** sky light on the floor and the yard is baked; the sun is live, so moving robots and people throw shadows.
+  V21 (the previous layout) uses the kit without baking.
+- **Bake again** (SNT, Ninso): in `tools/`, `python3 cap.py <id> <work>` (reads the page's geometry, needs Playwright and
+  three@0.160.0), `python3 bake.py <id> <work> <work>/out 0.7 floor,hall,ao,env` (`yard,floor` for Ninso; `pip install bpy`, 10 to 20 minutes),
+  then `python3 finish.py <id> <work> <work>/out 4096`. Light settings are in `bake_sites.json`.
 - `sites/<id>-light.html` is the model before this change, linked at the bottom of the panel for slower devices.
-- JIFEE has its own full Blender model in `sites/jifee/`. SNT does not use the kit.
+- JIFEE has its own full Blender model in `sites/jifee/`.
 
 The models are pages that load three.js 0.160.0 from cdn.jsdelivr.net. They use the shared
 `/fonts/fonts.css`; their localStorage keys start with `s3d_`.

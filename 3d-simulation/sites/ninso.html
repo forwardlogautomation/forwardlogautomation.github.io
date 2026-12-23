@@ -219,6 +219,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
       </div>
     </section>
     <p class="note">From drawing V22 (8 h): block about 101 × 27 m; 7 rack rows, 6 aisles; 49 bays of 2,060 mm; 30 AirRob (20 PRO + 10 PLUS), 144 floorbots, 12 chargers, 12 workstations with put-to-light (10 stores each). Assumed: AirRob zones, travel-zone lanes, parking rows, robot speeds and pick time.</p>
+  <p class="note" style="font-size:13px;margin:8px 0 0">Slow on this device? <a href="ninso-light.html" style="color:#5F7A61;font-weight:700">Open the light version</a></p>
   </div>
 </aside>
 <style>
@@ -362,12 +363,12 @@ controls.enableDamping=true; controls.dampingFactor=0.08; controls.zoomToCursor=
 controls.minDistance=0.5; controls.maxDistance=430; controls.maxPolarAngle=Math.PI*0.495;
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a877f,.35));
 const sun=new THREE.DirectionalLight(0xfff4e4,2.3);
-sun.position.set(68,55,52); sun.target.position.set(50,0,11); scene.add(sun,sun.target);
+sun.position.set(95.5,110,158); sun.target.position.set(59.5,0,76); scene.add(sun,sun.target);
 sun.castShadow=true; sun.shadow.mapSize.set(4096,4096);
-Object.assign(sun.shadow.camera,{left:-62,right:62,top:34,bottom:-34,near:1,far:220});
-sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.04;
+Object.assign(sun.shadow.camera,{left:-106,right:106,top:86,bottom:-86,near:10,far:260});
+sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.06;
 
-const K=await KIT.open('ninso',{renderer,scene,lite:true,envi:.85});
+const K=await KIT.open('ninso',{renderer,scene,hall:false,envi:.85,progress:v=>{$('#load').textContent='Loading 3D model… '+Math.round(v*100)+'%';}});
 /* ---------- textures ---------- */
 const ANI=renderer.capabilities.getMaxAnisotropy();
 function ctex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);}return t;}
@@ -672,7 +673,7 @@ const ext=a=>({x0:Math.min(...a.map(p=>p[0])),x1:Math.max(...a.map(p=>p[0])),z0:
 /* ground, slab, yard lines */
 const asph=ctex(256,256,(g,w,h)=>{g.fillStyle='#62666a';g.fillRect(0,0,w,h);speckle(g,w,h,9000,.22);},70,70);
 const yard=new THREE.Mesh(new THREE.PlaneGeometry(520,520),new THREE.MeshStandardMaterial({map:asph,roughness:.96}));
-yard.rotation.x=-Math.PI/2;yard.position.set(60,GY,76);yard.receiveShadow=true;scene.add(yard);
+FLOW.yard=yard;yard.rotation.x=-Math.PI/2;yard.position.set(60,GY,76);yard.receiveShadow=true;scene.add(yard);
 {const sl=new THREE.Mesh(UB,mat(0x9a9b97,.9));sl.scale.set(WE-WW+0.6,-GY,WS-WN+0.6);sl.position.set((WW+WE)/2,GY/2-0.006,(WN+WS)/2);sl.receiveShadow=true;scene.add(sl);}
 const DK=WHD.docks.map(d=>d.z).sort((a,b)=>a-b);
 {const L=[];for(let i=0;i<=DK.length;i++){const z=i===0?DK[0]-2:i===DK.length?DK[i-1]+2:(DK[i-1]+DK[i])/2;blk(L,15,0.02,0.12,WE+8.2,GY+0.01,z);}
@@ -702,9 +703,14 @@ function fillRect(x0,x1,z0,z1,col,op=0.5){const m=new THREE.Mesh(cellG,new THREE
 
 /* pallets and loads */
 const woodT=ctex(128,128,(g,w,h)=>{g.fillStyle='#b78c56';g.fillRect(0,0,w,h);g.fillStyle='rgba(60,35,10,.55)';for(let x=0;x<w;x+=18)g.fillRect(x+13,0,5,h);speckle(g,w,h,600,.15);});
-const ctnT=ctex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.strokeStyle='rgba(60,40,20,.38)';g.lineWidth=3;
-  for(let y=0;y<h;y+=64)for(let x=(y/64%2)*40;x<w+80;x+=80){g.strokeRect(x-80,y,80,64);g.fillStyle='rgba(120,90,60,.18)';g.fillRect(x-80+30,y,20,64);}
-  speckle(g,w,h,800,.08);});
+const ctnT=ctex(512,512,(g,w,h)=>{const C=3,R=4,cw=w/C,ch=h/R;g.fillStyle='#5b4a38';g.fillRect(0,0,w,h);
+  for(let y=0;y<R;y++)for(let x=0;x<C;x++){const X=x*cw,Y=y*ch,l=226+Math.random()*29|0;g.fillStyle=`rgb(${l},${l},${l})`;g.fillRect(X+2,Y+2,cw-4,ch-4);
+    g.fillStyle='rgba(255,226,176,.4)';g.fillRect(X+3,Y+ch*.43,cw-6,ch*.13);g.fillStyle='rgba(70,45,20,.4)';g.fillRect(X+3,Y+ch*.495,cw-6,2);
+    const e=g.createLinearGradient(0,Y,0,Y+ch);e.addColorStop(0,'rgba(255,255,255,.25)');e.addColorStop(.1,'rgba(0,0,0,0)');e.addColorStop(.82,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(40,25,10,.32)');g.fillStyle=e;g.fillRect(X,Y,cw,ch);
+    if(Math.random()<.65){const lx=X+cw*(.1+Math.random()*.45),ly=Y+ch*.12;g.fillStyle='#fff';g.fillRect(lx,ly,cw*.3,ch*.26);g.fillStyle='#2b2b2b';for(let k=0;k<9;k++)g.fillRect(lx+4+k*cw*.029,ly+5,1+(k%3),ch*.12);g.fillRect(lx+4,ly+ch*.18,cw*.18,2);}}
+  speckle(g,w,h,2600,.07);});
+const SHADE=(m,h=11,lo=.52)=>{m.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying float vWY;').replace('#include <begin_vertex>','#include <begin_vertex>\n{vec4 wp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp=instanceMatrix*wp;\n#endif\nvWY=(modelMatrix*wp).y;}');
+  q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying float vWY;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix('+lo.toFixed(2)+',1.,smoothstep(-1.5,'+h.toFixed(1)+',vWY));');};return m;};
 const tone=()=>{const r=rnd();return r<0.62?[0xc9a477,0xbe9868,0xd2b082,0xb98f60][rnd()*4|0]:r<0.85?[0xe9e6dc,0xdedbd2][rnd()*2|0]:[0x9fb5c7,0xc7b9a0,0xd6c9a8,0xa7b89a][rnd()*4|0];};
 
 /* pallet racking: green bays from the drawing (2,176 pallets a level, 6 levels) and the red P&D racks
@@ -722,11 +728,11 @@ for(const b of RBAYS){b.z0=b.p[0][1]-0.62;b.z1=b.p[b.p.length-1][1]+0.62;if(b.p.
    for(let k=1;k<NLV;k++)for(const x of [xa,xb])blk(beams,0.055,0.14,b.z1-b.z0-0.1,x,k*LV-0.07,(b.z0+b.z1)/2);}}
  const BLUE='#2a62c9',perfT=ctex(32,256,(g,w,h)=>{g.fillStyle=BLUE;g.fillRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(0,0,3,h);
    g.fillStyle='#0f2450';for(let y=4;y<h;y+=16){g.fillRect(8,y,5,9);g.fillRect(19,y,5,9);}},1,12);
- inst(UB,new THREE.MeshStandardMaterial({map:perfT,roughness:.42,metalness:.25}),posts);
+ inst(UB,SHADE(new THREE.MeshStandardMaterial({map:perfT,roughness:.42,metalness:.25}),11,.6),posts);
  const tieT=ctex(64,512,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle=BLUE;g.lineWidth=6;g.beginPath();
    g.moveTo(0,h-8);g.lineTo(w,h-8);g.moveTo(0,8);g.lineTo(w,8);let up=true;for(let y=h-8;y>14;y-=58){const y2=Math.max(8,y-58);g.moveTo(up?0:w,y);g.lineTo(up?w:0,y2);up=!up;}g.stroke();});
  inst(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:tieT,transparent:true,alphaTest:.4,side:DS2,roughness:.45,metalness:.2}),ties);
- inst(UB,mat(0xf7821e,.38,.12),beams);inst(UB,mat(0xf26f12,.5,.1),guards);}
+ inst(UB,SHADE(mat(0xf7821e,.38,.12),11,.6),beams,true);inst(UB,mat(0xf26f12,.5,.1),guards);}
 
 /* P&D floor spots (red): under the red racks and the 80 floor-only spots by the pool */
 cells(WHD.pdrack,'#e0262b',1.18,7,1.08);cells(WHD.pdfloor,'#e0262b',1.18,7);
@@ -822,7 +828,7 @@ const BUF=WHD.buffer.map(([x,z])=>slot('buf',x,0,z,0,rnd()<0.6?1.1+rnd()*0.5:-1)
 // decanting: north double row = inbound carton pallets (inner row being decanted, outer row next in line); the south double row holds empty tote stacks (f5)
 const DEC=WHD.decant.filter(([x,z])=>z<22).map(([x,z])=>slot('dec',x,0,z,0,z>19?0.6+rnd()*0.8:(rnd()<0.85?0.9+rnd()*0.6:-1)));
 // instanced pallets + loads for every slot
-const N=SL.length, PALM=new THREE.InstancedMesh(UB,new THREE.MeshStandardMaterial({map:woodT,roughness:.85}),N), LDM=new THREE.InstancedMesh(UB,new THREE.MeshStandardMaterial({map:ctnT,roughness:.85}),N);
+const N=SL.length, PALM=new THREE.InstancedMesh(UB,SHADE(new THREE.MeshStandardMaterial({map:woodT,roughness:.85}),11,.6),N), LDM=new THREE.InstancedMesh(UB,SHADE(new THREE.MeshStandardMaterial({map:ctnT,roughness:.82}),11,.66),N);LDM.castShadow=true;
 PALM.receiveShadow=LDM.receiveShadow=true;PALM.frustumCulled=LDM.frustumCulled=false;
 const Z0=new THREE.Matrix4().makeScale(0,0,0),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new THREE.Vector3(),sc=new THREE.Vector3(),mm=new THREE.Matrix4(),col=new THREE.Color();
 let live=false;
@@ -2535,6 +2541,13 @@ addEventListener('resize',resize); resize();
 resetSim();
 {const [p,t]=VIEWS.site();camera.position.copy(p);controls.target.copy(t);controls.update();}
 if(innerWidth<=760) setTimeout(()=>$('#hint').classList.add('fade'),9000);
+/* light: sky light is baked in Blender on the floor and the yard; the sun is live, so everything that moves throws a shadow */
+K.dress([floor,FLOW.yard]);K.done=1;K.detail(11,12);
+if(!KIT.CAP){const F=K.meta.floor,sh=new THREE.Mesh(new THREE.PlaneGeometry(F.w,F.d).rotateX(-Math.PI/2),new THREE.ShadowMaterial({color:0x0b0d10,opacity:F.sun}));sh.position.set(F.x,.005,F.z);sh.receiveShadow=true;sh.renderOrder=-1;scene.add(sh);
+  const Y=K.meta.yard,T=await new THREE.TextureLoader().loadAsync('real/ninso/yard.jpg');T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=ANI;
+  const fade=ctex(256,256,(g,w,h)=>{const q=g.createRadialGradient(w/2,h/2,w*.25,w/2,h/2,w*.5);q.addColorStop(0,'#fff');q.addColorStop(.25,'#d8d8d8');q.addColorStop(.5,'#808080');q.addColorStop(.75,'#282828');q.addColorStop(1,'#000');g.fillStyle=q;g.fillRect(0,0,w,h);});
+  const ym=new THREE.Mesh(new THREE.PlaneGeometry(Y.w,Y.d).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0,emissive:0xffffff,emissiveMap:T,emissiveIntensity:Y.k,roughness:.9,envMapIntensity:.25,alphaMap:fade,transparent:true}));ym.position.set(Y.x,Y.y,Y.z);ym.renderOrder=-3;scene.add(ym);
+  const ys=new THREE.Mesh(new THREE.PlaneGeometry(230,230).rotateX(-Math.PI/2),new THREE.ShadowMaterial({color:0x0b0d10,opacity:F.sun}));ys.position.set(Y.x,Y.y+.008,Y.z);ys.receiveShadow=true;ys.renderOrder=-2;scene.add(ys);}
 const clock=new THREE.Clock(); let uiAcc=0, first=true;
 function loop(){
   const rdt=Math.min(clock.getDelta(),0.05);
@@ -2549,7 +2562,7 @@ function loop(){
   else if(follow) followStep(rdt);
   controls.update();
   {const ppm=innerHeight/(2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));LC.toggle('far',ppm<22);LC.toggle('near',camera.position.y<9);LC.toggle('vfar',ppm<6);}
-  K.dressOnce?.(); K.tick(camera,rdt);
+  K.tick(camera,rdt);
   renderer.render(scene,camera); labelR.render(scene,camera);
   uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();}
   if(first){first=false;$('#load').classList.add('gone');}
@@ -2557,7 +2570,7 @@ function loop(){
 }
 loop();
 if(location.hash==='#tour') setTimeout(startTour,900);
-}catch(err){console.error(err);const l=document.getElementById('load');l.classList.remove('gone');l.textContent='The 3D model could not start: '+err.message;}
+}catch(err){console.error(err);const l=document.getElementById('load');l.classList.remove('gone');l.innerHTML='<div>The 3D model could not start on this device.<br><br><a href="ninso-light.html" style="color:#5F7A61">Open the light version</a></div>';}
 </script>
 </body>
 </html>
