@@ -39,7 +39,10 @@ folder per site in `sites/real/<id>/`:
 - **SNT:** floor, hall (walls, roof, trusses, columns: light per point in `ao.bin`, keys starting with `H`) and reflections are baked.
 - **Ninso V25:** sky light on the floor and the yard is baked; the sun is live, so moving robots and people throw shadows.
   V21 (the previous layout) uses the kit without baking.
-- **Bake again** (SNT, Ninso): in `tools/`, `python3 cap.py <id> <work>` (reads the page's geometry, needs Playwright and
+- **Elgini:** the bay around the line (shelving, tubs, coolers, windows, shutter), the all-wheel sorter deck, white wall-side cages and black
+  mailers follow the gantry-camera video of 23 Dec 2026; the Site camera view repeats that picture. Baked like SNT. What stands where
+  Option 1 is planned is in the group `NOW`, hidden while Option 1 is shown.
+- **Bake again** (SNT, Elgini, Ninso): in `tools/`, `python3 cap.py <id> <work>` (reads the page's geometry, needs Playwright and
   three@0.160.0), `python3 bake.py <id> <work> <work>/out 0.7 floor,hall,ao,env` (`yard,floor` for Ninso; `pip install bpy`, 10 to 20 minutes),
   then `python3 finish.py <id> <work> <work>/out 4096`. Light settings are in `bake_sites.json`.
 - `sites/<id>-light.html` is the model before this change, linked at the bottom of the panel for slower devices.
