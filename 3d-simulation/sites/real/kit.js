@@ -118,6 +118,9 @@ export async function open(site,{renderer,scene,progress,envi=.8,hall=true,lite=
       if(CAP){window.__cap={scene,AO,THREE};return;} if(lite) return;
       const f=meta.floor;floor.colorSpace=THREE.SRGBColorSpace;floor.anisotropy=ANI;const m=new THREE.Mesh(new THREE.PlaneGeometry(f.w,f.d),new THREE.MeshStandardMaterial({color:0,emissive:0xffffff,emissiveMap:floor,emissiveIntensity:f.k,roughness:f.rough,envMapIntensity:f.env??.55}));m.rotation.x=-Math.PI/2;m.position.set(f.x,f.y||0,f.z);scene.add(m);K.floor=m;
       if(hg){hg.scene.traverse(o=>{if(!o.isMesh)return;const nm=o.name+' '+(o.parent?.name||'');o.material.envMapIntensity=envi;if(o.material.map)o.material.map.anisotropy=ANI;const t=part(nm);if(t)shell.push([o,t]);});scene.add(hg.scene);}},
+    /* very large floors: the baked picture gives light and stains, this adds a tiling close-up surface */
+    detail(rx,ry){const m=K.floor?.material;if(!m)return;const c=concrete(1024);c.map.colorSpace=THREE.NoColorSpace;c.rough.repeat.set(rx/2,ry/2);m.roughnessMap=c.rough;m.roughness=1.15*m.roughness/.45;
+      m.onBeforeCompile=s=>{s.uniforms.dMap={value:c.map};s.uniforms.dRep={value:new THREE.Vector2(rx,ry)};s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D dMap;uniform vec2 dRep;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=mix(1.,texture2D(dMap,vEmissiveMapUv*dRep).g/.62,.8);');};m.needsUpdate=true;},
     dressOnce(){if(K.done)return;K.done=1;K.dress();},
     tick(camera,dt){const c=camera.position,b=meta?.hall;if(b)for(const [o,t] of shell)o.visible=inSight(t,c,b);
       /* keep it smooth: lower resolution, then shadows off, when the device cannot hold 24 frames a second */
