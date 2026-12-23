@@ -34,6 +34,8 @@ folder per site in `sites/real/<id>/`:
 - `floor.jpg`, `env.hdr`, `ao.bin`, `meta.json` (and `hall.glb` where the hall is modelled): floor light and shadows,
   reflections, contact shading and hall, baked in Blender from that page's own geometry. **If a page's fixed geometry or
   its layout changes, bake these again**; contact shading that no longer fits is skipped, not shown wrong.
+- Jaya Grocer's `hall.glb` is the real building (low bay, high bay, shutters, louvres, cold room, toilet), modelled in Blender from drawing V19
+  and the site photos. Walls, roof and low ceiling open up when the camera stands outside them. Its light version loads the same hall.
 - **SNT:** floor, hall (walls, roof, trusses, columns: light per point in `ao.bin`, keys starting with `H`) and reflections are baked.
 - **Ninso V25:** sky light on the floor and the yard is baked; the sun is live, so moving robots and people throw shadows.
   V21 (the previous layout) uses the kit without baking.
