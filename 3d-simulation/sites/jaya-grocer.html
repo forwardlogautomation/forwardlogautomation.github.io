@@ -179,7 +179,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
         <label class="wide"><input type="checkbox" id="cCut">Cut away the bottom row (see into aisle 2)</label>
       </div>
     </section>
-    <p class="note">From drawing P250077-A-V19: building 30,950 × 12,125 mm, low bay 3,330 mm and high bay 9,300 falling to 8,300 mm; AIRROB area 15,200 × 6,600 mm; rack rows 13,890 mm long and 8,125 mm high, 600 / 850 / 1,200 / 850 / 600 mm across; 16 levels at 450 mm from 723 mm; bays 1,950 mm clear (one 1,470 mm per row); totes 580 × 450 × 370 mm; 2 AIRROB, 8 floorbots, 1 charging station, 1 workstation, 43 magic carpets, 5 navigation pillars, 85,044 mm of track. From the site photos: walls, floor, roof, shutters, louvres, windows and beams. Assumed: the floorbot routes, where each robot hands over, robot speeds, the put wall and its pallets, the heights of the main shutter, cold room, toilet and windows, and where each magic carpet lies.</p>
+    <p class="note">From drawing P250077-A-V19: building 30,950 × 12,125 mm, low bay 3,330 mm and high bay 9,300 falling to 8,300 mm; AIRROB area 15,200 × 6,600 mm; rack rows 13,890 mm long and 8,125 mm high, 600 / 850 / 1,200 / 850 / 600 mm across; 16 levels at 450 mm from 723 mm; bays 1,950 mm clear (one 1,470 mm per row); totes 580 × 450 × 370 mm; 2 AIRROB, 8 floorbots, 1 charging station, 1 workstation, 43 magic carpets, 5 navigation pillars, 85,044 mm of track. From the site photos: walls, floor, roof, shutters, louvres, windows and beams. Assumed: the floorbot routes, where each robot hands over, robot speeds, the operator’s routine, the heights of the main shutter, cold room, toilet and windows, and where each magic carpet lies.</p>
     <p class="note">Slow on this device? <a href="jaya-grocer-light.html" style="color:var(--g);font-weight:700">Open the light version</a></p>
   </div>
 </aside>
@@ -369,13 +369,13 @@ for(const [z,n] of [[0.75,1],[2.81,2]]){box('cab',0.17,0.9,0.47,0.495,1.45,z);bo
 label('Charging station',0.08,0.8,2.6,'clab');
 hit({title:'Charging station',rows:[['Units','1'],['Position','left end of the middle row, on the low-bay line']],note:'Floorbot charger, as on the drawing. In the simulation the floorbots do not stop to charge.'},0.6,0.6,1.3,0.08,0.3,2.5);
 for(const z of [WS.laneU,WS.laneL]) for(const x of [1.75,2.4,3.05]) box('t2',0.56,0.008,0.56,x,WS.h+0.005,z);
-/* workstation: the same unit as in the NINSO model (ramp, arch, cabinet, monitor, put-to-light wall, pallets, animated operator),
-   turned to the left wall. Drawing P250077 fixes the ramp foot and the pick point; the put wall and its pallets stand beside the cold room, clear of the 1,772 walkway: my assumption. */
+/* workstation: the same unit as in the NINSO model (ramp, arch, cabinet, monitor, animated operator),
+   turned to the left wall. Drawing P250077 fixes the ramp foot and the pick point. */
 const WSN=(()=>{
 const X0=7.37, RAMPH=WS.h, RAMP0=X0-WS.ramp0, RAMP1=X0-WS.ramp1, RTOP=6.3, SZ=0;           // station frame: z runs up the ramp toward the operator
-const HOME=[X0-6.92,WS.cz], GAP=[0.62,7.2], PZ0=8.3, PLZ=[8.85,10.1,11.35], PWY=[0.38,1.08];   // operator spot, way round the cabinet, put wall, pallets
+const HOME=[X0-6.92,WS.cz];                                                           // operator spot
 const stG=new THREE.Group(); stG.position.set(X0,0,WS.cz); stG.rotation.y=-Math.PI/2; scene.add(stG); stG.updateMatrix();
-const s={i:0,sx:0,m:-1,code:'WS 01',open:true,n:0,busy:0,cur:null,qty:0,pw:{cx:0.42,f:1},pal:{x:2.95,g:1}};
+const s={i:0,sx:0,m:-1,code:'WS 01',open:true,n:0,busy:0,cur:null};
 const rampTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#2a2c2f';g.fillRect(0,0,w,h);speckle(g,w,h,900,.18);
   g.strokeStyle='#141516';g.lineWidth=3;const jig=(hor)=>{g.beginPath();for(let i=0;i<=8;i++){const t=i*w/8,o=(i%2?7:-7);
     if(hor){g.lineTo(t,1.5);if(i<8){g.lineTo(t,1.5+o);g.lineTo(t+w/16,1.5+o);g.lineTo(t+w/16,1.5);}}else{g.lineTo(1.5,t);if(i<8){g.lineTo(1.5+o,t);g.lineTo(1.5+o,t+h/16);g.lineTo(1.5,t+h/16);}}}g.stroke();};
@@ -397,14 +397,6 @@ function uSlab(h,sc){const g=new THREE.ExtrudeGeometry(uShape,{depth:h,bevelEnab
 function planSlab(h,sc){const g=new THREE.ExtrudeGeometry(fasciaShape,{depth:h,bevelEnabled:false,curveSegments:12});g.rotateX(Math.PI/2);g.scale(sc,1,sc);return g;}
 const archShape=(()=>{const W=0.74,H=2.46,t=0.1,r=0.28,sh=new THREE.Shape();sh.moveTo(-W,0);sh.lineTo(-W,H-r);sh.quadraticCurveTo(-W,H,-W+r,H);sh.lineTo(W-r,H);sh.quadraticCurveTo(W,H,W,H-r);sh.lineTo(W,0);sh.lineTo(W-t,0);sh.lineTo(W-t,H-r);sh.quadraticCurveTo(W-t,H-t,W-r,H-t);sh.lineTo(-W+r,H-t);sh.quadraticCurveTo(-W+t,H-t,-W+t,H-r);sh.lineTo(-W+t,0);sh.lineTo(-W,0);return sh;})();
 const archGeo=(()=>{const g=new THREE.ExtrudeGeometry(archShape,{depth:0.15,bevelEnabled:true,bevelSize:0.012,bevelThickness:0.012,bevelSegments:2,curveSegments:10});g.translate(0,0,-0.075);return g;})();
-const NPL=10, ptlG=(g,x,y,z)=>g.translate(x,y,z),
-  ptl=new THREE.InstancedMesh(ptlG(new THREE.CylinderGeometry(0.021,0.021,0.008,20).rotateZ(Math.PI/2),0.017,0,-0.065),new THREE.MeshBasicMaterial({color:0xffffff}),NPL),
-  ptlH=new THREE.InstancedMesh(new THREE.BoxGeometry(0.03,0.07,0.2),std(0x16181a,.5,.1),NPL),
-  ptlD=new THREE.InstancedMesh(ptlG(new THREE.BoxGeometry(0.004,0.036,0.085),0.0155,0.003,0.022),new THREE.MeshBasicMaterial({color:0xffffff}),NPL),
-  ptlB=new THREE.InstancedMesh(ptlG(new THREE.BoxGeometry(0.004,0.012,0.012),0.0155,0,0.082),new THREE.MeshBasicMaterial({color:0x2a6fd6}),NPL);
-const BTN_OFF=new THREE.Color(0xdfe2e0), BTN_ON=new THREE.Color(0x3dff6a), DSP_OFF=new THREE.Color(0x9ca39d), DSP_ON=new THREE.Color(0xf2f7ee), _pY=new THREE.Matrix4();
-function ptlSet(i,m,lit){for(const im of [ptl,ptlH,ptlD,ptlB])im.setMatrixAt(i,m);ptl.setColorAt(i,lit?BTN_ON:BTN_OFF);ptlD.setColorAt(i,lit?DSP_ON:DSP_OFF);}
-
 { const B0={}; for(const k in B) B0[k]=B[k].length;
   const {sx,m}=s, Z=SZ, P=(mat,geo,lx,ly,lz,rx,ry,rz)=>put(mat,geo,sx+lx,ly,Z+lz,rx,ry,rz), Bx=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
   // ramp with interlocking black mats
@@ -455,21 +447,8 @@ function ptlSet(i,m,lit){for(const im of [ptl,ptlH,ptlD,ptlB])im.setMatrixAt(i,m
   const nt=new THREE.CanvasTexture(nc); nt.colorSpace=THREE.SRGBColorSpace; const np=new THREE.Mesh(new THREE.PlaneGeometry(0.22,0.22),new THREE.MeshBasicMaterial({map:nt})); np.position.set(sx+0.48,2.2,Z+5.985); stG.add(np);
   for(const k in B) for(let q=B0[k]||0;q<B[k].length;q++) B[k][q].applyMatrix4(stG.matrix);
 }
-{ const {cx,f}=s.pw, z0=PZ0, L=3.1, zc=z0+L/2;
-  const TA=0.17,ph=-f*TA,cs=Math.cos(ph),sn=Math.sin(ph),Rt=(lx,ly,yc)=>[cx+lx*cs-ly*sn,yc+lx*sn+ly*cs];
-  for(let j=0;j<=5;j++) for(const e of [-1,1]) box('alu',0.04,1.84,0.04,cx+e*0.37,0.92,z0+j*0.62);
-  box('wsLight',0.74,0.025,L,cx,1.83,zc); box('black',0.03,0.03,L,cx-f*0.37,1.83,zc);
-  for(let lv=0;lv<2;lv++){const yc=PWY[lv]+0.37*Math.sin(TA);
-    box('wsLight',0.74,0.025,L,cx,yc,zc,0,0,ph);{const [x,y]=Rt(f*0.385,-0.035,yc);box('black',0.035,0.07,L,x,y,zc,0,0,ph);}
-    for(let j=0;j<5;j++){const z=z0+0.31+j*0.62;
-      const [x,y]=Rt(f*0.41,-0.035,yc);tmpM.makeRotationZ(ph).multiply(_pY.makeRotationY(f>0?0:Math.PI)).setPosition(x,y,z);ptlSet(s.i*10+lv*5+j,tmpM,false);}}
-  label('Put wall',cx,2.1,zc,'clab');
-  for(const z of PLZ){const x=s.pal.x;box('wood',1.1,0.03,1.1,x,0.135,z);for(const e of [-0.45,0,0.45])box('wood',1.1,0.1,0.12,x,0.07,z+e);box('wood',1.1,0.025,1.1,x,0.0125,z);}
-  hit({title:'Put-to-light wall',rows:[['Baskets','10 (2 levels × 5)'],['Pallets','1 for empty baskets, 2 for full baskets']],note:'Same put wall as the NINSO workstations. The light under a basket shows where the item goes. Its place against the cold-room side is assumed: it is not on drawing P250077.'},0.8,1.85,L,cx,0.92,zc);
-}
-for(const im of [ptl,ptlH,ptlD,ptlB]){im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.frustumCulled=false;scene.add(im);}ptlH.castShadow=true;
 label('Workstation',1.5,2.75,WS.cz);
-hit({title:'Workstation',rows:[['Units','1'],['Type','same as the NINSO workstations'],['Pick point','on the raised platform, tote’s long side to the operator'],['Put to light','10 baskets']],note:'Floorbots come up the ramp on the upper lane, turn and stop in the centre. The operator takes the item, puts it in the lit basket, comes back and presses the green button; the floorbot then leaves down the lower lane.'},4.6,2.5,1.6,2.75,1.25,WS.cz);
+hit({title:'Workstation',rows:[['Units','1'],['Type','same as the NINSO workstations'],['Pick point','on the raised platform, tote’s long side to the operator']],note:'Floorbots come up the ramp on the upper lane, turn and stop in the centre. The operator takes the items, sets them on the pick shelf and presses the green button; the floorbot then leaves down the lower lane. Where the picked items go next is not on the drawing.'},4.6,2.5,1.6,2.75,1.25,WS.cz);
 function opRig(){const g=new THREE.Group(),dk=std(0x2a3140,.8),vest=std(0x2f7d55,.6),skin=std(0x9a6a48,.6),m=(geo,mat,par,x,y,z,sx=1)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.scale.x=sx;o.castShadow=true;par.add(o);return o;};
   const leg=new THREE.CapsuleGeometry(0.075,0.28,4,10),ua=new THREE.CapsuleGeometry(0.05,0.19,4,8),fa=new THREE.CapsuleGeometry(0.045,0.2,4,8),hand=new THREE.SphereGeometry(0.048,10,8),piv=(par,x,y,z)=>{const p=new THREE.Group();p.position.set(x,y,z);par.add(p);return p;};
   const legL=piv(g,0,0.85,-0.1),legR=piv(g,0,0.85,0.1);m(leg,dk,legL,0,-0.21,0);m(leg,dk,legR,0,-0.21,0);
@@ -481,166 +460,60 @@ function opRig(){const g=new THREE.Group(),dk=std(0x2a3140,.8),vest=std(0x2f7d55
   scene.add(g);return {g,up,legL,legR,knL,knR,sL,sR,eL,eR,item};}
 s.rig=opRig();
 const smooth=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t);};
-function basketAt(s,q){const lv=q<5?0:1,j=q%5;return {y:PWY[lv],z:PZ0+0.31+j*0.62};}
-// Operator pick-and-put: a timed schedule per tote: reach over the workstation rim into the tote, walk the lit baskets in wall order,
-// put + press each light, and when a basket is full pull it out, stack it on the pallet, take an empty one and push it in.
-// Real walking speed (1.1 m/s, trapezoid ramp); poses are hand targets solved with a 2-link arm, keyframed with eased blends, lightly damped.
-const OPV=1.1, OPACC=0.45, OPSPOT=0.82;
+// Operator at the pick point, on a timed schedule per tote: reach into the tote and take the items, set them on the pick shelf in front,
+// then step to the green button and press it; the floorbot leaves. The whole routine takes the pick time set in the panel.
+// Poses are hand targets solved with a 2-link arm, keyframed with eased blends, lightly damped.
 // pose = [lean, crouch, right hand fwd, right hand height, left hand fwd, left hand height] (hand targets in metres from the hip, world height)
-const REST=[0,0,0.06,0.88,0.06,0.88], CARRY=[0.05,0,0.38,1.05,0.32,1.02], CARRYB=[0.05,0,0.3,1.0,0.3,1.0];
-const DIP=[0.8,0,0.66,0.95,0.6,0.9],UP=[0.35,0,0.45,1.15,0.43,1.15], GRAB=[0.95,0,0.78,0.7,0.74,0.72], UP2=[0.45,0,0.55,1.1,0.5,1.08];
-const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a)),turnT=(a,b)=>0.35+0.75*Math.abs(wrapA(b-a))/Math.PI, yawTo=(x0,z0,x1,z1)=>Math.atan2(-(z1-z0),x1-x0);
+const REST=[0,0,0.06,0.88,0.06,0.88], DIP=[0.8,0,0.66,0.95,0.6,0.9], UP=[0.35,0,0.45,1.15,0.43,1.15], GRAB=[0.95,0,0.78,0.7,0.74,0.72], HOLD=[0.2,0,0.42,1.18,0.4,1.16], SHELF=[0.5,0,0.8,1.4,0.62,1.3];
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function kf(K,p){if(p<=K[0][0])return K[0].slice(1);
   for(let i=1;i<K.length;i++)if(p<=K[i][0]){const A=K[i-1],B=K[i],u=(p-A[0])/(B[0]-A[0]),e=u*u*(3-2*u);return A.slice(1).map((v,j)=>v+(B[j+1]-v)*e);}
   return K[K.length-1].slice(1);}
-const sPose=h=>{const hy=h+0.3,lean=clamp(0.55-0.45*(hy-0.45),0,0.55),c=clamp(0.4-0.6*(hy-0.45),0,0.4);return [lean,c,0.49,hy,0.49,hy];};
-const wPose=low=>low?[0.4,0.3,0.51,0.66,0.51,0.66]:[0.05,0,0.51,1.38,0.51,1.38];
 function opArmIK(lean,c,hf,hy){const sx=0.58*Math.sin(lean),sy=0.85-c+0.58*Math.cos(lean),dx=hf-sx,dy=hy-sy,L1=0.28,L2=0.3;
   const d=clamp(Math.hypot(dx,dy),0.06,L1+L2-0.004),phi=Math.atan2(dx,-dy),al=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1)),bend=Math.PI-Math.acos(clamp((L1*L1+L2*L2-d*d)/(2*L1*L2),-1,1));
   return [phi-al+lean,bend];}
-const BL=0.62,BW=0.42,BH=0.34,BLb=0.56,BWb=0.37;
-const bkCv=document.createElement('canvas');bkCv.width=bkCv.height=512;
-{const g=bkCv.getContext('2d');g.fillStyle='#1c1d1f';g.fillRect(0,0,512,512);g.globalCompositeOperation='destination-out';
-  const slots=(x0,x1,y0,y1,rows)=>{const rh=(y1-y0)/rows;for(let r=0;r<rows;r++)for(let x=x0;x+4<=x1;x+=7.5){g.beginPath();g.roundRect(x,y0+r*rh+3,4,rh-7,2);g.fill();}};
-  slots(26,122,72,242,4);slots(134,230,72,242,4);
-  g.beginPath();g.roundRect(348,12,72,40,14);g.fill();slots(286,378,80,242,4);slots(390,482,80,242,4);
-  g.globalCompositeOperation='source-over';g.fillStyle='#f2f2ee';g.fillRect(256,256,256,256);g.fillStyle='#151515';g.font='bold 54px Arial, sans-serif';g.fillText('HB-30-005',268,320);
-  for(let i=0;i<34;i++)g.fillRect(270+i*3.6,338,1+(i*7%3),34);g.fillRect(400,340,96,26);g.fillStyle='#f2f2ee';g.font='bold 20px Arial';g.fillText('284',430,360);
-  g.fillStyle='#555';g.font='14px Arial';for(let r=0;r<4;r++)g.fillText('QTY 240   TOTAL 30000   PCS 10',270,400+r*24);}
-const bkTex=new THREE.CanvasTexture(bkCv);bkTex.colorSpace=THREE.SRGBColorSpace;bkTex.anisotropy=4;
-function quadG(p,uv){const P=[...p[0],...p[1],...p[2],...p[0],...p[2],...p[3]],U=[...uv[0],...uv[1],...uv[2],...uv[0],...uv[2],...uv[3]];
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();return g;}
-const basketGeo=(()=>{const parts=[],hb=BLb/2,wb=BWb/2,ht=BL/2,wt=BW/2,H=BH,S=[0.25,0.25];
-  const lu=(x,y)=>[0.5*(x/BL+0.5),0.5+0.5*y/H],su=(z,y)=>[0.5+0.5*(z/BW+0.5),0.5+0.5*y/H];
-  for(const e of [-1,1]){parts.push(quadG([[-hb,0,e*wb],[hb,0,e*wb],[ht,H,e*wt],[-ht,H,e*wt]],[lu(-hb,0),lu(hb,0),lu(ht,H),lu(-ht,H)]));
-    parts.push(quadG([[e*hb,0,-wb],[e*hb,0,wb],[e*ht,H,wt],[e*ht,H,-wt]],[su(-wb,0),su(wb,0),su(wt,H),su(-wt,H)]));}
-  parts.push(quadG([[-hb,0.004,-wb],[hb,0.004,-wb],[hb,0.004,wb],[-hb,0.004,wb]],[S,S,S,S]));
-  const rim=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d).toNonIndexed();g.translate(x,y,z);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,0.25,0.25);return g;};
-  for(const e of [-1,1]){parts.push(rim(BL+0.05,0.028,0.032,0,H-0.006,e*(wt+0.006)));parts.push(rim(0.032,0.028,BW+0.05,e*(ht+0.006),H-0.006,0));}
-  const lz=y=>wb+(wt-wb)*y/H+0.004,x0=-0.05,x1=0.13,y0=0.17,y1=0.29;
-  parts.push(quadG([[x0,y0,lz(y0)],[x1,y0,lz(y0)],[x1,y1,lz(y1)],[x0,y1,lz(y1)]],[[0.5,0],[1,0],[1,0.5],[0.5,0.5]]));
-  return mergeGeometries(parts);})();
-const BKI=new THREE.InstancedMesh(basketGeo,new THREE.MeshStandardMaterial({map:bkTex,alphaTest:0.5,side:THREE.DoubleSide,roughness:0.7,metalness:0.04}),48);
-BKI.castShadow=true;BKI.receiveShadow=true;BKI.frustumCulled=false;scene.add(BKI);
-const CTI=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,0.5,0),new THREE.MeshStandardMaterial({roughness:0.85}),28);CTI.castShadow=true;CTI.frustumCulled=false;scene.add(CTI);
-const CTC=[0xe8e2d6,0xd6c7a8,0xc9d3dc,0xe6d0d6,0xd9dccb].map(c=>new THREE.Color(c));
-const bkO=new THREE.Object3D();bkO.rotation.order='YXZ';const ctM=new THREE.Matrix4();
-function slotTr(s,q,slide){const lv=q<5?0:1,j=q%5,{cx,f}=s.pw,TA=0.17,ph=-f*TA,cs=Math.cos(ph),sn=Math.sin(ph),yc=PWY[lv]+0.37*Math.sin(TA),lx=f*slide,ly=0.0125;
-  return {x:cx+lx*cs-ly*sn,y:yc+lx*sn+ly*cs,z:PZ0+0.31+j*0.62,yaw:f>0?Math.PI:0,tilt:TA};}
-function palTr(s,k){const P=k>=8?1:0,kk=k%8;return {x:s.pal.x,y:0.15+(kk>>1)*0.355,z:[PLZ[1],PLZ[2]][P]+((kk&1)?0.22:-0.22),yaw:s.pal.g>0?0:Math.PI,tilt:0};}
-function empTr(s,i){return {x:s.pal.x,y:0.15+(i>>1)*0.06,z:PLZ[0]+((i&1)?0.22:-0.22),yaw:s.pal.g>0?0:Math.PI,tilt:0};}
-function handsTr(s){const o=s.oj,c=Math.cos(o.yaw),n=Math.sin(o.yaw),r=o.j[2]+0.31;return {x:o.x+c*r,y:o.j[3]-0.3,z:o.z-n*r,yaw:o.yaw,tilt:0};}
-function bkSpec(s,sp){return sp.k==='slot'?slotTr(s,sp.q,sp.sl):sp.k==='pal'?palTr(s,sp.i):sp.k==='emp'?empTr(s,sp.i):handsTr(s);}
-function initBk(s){s.bk=[];for(let q=0;q<10;q++)s.bk.push({pres:true,fill:((s.i*7+q*13)%10)/10*0.92});s.palN=(s.i*5)%9;s.emp=12+(s.i*3)%8;s.carryF=0;s.fx=[];}
-function applyFx(s,te){while(s.fx&&s.fx.length&&s.fx[0].t<=te)s.fx.shift().f();}
-function buildSched(s){
-  if(!s.bk)initBk(s);applyFx(s,1e12);
-  const home=HOME,f=s.pw.f,yf=f>0?Math.PI:0,S=[],FX=[];let t=0,yaw=0,pos=home;
-  const add=(type,T,o)=>{const g=Object.assign({type,t0:t,T,y0:yaw,p:pos},o);S.push(g);t+=T;return g;};
-  const walk=(to,carry)=>{if((pos===home)!==(to===home)&&pos!==GAP&&to!==GAP)walk(GAP,carry);const d=Math.hypot(to[0]-pos[0],to[1]-pos[1]);if(d<0.03)return;const y1=yawTo(pos[0],pos[1],to[0],to[1]),turn=turnT(yaw,y1);
-    add('walk',turn+d/OPV+OPACC,{a:pos,b:to,d,y1,carry,turn});yaw=y1;pos=to;};
-  const fx=(tt,fn)=>FX.push({t:tt,f:fn});
-  add('grab',4.2,{y1:0});
-  const L=s.lit.map(q=>({q,b:basketAt(s,q)})).sort((A,B)=>A.b.z-B.b.z||A.b.y-B.b.y);
-  s.press={};let swapQ=-1;
-  L.forEach((o,k)=>{walk([s.pw.cx+f*OPSPOT,o.b.z],true);const last=k===L.length-1,bk=s.bk[o.q],inc=0.05+((s.n*7+o.q*3)%5)*0.02;
-    const g=add('place',2.4,{y1:yf,low:o.b.y<0.5,last});yaw=yf;s.press[o.q]=t-2.4*0.31;
-    fx(g.t0+g.T*0.45,()=>{bk.fill=Math.min(1,bk.fill+inc);});if(swapQ<0&&bk.fill+inc>=0.999)swapQ=o.q;});
-  const tPut=t+Math.hypot(home[0]-pos[0],home[1]-pos[1])/OPV+1.4;
-  if(swapQ>=0&&s.pal.x!=null){const q=swapQ,b=basketAt(s,q),low=b.y<0.5,sp=[s.pw.cx+f*OPSPOT,b.z],bp=[s.pw.cx+f*(OPSPOT+0.35),b.z],py=s.pal.g>0?0:Math.PI;
-    walk(sp,false);
-    const gp=add('pull',2.6,{y1:yf,q,low,pe:bp});pos=bp;yaw=yf;
-    fx(gp.t0,()=>{s.bk[q].pres=false;s.carryF=s.bk[q].fill;if(s.palN>=16)s.palN=0;if(s.emp<1)s.emp=20;});
-    const k=s.palN>=16?0:s.palN,pt=palTr(s,k);walk([s.pal.x-s.pal.g*0.8,pt.z],'B');
-    const gs=add('stack',2.4,{y1:py,k,h:pt.y});yaw=py;fx(gs.t0+gs.T*0.6,()=>{s.palN=k+1;s.carryF=0;});
-    const e=(s.emp<1?20:s.emp)-1,et=empTr(s,e);walk([s.pal.x-s.pal.g*0.8,et.z],false);
-    const gt=add('take',2.2,{y1:py,e,h:et.y});yaw=py;fx(gt.t0+gt.T*0.45,()=>{s.emp=e;s.carryF=0;});
-    walk(bp,'B');
-    const gu=add('push',2.6,{y1:yf,q,low,pe:sp});pos=sp;yaw=yf;fx(gu.t0+gu.T*0.65,()=>{s.bk[q].pres=true;s.bk[q].fill=0;});}
-  walk(home,false);
-  const gc=add('confirm',2.2,{y1:0});const tBack=gc.t0+gc.T*0.55;yaw=0;
-  const tot=t;add('idle',1e9,{y1:0});
-  // the tote stays while the operator takes the quantity; the cycle per tote is at least the pick time setting
-  const G=S[0],grabT=clamp(pickTime-(tPut-G.T),4.2,4+s.qty*0.3),sh=grabT-G.T;G.T=grabT;
-  for(let i=1;i<S.length;i++)S[i].t0+=sh;for(const x of FX)x.t+=sh;for(const q in s.press)s.press[q]+=sh;
-  s.sch=S;s.fx=FX.sort((a,b)=>a.t-b.t);s.tk=1;s.schEnd=tot+sh;s.opT=0;s.relT=tBack+sh;s.grabEnd=grabT;}
-function startPick(s,r){s.qty=1;s.nOut=1;s.lit=[Math.random()*10|0];s.mon={code:toteName(r.tote.userData.t),fb:r.i+1,from:r.tote.userData.from||''};
-  s.served=r;s.relFor=r;s.rel=null;buildSched(s);drawMon(s);}
-function stepOp(s,dt){if(!s.bk)initBk(s);
-  if(s.sch){s.opT+=dt;s.busy+=dt;applyFx(s,s.opT);
+const onShelf=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.13,0.2),std(0xc9a06a,.85)); onShelf.position.set(0.05,1.385,6.0); onShelf.castShadow=true; onShelf.visible=false; stG.add(onShelf);
+const T_SET=1.7, T_BTN=1.9, BTN_AT=0.55, T_GRAB0=2.6;                    // set down, button step (pressed at 55 %), shortest reach into the tote
+function startPick(s,r){s.mon={code:toteName(r.tote.userData.t),fb:r.i+1,from:r.tote.userData.from||''};
+  s.served=r;s.relFor=r;s.rel=null;const rest=T_SET+T_BTN*BTN_AT;
+  s.tG=Math.max(T_GRAB0,pickTime-rest); s.k=Math.max(1,(s.tG+rest)/pickTime);   // k: works a little faster when the pick time is set very short
+  s.opT=0;s.relT=s.tG+rest;s.schEnd=s.tG+T_SET+T_BTN;s.sch=true;onShelf.visible=false;drawMon(s);}
+function stepOp(s,dt){
+  if(s.sch){s.opT+=dt*s.k;s.busy+=dt; if(s.opT>s.tG+T_SET*0.55)onShelf.visible=true;
     if(s.relFor&&s.opT>=s.relT){s.rel=s.relFor;s.relFor=null;}
     if(s.opT<s.schEnd)return;
     s.sch=null;drawMon(s);}
   const r=s.cur;if(r&&s.served!==r)startPick(s,r);}
-function opTarget(s,te){const home=HOME,R={legs:0,item:false,bas:null};
-  if(!s.sch)return Object.assign(R,{x:home[0],z:home[1],yaw:0,j:REST});
-  let g=s.sch[s.sch.length-1];for(const q of s.sch)if(te<q.t0+q.T){g=q;break;}
-  const tau=Math.max(0,te-g.t0),p=tau/g.T,turn=g.type==='walk'?g.turn:turnT(g.y0,g.y1),yaw=g.y0+wrapA(g.y1-g.y0)*smooth(0,turn,tau),at=g.p;
-  R.yaw=yaw;R.x=at[0];R.z=at[1];
-  if(g.type==='grab'){const T=g.T,e0=T-1.5;
-    if(tau<1.45)R.j=kf([[0,...REST],[0.25,...REST],[0.85,...UP],[1.45,...GRAB]],tau);
-    else if(tau<e0){const nC=Math.floor((e0-1.45)/1.7),ph=(tau-1.45)/1.7;R.j=ph<nC?kf([[0,...GRAB],[0.5,...DIP],[1,...GRAB]],ph%1):GRAB.slice();}
-    else R.j=kf([[0,...GRAB],[0.7,...UP2],[1.4,...CARRY]],tau-e0);
-    R.item=tau>1.7;return R;}
-  if(g.type==='walk'){const m=tau-g.turn,T2=g.T-g.turn,ta=OPACC,v=g.d/(T2-ta);let d=0,sp=0;
-    if(m>0){if(m<ta){d=0.5*v/ta*m*m;sp=v*m/ta;}else if(m<T2-ta){d=0.5*v*ta+v*(m-ta);sp=v;}else{const r=Math.max(0,T2-m);d=g.d-0.5*v/ta*r*r;sp=v*r/ta;}}
-    const u=d/g.d,ph=d*2*Math.PI/1.25,amp=Math.min(1,sp/OPV),sw=0.14*amp*Math.sin(ph);
-    R.j=g.carry==='B'?CARRYB.slice():g.carry?CARRY.slice():[0,0,0.06-sw,0.88,0.06+sw,0.88];
-    Object.assign(R,{x:g.a[0]+(g.b[0]-g.a[0])*u,z:g.a[1]+(g.b[1]-g.a[1])*u,legs:0.42*amp*Math.sin(ph),ph,amp,item:g.carry===true});
-    if(g.carry==='B')R.bas={A:{k:'hands'},fill:s.carryF};return R;}
-  if(g.type==='place'){const L=g.low,put=L?[0.6,0.3,0.68,0.62,0.3,0.95]:[0.25,0,0.66,1.3,0.3,1.15],
-      press=L?[0.5,0.45,g.last?0.25:0.32,g.last?0.55:0.9,0.41,0.36]:[0.2,0,g.last?0.1:0.32,g.last?0.9:1.05,0.41,1.05];
-    R.j=kf([[0,...CARRY],[0.16,...CARRY],[0.42,...put],[0.52,...put],[0.64,...press],[0.72,...press],[1,...(g.last?REST:CARRY)]],p);R.item=g.last?p<0.49:true;return R;}
-  if(g.type==='pull'){const w=wPose(g.low),m=smooth(0.3,0.6,p);R.x=at[0]+(g.pe[0]-at[0])*m;R.z=at[1]+(g.pe[1]-at[1])*m;
-    R.j=kf([[0,...REST],[0.12,...REST],[0.3,...w],[0.6,...w],[0.85,...CARRYB]],p);
-    R.bas=p<0.6?{A:{k:'slot',q:g.q,sl:0.45*m}}:{A:{k:'slot',q:g.q,sl:0.45},B:{k:'hands'},u:smooth(0.6,0.85,p)};R.bas.fill=s.carryF;return R;}
-  if(g.type==='push'){const w=wPose(g.low),m=smooth(0.3,0.65,p);R.x=at[0]+(g.pe[0]-at[0])*m;R.z=at[1]+(g.pe[1]-at[1])*m;
-    R.j=kf([[0,...CARRYB],[0.3,...w],[0.65,...w],[1,...REST]],p);
-    if(p<0.3)R.bas={A:{k:'hands'},B:{k:'slot',q:g.q,sl:0.45},u:smooth(0,0.3,p),fill:0};else if(p<0.65)R.bas={A:{k:'slot',q:g.q,sl:0.45*(1-m)},fill:0};return R;}
-  if(g.type==='stack'){const w=sPose(g.h);R.j=kf([[0,...CARRYB],[0.2,...CARRYB],[0.6,...w],[0.7,...w],[1,...REST]],p);
-    if(p<0.6)R.bas={A:{k:'hands'},B:{k:'pal',i:g.k},u:smooth(0.2,0.6,p),fill:s.carryF};return R;}
-  if(g.type==='confirm'){const m=smooth(0,0.3,p)-smooth(0.78,1,p),side=0.27*m;R.x=at[0];R.z=at[1]+side;  // side step to the green button on the right, press, step back
-    R.j=kf([[0,...REST],[0.3,...REST],[0.48,0.15,0,0.34,0.99,0.06,0.88],[0.6,0.15,0,0.34,0.975,0.06,0.88],[0.75,...REST],[1,...REST]],p);
-    R.legs=0.25*Math.sin(Math.PI*Math.min(1,p/0.3))*(p<0.3?1:0)+0.25*Math.sin(Math.PI*clamp((p-0.78)/0.22,0,1))*(p>0.78?1:0);return R;}
-  if(g.type==='take'){const w=sPose(g.h);R.j=kf([[0,...REST],[0.2,...REST],[0.45,...w],[0.55,...w],[0.8,...CARRYB]],p);
-    if(p>=0.45)R.bas={A:{k:'emp',i:g.e},B:{k:'hands'},u:smooth(0.45,0.8,p),fill:0};return R;}
-  R.j=REST;return R;}
-function poseOp(s,te,rdt){const k=s.rig;
-  const T=opTarget(s,te);
+function opTarget(s){const R={x:HOME[0],z:HOME[1],yaw:0,legs:0,item:false,j:REST};if(!s.sch)return R;
+  const t=s.opT,G=s.tG;
+  if(t<G){const e0=G-1.0;
+    if(t<1.2)R.j=kf([[0,...REST],[0.15,...REST],[0.65,...UP],[1.2,...GRAB]],t);
+    else if(t<e0){const nC=Math.floor((e0-1.2)/1.7),ph=(t-1.2)/1.7;R.j=ph<nC?kf([[0,...GRAB],[0.5,...DIP],[1,...GRAB]],ph%1):GRAB.slice();}
+    else R.j=kf([[0,...GRAB],[1.0,...HOLD]],t-e0);
+    R.item=t>1.35;return R;}
+  if(t<G+T_SET){const p=(t-G)/T_SET;R.j=kf([[0,...HOLD],[0.45,...SHELF],[0.6,...SHELF],[1,...REST]],p);R.item=p<0.55;return R;}
+  const p=(t-G-T_SET)/T_BTN,m=smooth(0,0.3,p)-smooth(0.78,1,p);R.z=HOME[1]+0.27*m;   // side step to the green button on the right, press, step back
+  R.j=kf([[0,...REST],[0.3,...REST],[0.48,0.15,0,0.34,0.99,0.06,0.88],[0.6,0.15,0,0.34,0.975,0.06,0.88],[0.75,...REST],[1,...REST]],p);
+  R.legs=0.25*Math.sin(Math.PI*Math.min(1,p/0.3))*(p<0.3?1:0)+0.25*Math.sin(Math.PI*clamp((p-0.78)/0.22,0,1))*(p>0.78?1:0);return R;}
+function placeOp(rdt){const k=s.rig,T=opTarget(s);
   if(!s.oj){s.oj={x:T.x,z:T.z,yaw:T.yaw,j:T.j.slice()};}
   const o=s.oj,kk=1-Math.exp(-rdt*18),kp=1-Math.exp(-rdt*30);
   o.x+=(T.x-o.x)*kp;o.z+=(T.z-o.z)*kp;o.yaw+=wrapA(T.yaw-o.yaw)*kk;for(let i=0;i<6;i++)o.j[i]+=(T.j[i]-o.j[i])*kk;
-  const lean=o.j[0],c=o.j[1],th=Math.acos(clamp((0.85-c)/0.85,0,1)),fl=T.amp?0.5*T.amp:0;
-  k.g.position.set(o.x,-c,o.z);k.g.rotation.y=o.yaw;k.up.rotation.z=-lean;
-  k.knL.rotation.z=-2*th-(fl?fl*Math.max(0,Math.sin(T.ph+1.3)):0);k.knR.rotation.z=-2*th-(fl?fl*Math.max(0,Math.sin(T.ph+1.3+Math.PI)):0);
+  const lean=o.j[0],c=o.j[1],th=Math.acos(clamp((0.85-c)/0.85,0,1));
+  k.g.position.set(o.x,-c,o.z);k.g.rotation.y=o.yaw;k.up.rotation.z=-lean;k.knL.rotation.z=k.knR.rotation.z=-2*th;
   k.legL.rotation.z=th+T.legs;k.legR.rotation.z=th-T.legs;
   const aR=opArmIK(lean,c,o.j[2],o.j[3]),aL=opArmIK(lean,c,o.j[4],o.j[5]);k.sR.rotation.z=aR[0];k.eR.rotation.z=aR[1];k.sL.rotation.z=aL[0];k.eL.rotation.z=aL[1];
-  k.item.visible=T.item;
-  if(T.bas){const A=bkSpec(s,T.bas.A);let tr=A;if(T.bas.B){const B=bkSpec(s,T.bas.B),u=T.bas.u;tr={x:A.x+(B.x-A.x)*u,y:A.y+(B.y-A.y)*u,z:A.z+(B.z-A.z)*u,yaw:A.yaw+wrapA(B.yaw-A.yaw)*u,tilt:A.tilt+(B.tilt-A.tilt)*u};}s.basNow={tr,fill:T.bas.fill||0};}
-  else s.basNow=null;}
-let nBK=0,nCT=0;
-function putBk(tr,fill,key){bkO.position.set(tr.x,tr.y,tr.z);bkO.rotation.set(0,tr.yaw,tr.tilt);bkO.updateMatrix();BKI.setMatrixAt(nBK++,bkO.matrix);
-  if(fill>0.01){ctM.makeTranslation(0,0.012,0).scale(new THREE.Vector3(0.5,0.02+fill*0.28,0.32));ctM.premultiply(bkO.matrix);CTI.setMatrixAt(nCT,ctM);CTI.setColorAt(nCT,CTC[key%5]);nCT++;}}
-function placeStations(rdt){nBK=0;nCT=0;
-  {if(!s.bk)initBk(s);const on=!!s.sch,te=on?s.opT:0;
-    for(let q=0;q<10;q++){const lit=on&&s.lit.includes(q)&&te>0.4&&te<s.press[q];ptl.setColorAt(s.i*10+q,lit?BTN_ON:BTN_OFF);ptlD.setColorAt(s.i*10+q,lit?DSP_ON:DSP_OFF);}
-    poseOp(s,te,rdt);
-    for(let q=0;q<10;q++)if(s.bk[q].pres)putBk(slotTr(s,q,0),s.bk[q].fill,s.i*3+q);
-    if(s.pal.x!=null){for(let i=0;i<s.palN;i++)putBk(palTr(s,i),1,s.i+i*2);for(let i=0;i<s.emp;i++)putBk(empTr(s,i),0,0);}
-    if(s.basNow)putBk(s.basNow.tr,s.basNow.fill,s.i*5+1);}
-  BKI.count=nBK;BKI.instanceMatrix.needsUpdate=true;CTI.count=nCT;CTI.instanceMatrix.needsUpdate=true;if(CTI.instanceColor)CTI.instanceColor.needsUpdate=true;
-  ptl.instanceColor.needsUpdate=true;ptlD.instanceColor.needsUpdate=true;
-}
+  k.item.visible=T.item;}
 
 function drawMon(s){const g=s.mc.getContext('2d');g.fillStyle='#0c1f4a';g.fillRect(0,0,320,200);
   g.fillStyle='#3e7bd8';g.fillRect(0,0,320,34);g.fillStyle='#fff';g.font='700 18px Montserrat, Arial, sans-serif';g.textBaseline='middle';g.fillText('AIRROB · '+s.code,12,18);
   if(!s.open){g.fillStyle='#9fb3d9';g.font='700 24px Montserrat, Arial, sans-serif';g.fillText('Station closed',12,110);}
   else if(s.sch&&s.mon){const t=s.mon;g.fillStyle='#9fb3d9';g.font='600 16px Montserrat, Arial, sans-serif';g.fillText('Tote '+t.code+' · FB'+t.fb,12,62);
-    g.fillStyle='#fff';g.font='800 40px Montserrat, Arial, sans-serif';g.fillText('PICK',12,100);g.fillStyle='#7fe08f';g.font='800 30px Montserrat, Arial, sans-serif';g.fillText('Take 1 → basket '+(s.lit[0]+1),12,150);g.fillStyle='#9fb3d9';g.font='600 14px Montserrat, Arial, sans-serif';g.fillText('From '+t.from,12,184);}
+    g.fillStyle='#fff';g.font='800 40px Montserrat, Arial, sans-serif';g.fillText('PICK',12,100);g.fillStyle='#7fe08f';g.font='800 30px Montserrat, Arial, sans-serif';g.fillText('Take, then press',12,150);g.fillStyle='#9fb3d9';g.font='600 14px Montserrat, Arial, sans-serif';g.fillText('From '+t.from,12,184);}
   else{g.fillStyle='#9fb3d9';g.font='700 24px Montserrat, Arial, sans-serif';g.fillText('Waiting for floorbot',12,110);}
   s.mt.needsUpdate=true;}
 drawMon(s);
-return {s,place:placeStations,step:dt=>stepOp(s,dt),arrive:b=>{s.cur=b;s.served=null;},done:b=>s.rel===b,leave:()=>{s.n++;s.cur=null;s.rel=null;},left:()=>s.sch&&s.relFor?Math.max(0,s.relT-s.opT):0};
+return {s,place:placeOp,step:dt=>stepOp(s,dt),arrive:b=>{s.cur=b;s.served=null;},done:b=>s.rel===b,leave:()=>{s.n++;s.cur=null;s.rel=null;},left:()=>s.sch&&s.relFor?Math.max(0,s.relT-s.opT)/s.k:0};
 })();
 for(const x of PILLARS){cyl('white',0.05,1.5,x,0.75,ZPL);cyl('black',0.055,0.12,x,1.32,ZPL);cyl('yellow',0.055,0.06,x,1.22,ZPL);cyl('black',0.12,0.02,x,0.01,ZPL);}
 label('Navigation pillars',PILLARS[2],1.75,ZPL,'clab');
@@ -656,63 +529,70 @@ for(const k in B){const [mat,grp]=k.split('|');const m=new THREE.Mesh(mergeGeome
 for(const k in B) delete B[k];
 rowMeshes[2].push(cutG);
 
-/* ---------- AIRROB: the AirRob Pro unit from the NINSO model (mast on three tracks, tray with hood and folded suction arm) ---------- */
-const MAST=new THREE.MeshStandardMaterial({roughness:.3,metalness:.7,map:ctex(32,64,(g,w,h)=>{g.fillStyle='#d6dadd';g.fillRect(0,0,w,h);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(w/2-2,0,4,h);g.fillStyle='rgba(255,255,255,.4)';g.fillRect(3,0,2,h);g.fillRect(w-5,0,2,h);},1,40)});
-const MOT=(()=>{const g=new THREE.CylinderGeometry(0.042,0.042,0.16,18);g.rotateZ(Math.PI/2);return g;})();
-const RYP=std(0xe8641a,.32,.08),RY=std(0xf5b10f,.32,.08), RD=std(0x3a3d41,.6,.2), RB=M.black, WH=std(0xf2f2ef,.4), GRN=std(0x2c5a49,.7), SIL=std(0xd9dde0,.3,.7), JNT=std(0x8a9096,.4,.5);
+/* ---------- AIRROB (standard unit, not the PRO) ----------
+   Sizes from the elevations and plan on drawing V19, look from installation photos: two aluminium masts 725 mm apart that run together on the
+   three rails, a white control cabinet beside the left mast, and an open yellow and black tray, 750 mm deep, with two narrow belts.
+   A small arm slides on a rail between the belts: it pulls a tote onto the belts and pushes it off again on either side. */
+const MAST=new THREE.MeshStandardMaterial({roughness:.34,metalness:.7,map:ctex(32,64,(g,w,h)=>{g.fillStyle='#d3d6d8';g.fillRect(0,0,w,h);g.fillStyle='#17181a';g.fillRect(w/2-4,0,8,h);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(3,0,2,h);g.fillRect(w-5,0,2,h);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(8,0,1,h);g.fillRect(w-9,0,1,h);},1,1)});
+const RY=std(0xf5b10f,.34,.06), RB=M.black, GRN=std(0x2c5a49,.7), SIL=std(0xd9dde0,.3,.7), WHT=std(0xf3f3f0,.45), CAB=std(0xe4e2dc,.5,.05);
 function mkMesh(geo,m,x,y,z,par){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o;}
-// AirRob Pro, after the site videos: angular yellow hood with an orange light strip, silver two-link suction arm, yellow tray with black belt and side plates, silver carriage on an aluminium mast.
-// Unit space: x across the aisle (+x conveys to the south rack), y up from the tray's belt, z along the aisle.
-function sideProfile(pts,depth){const sh=new THREE.Shape();sh.moveTo(pts[0][0],pts[0][1]);for(const q of pts.slice(1))sh.lineTo(q[0],q[1]);const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSize:0.008,bevelThickness:0.008,bevelSegments:1});g.translate(0,0,-depth/2);return g;}
-const ARG=(()=>{const parts={yellow:[],black:[],sil:[],ledG:[],ledO:[],grey:[]},add=(k,g,x,y,z,rx=0,ry=0,rz=0)=>{tmpE.set(rx,ry,rz);tmpQ.setFromEuler(tmpE);tmpM.compose(tmpP.set(x,y,z),tmpQ,ONE);g.applyMatrix4(tmpM);parts[k].push(g.index?g.toNonIndexed():g);};
-  add('yellow',sideProfile([[-0.4,-0.025],[0.3,-0.025],[0.45,-0.09],[0.31,-0.17],[-0.33,-0.17],[-0.4,-0.11]],0.54),0,0,0);
-  add('black',new THREE.BoxGeometry(0.72,0.022,0.44),0,-0.012,0);
-  for(const x of [-0.36,0.36]) add('sil',new THREE.CylinderGeometry(0.022,0.022,0.46,12),x,-0.012,0,Math.PI/2,0,0);
-  for(const e of [-1,1]){const g=sideProfile([[-0.4,-0.03],[0.02,-0.03],[-0.4,0.17]],0.012);add('black',g,0,0,e*0.285);add('black',new THREE.BoxGeometry(0.72,0.035,0.012),0,0.005,e*0.226);}
-  add('ledG',new THREE.BoxGeometry(0.012,0.016,0.3),0.445,-0.09,0,0,0,0.42);
-  add('sil',new THREE.BoxGeometry(0.07,0.92,0.1),-0.385,0.25,-0.42); // carriage plate beside the mast, clear of the tote path on both sides add('grey',new THREE.BoxGeometry(0.06,0.5,0.12),-0.44,0.25,-0.3);
-  for(const y of [-0.12,0.62]) for(const z of [-0.47,-0.37]) add('black',new THREE.CylinderGeometry(0.03,0.03,0.03,12),-0.415,y,z,0,0,Math.PI/2);
-  const out={};for(const k in parts)if(parts[k].length)out[k]=mergeGeometries(parts[k]);return out;})();
-const ARH=(()=>{const parts={yellow:[],black:[],ledO:[]},add=(k,g,x,y,z,rx=0,ry=0,rz=0)=>{tmpE.set(rx,ry,rz);tmpQ.setFromEuler(tmpE);tmpM.compose(tmpP.set(x,y,z),tmpQ,ONE);g.applyMatrix4(tmpM);parts[k].push(g.index?g.toNonIndexed():g);};
-  // open-bottom shell, as in the site photos: side skins, a top skin, solid nose and back; the folded arm sits inside
-  for(const e of [-1,1]) add('yellow',sideProfile([[-0.4,0.5],[0.2,0.5],[0.45,0.6],[0.3,0.67],[-0.36,0.67],[-0.4,0.63]],0.014),0,0,e*0.273);
-  add('yellow',new THREE.BoxGeometry(0.66,0.02,0.56),-0.03,0.66,0);
-  add('yellow',sideProfile([[0.2,0.5],[0.45,0.6],[0.45,0.616],[0.2,0.516]],0.56),0,0,0); add('yellow',sideProfile([[0.45,0.6],[0.3,0.67],[0.3,0.652],[0.432,0.592]],0.56),0,0,0);
-  add('yellow',sideProfile([[-0.4,0.5],[-0.33,0.5],[-0.33,0.67],[-0.36,0.67],[-0.4,0.63]],0.56),0,0,0);
-  add('ledO',new THREE.BoxGeometry(0.012,0.016,0.34),0.39,0.645,0,0,0,-0.45);
-  add('black',sideProfile([[-0.36,0.52],[-0.02,0.52],[-0.36,0.64]],0.008),0,0,0.284); add('black',sideProfile([[-0.36,0.52],[-0.02,0.52],[-0.36,0.64]],0.008),0,0,-0.284);
-  const out={};for(const k in parts)out[k]=mergeGeometries(parts[k]);return out;})();
-const LEDG=new THREE.MeshBasicMaterial({color:0x6dff8a}), LEDO=new THREE.MeshBasicMaterial({color:0xffa23a});
-const ARM={car:new THREE.BoxGeometry(0.16,0.14,0.12)}, MH=RH-0.21;
-const AM={sx:0,sy:0.48,L1:0.25,L2:0.42,B:-0.4,R:0.4,RX:-0.45,RY:0.21,TY:0.43,
-  l1:(()=>{const g=new THREE.BoxGeometry(0.25,0.07,0.05);g.translate(0.125,0,0);return g;})(),
-  l2:(()=>{const g=new THREE.BoxGeometry(0.42,0.06,0.045);g.translate(0.21,0,0);return g;})(),
-  jt:(()=>{const g=new THREE.CylinderGeometry(0.05,0.05,0.07,20);g.rotateX(Math.PI/2);return g;})(),
-  hb:new THREE.BoxGeometry(0.07,0.09,0.12), cup:(()=>{const g=new THREE.CylinderGeometry(0.05,0.045,0.02,18);g.rotateZ(Math.PI/2);return g;})(),
-  brk:new THREE.BoxGeometry(0.1,0.08,0.16)};
-function ikAngles(side,hx,hy,hv){const sx=AM.sx,sy=AM.sy+hv,L1=AM.L1,L2=AM.L2,dx=hx-sx,dy=hy-sy,d=clamp(Math.hypot(dx,dy),L2-L1+0.002,L1+L2-0.002);
-  const phi=Math.atan2(dy,dx),al=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1)),t1=phi-side*al,ex=sx+L1*Math.cos(t1),ey=sy+L1*Math.sin(t1);
-  return [t1,Math.atan2(hy-ey,hx-ex)];}
-const VX=1.2, VY=0.6, CONV=2.5;                                      // AIRROB travel, climb (m/s) and one conveyor transfer (s); estimates
+const MX=0.3625, MZ=-0.304, MH=7.86, ARMX=-0.055, ARMO=0.34, CHY=4.0, CHL=4.0;        // mast offset along the aisle and across it, mast top, arm line, arm to tote centre, cable chain
+function partSet(build){const P={},add=(m,g,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{tmpE.set(rx,ry,rz);tmpQ.setFromEuler(tmpE);tmpM.compose(tmpP.set(x,y,z),tmpQ,ONE);g.applyMatrix4(tmpM);(P[m]||=[]).push(g.index?g.toNonIndexed():g);};
+  build(add,(m,sx,sy,sz,x,y,z,rx,ry,rz)=>add(m,new THREE.BoxGeometry(sx,sy,sz),x,y,z,rx,ry,rz),(m,r,l,x,y,z,rx,ry,rz)=>add(m,new THREE.CylinderGeometry(r,r,l,20),x,y,z,rx,ry,rz));
+  const out={};for(const k in P)out[k]=mergeGeometries(P[k]);return out;}
+// a plate seen from the side: points are [across the aisle, height], t = thickness along the aisle
+function sidePlate(pts,t){const sh=new THREE.Shape();sh.moveTo(-pts[0][0],pts[0][1]);for(const q of pts.slice(1))sh.lineTo(-q[0],q[1]);const g=new THREE.ExtrudeGeometry(sh,{depth:t,bevelEnabled:false});g.translate(0,0,-t/2);g.rotateY(Math.PI/2);return g;}
+const AMAT={yellow:RY,black:RB,sil:SIL,white:WHT,cab:CAB,red:M.red,mast:MAST};
+const MASTG=partSet((add,bx,cy)=>{
+  for(const e of [-1,1]){const x=e*MX;
+    bx('mast',0.051,MH-0.17,0.078,x,0.16+(MH-0.17)/2-0.06,MZ);
+    bx('black',0.062,0.055,0.09,x,0.132,MZ); cy('sil',0.026,0.068,x,0.132,MZ,0,0,Math.PI/2); bx('black',0.05,0.05,0.035,x,0.108,MZ+0.03);   // foot with the lower pulley
+    bx('sil',0.07,0.07,0.1,x,MH-0.03,MZ); bx('black',0.06,0.062,0.075,x,MH-0.03,MZ+0.09); bx('black',0.058,0.058,0.09,x,MH-0.03,MZ+0.17); // head with the lift motor
+    for(const y of RAILY){const xi=x-e*0.062;                                                                                                // sled on each rail with its drive
+      bx('sil',0.1,0.13,0.012,xi,y+0.02,-0.358); bx('black',0.075,0.1,0.03,xi,y+0.035,-0.338); bx('black',0.056,0.056,0.125,xi,y+0.062,-0.275); bx('black',0.044,0.044,0.03,xi,y+0.062,-0.2);
+      for(const q of [-0.03,0.03])cy('white',0.013,0.02,xi+q,y+0.035,-0.385,Math.PI/2,0,0); bx('sil',0.03,0.03,0.06,x,y+0.02,-0.345);}}
+  // control cabinet beside the left mast, 1,170 to 1,670 high, with its cables
+  bx('cab',0.105,0.52,0.13,-MX-0.105,1.43,MZ+0.005); for(let q=0;q<4;q++)bx('sil',0.002,0.52,0.004,-MX-0.105-0.0535,1.43,MZ-0.042+q*0.031); for(let q=0;q<3;q++)bx('sil',0.004,0.52,0.002,-MX-0.135+q*0.03,1.43,MZ+0.0705);
+  for(const q of [-0.03,0.0,0.03])cy('black',0.007,0.3,-MX-0.105+q,1.03,MZ,0,0,q*0.6);
+});
+const TRAYG=partSet((add,bx,cy)=>{                                                        // y 0 = top of the belts
+  for(const e of [-1,1]){
+    add('black',sidePlate([[-0.339,0.036],[-0.339,0.209],[-0.262,0.209],[0.16,0.098],[0.392,0.046],[0.392,0.036]],0.012),e*0.317,0,0);
+    add('yellow',sidePlate([[-0.339,-0.088],[-0.339,0.036],[0.392,0.036],[0.402,0.012],[0.39,-0.045],[0.335,-0.088]],0.014),e*0.317,0,0);
+    add('yellow',sidePlate([[-0.25,-0.088],[-0.25,-0.074],[0.34,-0.074],[0.34,-0.088]],0.1),e*0.268,0.012,0,0,0,e*0.62);                    // sloping sides of the pan
+    const x=e*0.18;                                                                                                                          // belt conveyor
+    bx('black',0.052,0.012,0.72,x,-0.006,0.012); bx('sil',0.07,0.05,0.7,x,-0.04,0.012); for(const q of [-1,1])bx('white',0.008,0.02,0.74,x+q*0.032,-0.006,0.012);
+    for(const z of [-0.35,0.374]){cy('black',0.024,0.056,x,-0.024,z,0,0,Math.PI/2);bx('sil',0.012,0.05,0.05,x+0.038,-0.026,z);bx('sil',0.012,0.05,0.05,x-0.038,-0.026,z);}
+    bx('black',0.075,0.056,0.056,x+e*0.08,-0.036,0.34);
+    bx('black',0.03,0.17,0.075,e*0.3,0.11,MZ-0.004); cy('black',0.05,0.02,e*(MX+0.034),0.055,MZ,0,0,Math.PI/2); cy('sil',0.02,0.024,e*(MX+0.034),0.055,MZ,0,0,Math.PI/2);   // carriage on the mast
+    bx('black',0.02,0.13,0.014,e*(MX-0.03),0.06,MZ+0.048);
+  }
+  bx('yellow',0.45,0.008,0.6,0,-0.084,0.045);
+  for(const z of [-0.2,0.06,0.3])cy('sil',0.009,0.56,0,-0.066,z,0,0,Math.PI/2);
+  bx('sil',0.034,0.026,0.7,ARMX,-0.052,0.015); bx('black',0.014,0.012,0.7,ARMX,-0.036,0.015); bx('black',0.05,0.05,0.09,ARMX-0.07,-0.05,-0.31);                                      // arm rail and its motor
+});
+const ARMB=partSet((add,bx,cy)=>{bx('black',0.075,0.045,0.095,0,-0.036,0);bx('black',0.05,0.04,0.1,0.075,-0.04,0);cy('sil',0.032,0.012,0,-0.008,0);});
+const ARMP=partSet((add,bx,cy)=>{bx('sil',0.012,0.25,0.034,0,0.125,-0.012,-0.06,0,0);bx('sil',0.012,0.25,0.012,0.022,0.115,-0.012,-0.06,0,0);});      // post
+const ARMH=partSet((add,bx,cy)=>{cy('white',0.032,0.022,0,0,-0.004,0,0,Math.PI/2);cy('sil',0.018,0.03,0,0,-0.004,0,0,Math.PI/2);bx('black',0.034,0.034,0.03,0,-0.045,0.004);cy('black',0.017,0.022,0,-0.045,0.028,Math.PI/2,0,0);cy('white',0.022,0.008,0,-0.045,0.043,Math.PI/2,0,0);}); // head with the suction cup, facing +z
+const addSet=(S,par)=>{for(const k in S){const m=mkMesh(S[k],AMAT[k],0,0,0,par);m.receiveShadow=true;}};
+const VX=1.2, VY=0.6, CONV=2.5, VARM=1.2, TARM=0.3;                       // AIRROB travel, climb (m/s), one belt transfer (s), arm slide (m/s) and arm raise or lower (s); estimates
 const AR=[0,1].map(a=>{
-  const A={a,x:BAYC(3+a),y:3.0,tx:0,ty:0,jobs:[],job:null,step:'',t:0,tote:null,moves:0,name:'AIRROB '+(a+1)};
-  const mast=new THREE.Group(); scene.add(mast); A.mast=mast; const mz=-AW/2+0.06;
-  mkMesh(new THREE.BoxGeometry(0.09,MH-0.04,0.07),MAST,0.42,0.02+MH/2,mz,mast); mkMesh(new THREE.BoxGeometry(0.032,MH-0.04,0.006),RB,0.42,0.02+MH/2,mz+0.038,mast);
-  for(const y of RAILY){mkMesh(ARM.car,RB,0.42,y,mz+0.02,mast);mkMesh(MOT,RB,0.42+0.1,y+0.02,mz+0.02,mast);}
-  mkMesh(new THREE.BoxGeometry(0.11,0.06,0.09),SIL,0.42,MH+0.02,mz,mast); mkMesh(MOT,RB,0.42+0.09,MH+0.02,mz,mast); mkMesh(new THREE.BoxGeometry(0.14,0.05,0.12),SIL,0.42,0.03,mz,mast);
-  const u=new THREE.Group(); u.rotation.y=-Math.PI/2; scene.add(u); A.u=u;
-  for(const [k,mat] of [['yellow',RY],['black',RB],['sil',SIL],['ledG',LEDG],['ledO',LEDO],['grey',JNT]]) if(ARG[k])mkMesh(ARG[k],mat,0,0,0,u);
-  const hood=new THREE.Group();u.add(hood);for(const [k,mat] of [['yellow',RY],['black',RB],['ledO',LEDO]]) mkMesh(ARH[k],mat,0,0,0,hood);
-  mkMesh(AM.brk,JNT,AM.sx,AM.sy+0.03,0,hood);
-  const sh=new THREE.Group();sh.position.set(AM.sx,AM.sy,0);u.add(sh);mkMesh(AM.jt,JNT,0,0,0,sh);mkMesh(AM.l1,SIL,0,0,0.05,sh);
-  const el2=new THREE.Group();el2.position.set(AM.L1,0,0);sh.add(el2);mkMesh(AM.jt,JNT,0,0,0,el2);mkMesh(AM.l2,SIL,0,0,0,el2);
-  const hd=new THREE.Group();hd.position.set(AM.L2,0,0);el2.add(hd);mkMesh(AM.jt,JNT,0,0,0,hd);mkMesh(AM.hb,JNT,0.03,0,0,hd);mkMesh(AM.cup,new THREE.MeshStandardMaterial({color:0xd98a8a,roughness:.7}),0.075,0,0,hd);
-  const J=ikAngles(1,-0.2,0.42,0); sh.rotation.z=J[0]; el2.rotation.z=J[1]-J[0]; hd.rotation.z=-J[1];
-  const hb=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.9,0.7),HIDE); hb.position.y=0.25; hb.userData.info={kind:'ar',A}; u.add(hb); hits.push(hb);
-  const mh=new THREE.Mesh(new THREE.BoxGeometry(0.2,MH,0.2),HIDE); mh.position.set(0.42,MH/2,mz); mh.userData.info={kind:'ar',A}; mast.add(mh); hits.push(mh);
-  const el=document.createElement('div'); el.className='tag ar'; el.textContent=A.name; A.tag=new CSS2DObject(el); A.tag.position.set(0,1.0,0); u.add(A.tag); OCC.push(A.tag);
+  const A={a,x:BAYC(3+a),y:3.0,tx:0,ty:0,jobs:[],job:null,step:'',t:0,tote:null,moves:0,name:'AIRROB '+(a+1),arm:{q:1,z:-ARMO,up:1},need:1};
+  const mast=new THREE.Group(); scene.add(mast); A.mast=mast; addSet(MASTG,mast);
+  const cg=new THREE.BoxGeometry(0.022,1,0.03); A.ch=[-MX-0.034,-MX-0.062].map(x=>mkMesh(cg,RB,x,1,MZ-0.02,mast)); A.loop=mkMesh(new THREE.TorusGeometry(0.014,0.011,8,14,Math.PI),RB,-MX-0.048,1,MZ-0.02,mast); A.loop.rotation.z=Math.PI;
+  const u=new THREE.Group(); scene.add(u); A.u=u; addSet(TRAYG,u);
+  const ar=new THREE.Group(); u.add(ar); A.armG=ar; ar.position.x=ARMX; addSet(ARMB,ar); const tn=new THREE.Group(); ar.add(tn); A.armT=tn; const po=new THREE.Group(); tn.add(po); A.armP=po; addSet(ARMP,po); const he=new THREE.Group(); tn.add(he); A.armH=he; addSet(ARMH,he);
+  const hb=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.5,0.82),HIDE); hb.position.y=0.12; hb.userData.info={kind:'ar',A}; u.add(hb); hits.push(hb);
+  for(const e of [-1,1]){const mh=new THREE.Mesh(new THREE.BoxGeometry(0.14,MH,0.16),HIDE); mh.position.set(e*MX,MH/2,MZ); mh.userData.info={kind:'ar',A}; mast.add(mh); hits.push(mh);}
+  const el=document.createElement('div'); el.className='tag ar'; el.textContent=A.name; A.tag=new CSS2DObject(el); A.tag.position.set(0,0.75,0); u.add(A.tag); OCC.push(A.tag);
   return A;});
-function placeAR(A){A.mast.position.set(A.x,0,AISLE[A.a]);A.u.position.set(A.x,A.y,AISLE[A.a]);}
+function placeAR(A){const z=AISLE[A.a],m=A.arm;A.mast.position.set(A.x,0,z);A.u.position.set(A.x,A.y,z);if(A.tote)A.tote.position.set(A.x,A.y+TH/2,z);
+  A.armG.position.z=m.z;A.armT.rotation.y=m.q>0?0:Math.PI;const h=0.04+0.96*m.up;A.armP.scale.y=h;A.armH.position.set(0,-0.03+0.28*m.up,0);A.armH.visible=m.up>0.06;
+  const yb=Math.max(0.12,(CHY+A.y-CHL)/2);[[A.y,0],[CHY,1]].forEach(([t,i])=>{const c=A.ch[i],l=Math.max(0.02,t-yb);c.scale.y=l;c.position.y=yb+l/2;});A.loop.position.y=yb;}
+// the arm stands behind the tote it moves: to change sides it lowers below the belts, slides under the tote and stands up again
+function stepArm(A,dt,q,z){const m=A.arm,go=()=>{const d=z-m.z;m.z+=Math.sign(d)*Math.min(Math.abs(d),VARM*dt);return Math.abs(z-m.z)<1e-4;};
+  if(m.q!==q){m.up=Math.max(0,m.up-dt/TARM);if(m.up<=0&&go())m.q=q;return false;}
+  m.up=Math.min(1,m.up+dt/TARM);return go()&&m.up>=1;}
 AR.forEach(placeAR);
 label('Aisle 1',BAYC(3),0.05,AISLE[0],'clab'); label('Aisle 2',BAYC(3),0.05,AISLE[1],'clab');
 
@@ -760,23 +640,23 @@ function giveTote(b,mesh){mesh.position.set(0,YB+TH/2,0);mesh.rotation.set(0,Mat
 if(KIT.CAP){for(const b of BOTS)b.g.visible=false;for(const A of AR){A.mast.visible=false;A.u.visible=false;}WSN.s.rig.g.visible=false;}   // moving parts stay out of the baked light
 K.dress(HIDE_OLD); K.unseed();
 /* ---------- simulation ----------
-   Floorbot round: the lower corridor lane east → up the east end → the upper lane west → turn up a bay column under the racks to
+   Floorbot round: the lower corridor lane east (wait there until a bay column is free) → up the east end → the upper lane west → turn up a bay column under the racks to
    the stop of the AIRROB it is assigned to → the AIRROB takes its tote (if any), stores it, fetches the next tote and conveys it onto
    the floorbot → back down the column → the upper lane → up the workstation ramp (pick) → the lower lane with the tote for storage.
-   At the workstation the floorbot climbs the ramp, turns its tote toward the operator and leaves when the operator is back from the put wall.
+   At the workstation the floorbot climbs the ramp, turns its tote toward the operator and leaves when the operator presses the button.
    Only one floorbot is in a column at a time. Floorbots for AIRROB 1 cross aisle 2 only when AIRROB 2 is clear of their column. */
 let simT=0, playing=true, simSpeed=1, pickTime=10, picked=0, pickLog=[], follow=null, fly=null, selObj=null, shown='';
 const colRes=new Array(COLX.length).fill(null);
 const BV=1.0, BVR=0.6, SAFE=0.72;
 function setPath(b,pts,onDone,why){b.path=pts.map(p=>p.slice());b.onDone=onDone;b.state='drive';if(why)b.why=why;}
-function toEast(b){setPath(b,[[XE,ZLW],[XE,ZU]],()=>chooseColumn(b),b.tote?'Bringing '+toteName(b.tote.userData.t)+' back':'Heading to the racks');}
+function toEast(b){setPath(b,[[Math.max(b.x,XE-1.3),ZLW]],()=>chooseColumn(b),b.tote?'Bringing '+toteName(b.tote.userData.t)+' back':'Heading to the racks');}
 function chooseColumn(b){
   const free=COLX.map((x,i)=>i).filter(i=>colRes[i]===null);
   if(!free.length){b.state='hold';b.why='Waiting for a free bay column';return;}
   const a=AR[0].jobs.length+(AR[0].job?1:0)<=AR[1].jobs.length+(AR[1].job?1:0)?0:1;
   const ci=pick(free); colRes[ci]=b; b.col=ci; b.a=a;
   const job={bot:b,x:COLX[ci],inTote:!!b.tote}; AR[a].jobs.push(job); b.job=job;
-  setPath(b,[[COLX[ci],ZU],[COLX[ci],STOPZ[a]]],()=>{b.state='atStop';b.why='Waiting for '+AR[a].name;},'To bay column '+(COLB[ci]+1)+' for '+AR[a].name);
+  setPath(b,[[XE,ZLW],[XE,ZU],[COLX[ci],ZU],[COLX[ci],STOPZ[a]]],()=>{b.state='atStop';b.why='Waiting for '+AR[a].name;},'To bay column '+(COLB[ci]+1)+' for '+AR[a].name);
 }
 function leaveColumn(b){
   const ci=b.col;
@@ -798,7 +678,7 @@ function blocked(b,dx,dz){
   }
   return null;
 }
-const A2hits=(ax,ay,x)=>(ay<0.95&&Math.abs(ax-x)<0.8)||Math.abs(ax+0.42-x)<0.36;   // AIRROB 2 tray low over the column, or its mast in it
+const A2hits=(ax,ay,x)=>Math.abs(ax-x)<0.78;                         // one of AIRROB 2's two masts, or its tray, is in the column
 function crossBlocked(b,nz){                                         // an AIRROB 1 floorbot about to cross aisle 2 while AIRROB 2 is in the way
   if(b.a!==0)return false; const inZ=z=>z>ZCR0&&z<ZCR1; if(inZ(b.z)||!inZ(nz))return false;
   return A2hits(AR[1].x,AR[1].y,b.x);}
@@ -825,32 +705,33 @@ function stepBot(b,dt){
 // ---- AIRROB jobs
 function freeCell(A){const c=CELLS.filter(c=>c.a===A.a&&c.tote<0&&!c.res);let best=null,bs=1e9;for(let k=0;k<8&&c.length;k++){const x=pick(c),s=Math.abs(x.x-A.x)/VX+Math.abs(x.y-A.y)/VY;if(s<bs){bs=s;best=x;}}return best;}
 function fullCell(A){for(let k=0;k<400;k++){const c=CELLS[Math.random()*CELLS.length|0];if(c.a===A.a&&c.tote>=0&&!c.res)return c;}return null;}
-function goAR(A,x,y){A.tx=clamp(x,XL+0.3,XRK-0.3);A.ty=y;A.step='move';}
+function goAR(A,x,y){A.tx=clamp(x,XL+0.25,XRK-0.25);A.ty=y;A.step='move';}
 const trays=[];                                                      // totes being conveyed: {m, from, to, t, done}
-function convey(m,from,to,done){m.position.copy(from);m.rotation.set(0,0,0);if(m.parent!==scene)scene.add(m);trays.push({m,from:from.clone(),to:to.clone(),t:0,done});}
+function convey(A,q,pull,m,from,to,done){m.position.copy(from);m.rotation.set(0,0,0);if(m.parent!==scene)scene.add(m);trays.push({A,q,pull,m,from:from.clone(),to:to.clone(),t:0,done});}
+const side=(A,c)=>c.z>AISLE[A.a]?1:-1;                                 // which rack face a cell is on: +1 toward the corridor
 function trayPos(A){return V(A.x,A.y+TH/2,AISLE[A.a]);}
 function nextStep(A){
   const j=A.job;
   switch(A.phase){
-    case 0: A.phase=1; goAR(A,j.x,YB); break;                                                          // to the floorbot's column, tray low
+    case 0: A.phase=1; A.need=1; goAR(A,j.x,YB); break;                                                          // to the floorbot's column, tray low
     case 1: if(j.bot.state!=='atStop'){A.step='wait';A.why='Waiting for '+j.bot.name;return;} A.phase=2;
       if(j.inTote&&j.bot.tote){const m=j.bot.tote;j.bot.tote=null;const w=m.getWorldPosition(V(0,0,0));j.bot.g.remove(m);A.step='conv';A.why='Taking '+toteName(m.userData.t)+' from '+j.bot.name;
-        convey(m,w,trayPos(A),()=>{A.tote=m;nextStep(A);});return;} nextStep(A);return;
-    case 2: A.phase=3; if(A.tote){const c=freeCell(A);c.res=true;A.dest=c;A.why='Storing '+toteName(A.tote.userData.t);goAR(A,c.x,c.y-TH/2);} else nextStep(A); break;
-    case 3: A.phase=4; if(A.tote){const c=A.dest,m=A.tote;A.tote=null;A.step='conv';convey(m,trayPos(A),V(c.x,c.y,c.z),()=>{c.tote=m.userData.t;c.res=false;TOTES[c.tote].cell=c.i;scene.remove(m);drawCell(c);occ++;A.moves++;nextStep(A);});return;} nextStep(A);return;
-    case 4: {A.phase=5; const c=fullCell(A); c.res=true; A.src=c; A.why='Fetching '+toteName(c.tote)+' from '+cellName(c); goAR(A,c.x,c.y-TH/2); break;}
+        convey(A,1,true,m,w,trayPos(A),()=>{A.tote=m;nextStep(A);});return;} nextStep(A);return;
+    case 2: A.phase=3; if(A.tote){const c=freeCell(A);c.res=true;A.dest=c;A.need=side(A,c);A.why='Storing '+toteName(A.tote.userData.t);goAR(A,c.x,c.y-TH/2);} else nextStep(A); break;
+    case 3: A.phase=4; if(A.tote){const c=A.dest,m=A.tote;A.tote=null;A.step='conv';convey(A,side(A,c),false,m,trayPos(A),V(c.x,c.y,c.z),()=>{c.tote=m.userData.t;c.res=false;TOTES[c.tote].cell=c.i;scene.remove(m);drawCell(c);occ++;A.moves++;nextStep(A);});return;} nextStep(A);return;
+    case 4: {A.phase=5; const c=fullCell(A); c.res=true; A.src=c; A.need=side(A,c); A.why='Fetching '+toteName(c.tote)+' from '+cellName(c); goAR(A,c.x,c.y-TH/2); break;}
     case 5: {A.phase=6; const c=A.src, m=mkTote(c.tote); c.tote=-1; drawCell(c); occ--; A.step='conv';
-      convey(m,V(c.x,c.y,c.z),trayPos(A),()=>{c.res=false;A.tote=m;m.userData.from=cellName(c);A.moves++;nextStep(A);}); return;}
-    case 6: A.phase=7; A.why='Bringing '+toteName(A.tote.userData.t)+' to '+j.bot.name; goAR(A,j.x,YB); break;
+      convey(A,side(A,c),true,m,V(c.x,c.y,c.z),trayPos(A),()=>{c.res=false;A.tote=m;m.userData.from=cellName(c);A.moves++;nextStep(A);}); return;}
+    case 6: A.phase=7; A.need=1; A.why='Bringing '+toteName(A.tote.userData.t)+' to '+j.bot.name; goAR(A,j.x,YB); break;
     case 7: {A.phase=8; const m=A.tote; A.tote=null; A.step='conv'; const b=j.bot; const to=V(b.x,YB+TH/2,b.z);
-      convey(m,trayPos(A),to,()=>{giveTote(b,m);b.job=null;b.trips++;leaveColumn(b);A.job=null;A.step='';nextStep(A);}); return;}
+      convey(A,1,false,m,trayPos(A),to,()=>{giveTote(b,m);b.job=null;b.trips++;leaveColumn(b);A.job=null;A.step='';nextStep(A);}); return;}
     default: A.job=null; A.step='';
   }
 }
 function stepAR(A,dt){
-  if(!A.job){if(A.jobs.length){A.job=A.jobs.shift();A.phase=0;nextStep(A);} else {A.why='Idle';return;}}
+  if(!A.job){if(A.jobs.length){A.job=A.jobs.shift();A.phase=0;nextStep(A);} else {A.why='Idle';if(A.a===1){const b=BOTS.find(b=>b.a===0&&b.waiting&&!b.blockBy&&A2hits(A.x,A.y,b.x));if(b){A.why='Making way for '+b.name;A.tx=clamp(b.x+(b.x>XRK/2?-1.1:1.1),XL+0.6,XRK-0.6);A.x+=Math.sign(A.tx-A.x)*Math.min(Math.abs(A.tx-A.x),VX*dt);placeAR(A);}}return;}}
   if(A.step==='wait'){nextStep(A);return;}
-  if(A.step==='move'){
+  if(A.step==='move'){ stepArm(A,dt,A.need,A.tote?-A.need*ARMO:A.need*0.33);
     const dx=A.tx-A.x, dy=A.ty-A.y; let nx=A.x+Math.sign(dx)*Math.min(Math.abs(dx),VX*dt), ny=A.y+Math.sign(dy)*Math.min(Math.abs(dy),VY*dt);
     if(A.a===1){for(const b of BOTS){if(b.a===0&&b.z>ZCR0&&b.z<ZCR1&&A2hits(nx,ny,b.x)&&!A2hits(A.x,A.y,b.x)){nx=A.x;ny=A.y;A.why='Waiting for '+b.name+' to cross the aisle';}}}
     A.x=nx;A.y=ny; if(Math.abs(A.tx-A.x)<1e-4&&Math.abs(A.ty-A.y)<1e-4){A.step='';nextStep(A);}
@@ -858,8 +739,8 @@ function stepAR(A,dt){
   placeAR(A);
 }
 function step(dt){
-  simT+=dt;
-  for(let i=trays.length-1;i>=0;i--){const t=trays[i];t.t+=dt/CONV;const u=Math.min(1,t.t),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;t.m.position.lerpVectors(t.from,t.to,e);if(u>=1){trays.splice(i,1);t.done();}}
+  simT+=dt; let A0;
+  for(let i=trays.length-1;i>=0;i--){const t=trays[i];if(!t.t){A0=t.A;if(!stepArm(A0,dt,t.q,t.pull?t.q*0.385:-t.q*ARMO)){placeAR(A0);continue;}} t.t+=dt/CONV;const u=Math.min(1,t.t),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;t.m.position.lerpVectors(t.from,t.to,e);t.A.arm.z=clamp(t.m.position.z-AISLE[t.A.a]-t.q*ARMO,-0.385,0.385);if(u>=1){trays.splice(i,1);t.done();}}
   for(const A of AR) stepAR(A,dt);
   WSN.step(dt);
   for(const b of BOTS) stepBot(b,dt);
@@ -898,7 +779,7 @@ const VIEWS={
   inside:()=>[V(-3.1,1.75,7.3),V(6.2,2.75,2.7),62],
   high:()=>[V(3.4,1.7,11.7),V(10.4,4.7,2.6),visA<0.9?80:72],
   plan:()=>{const t=Math.tan(10*Math.PI/180);if(visA<0.9){const d=Math.max(16.6/t,7.0/(t*visA));return [V(-0.21,d,6.06),V(-0.2,0,6.06),20];}const d=Math.max(7.0/t,17.4/(t*visA));return [V(-0.2,d,6.07),V(-0.2,0,6.06),20];},
-  station:()=>fit(V(5.4,3.3,10.3),V(1.35,0.95,7.3)),
+  station:()=>fit(V(5.0,2.7,9.7),V(1.75,0.9,6.2)),
   under:()=>[V(COLX[2]+0.75,0.42,6.4),V(COLX[2]-0.15,0.34,0.6)],
   section:()=>fit(V(-10.6,5.0,2.8),V(6.6,3.9,2.7))
 };
@@ -906,8 +787,8 @@ function flyTo(pos,tgt,dur=1.1,fov=45){fly={p0:camera.position.clone(),t0:contro
 controls.addEventListener('start',()=>{fly=null;});
 function clearChips(){document.querySelectorAll('#views button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');});}
 function setFollow(b){for(const o of BOTS)o.el.classList.remove('focus');for(const A of AR)A.tag.element.classList.remove('focus');follow=b;if(b){(b.el||b.tag.element).classList.add('focus');}}
-function followPos(f){return f.g?f.g.position.clone().setY(0.4):V(f.x,f.y+0.4,AISLE[f.a]);}
-function flyNear(f){const P=followPos(f);if(f.g)flyTo(V(P.x-1.1,P.y+2.1,P.z+2.7),P,0.9);else flyTo(V(P.x+2.6,P.y+0.7,P.z+0.04),P,1.0);}   // an AIRROB is followed from inside its aisle
+function followPos(f){return f.g?f.g.position.clone().setY(0.4):V(f.x,f.y+0.1,AISLE[f.a]);}
+function flyNear(f){const P=followPos(f);if(f.g)flyTo(V(P.x-1.1,P.y+2.1,P.z+2.7),P,0.9);else flyTo(V(P.x+1.95,P.y+0.95,P.z+0.13),P,1.0);}   // an AIRROB is followed from inside its aisle
 function setView(v){
   clearChips(); const b=document.querySelector(`#views button[data-v="${v}"]`); b.classList.add('on'); b.setAttribute('aria-pressed','true');
   setFollow(null); upG.visible=v!=='plan'; for(const o of UPL)o.visible=v!=='plan';
@@ -930,7 +811,7 @@ function renderInfo(){
   if(i.kind==='row'){const r=ROWS[i.ri],cells=CELLS.filter(c=>FACES[c.f].row===i.ri);title=r.name;rows=[['Type',r.dbl?'Double: 2130 × 1200 × 8125 (and one 1650 bay)':'Single: 2130 × 600 × 8125 (and one 1650 bay)'],['Bays','7 (6 × 1,950 clear + 1 × 1,470)'],['Levels','16 at 450 mm, opening 400 mm'],['Cells',fmt(cells.length)],['Totes now',fmt(cells.filter(c=>c.tote>=0).length)],['Served by',r.dbl?'AIRROB 1 (back half) and AIRROB 2 (front half)':i.ri===0?'AIRROB 1':'AIRROB 2']];
     note='Totes stand 580 deep with their labelled ends facing the aisle. The bottom 723 mm stays clear so floorbots can drive under the racks.';key='row'+i.ri+cells.filter(c=>c.tote>=0).length;}
   else if(i.kind==='ar'){const A=i.A;title=A.name;rows=[['Aisle',String(A.a+1)],['Serves','the '+FACES[A.a*2].name+' and the '+FACES[A.a*2+1].name+' (864 cells)'],['Tracks','3 rails along the rack face'],['Now',A.why||'Idle'],['Moves',fmt(A.moves)],['Floorbots waiting',String(A.jobs.length)],['Speed (est.)',VX+' m/s along, '+VY+' m/s up']];
-    note='The AIRROB runs its mast along three rails on the rack face and lifts its tray to any level. The tray conveys a tote sideways into a cell or onto a floorbot under the rack.';key=A.name+A.why+A.moves+A.jobs.length;}
+    note='Standard AIRROB: two masts run together on three rails along the rack face and carry the tray to any level. A small arm between the two belts pulls a tote onto the tray and pushes it into a cell or onto a floorbot under the rack.';key=A.name+A.why+A.moves+A.jobs.length;}
   else if(i.kind==='bot'){const b=i.bot;title=b.name;rows=[['Now',b.waiting?'Waiting for the way to clear':b.why],['Carrying',b.tote?toteName(b.tote.userData.t):'nothing'],['Round trips',String(b.trips)],['Size','588 × 507 × 216 mm']];
     note='The floorbot drives on the magic carpets, under the racks to its AIRROB and out to the workstation. Its own belt deck takes the tote from the AIRROB tray.';key=b.name+b.why+b.waiting+(b.tote?1:0)+b.trips;}
   else {title=i.title;rows=i.rows;note=i.note;key=title;}
