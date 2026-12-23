@@ -7,7 +7,7 @@ Takes the shared Forwardlog parts (base styles, FL-WIDE v1, FL-LOADER v2) and th
 main page so they stay identical, then adds this portal's own page.css and page.js.
 The portal has no backend of its own: access is checked with the control centre's myPortals.
 """
-import os, re, sys
+import os, re, subprocess, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
 main_page = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', '..', 'index.html')
@@ -63,3 +63,8 @@ var API_URL = {api!r}, CLIENT_ID = {CLIENT_ID!r};
 out = os.path.join(here, '..', 'index.html')
 open(out, 'w', encoding='utf-8').write(html)
 print('wrote', os.path.normpath(out), len(html), 'bytes')
+
+# the Projects page is built from this portal's site list and sign-in: keep it up to date
+projects = os.path.join(here, '..', '..', 'projects', 'src', 'build.py')
+if os.path.exists(projects):
+    subprocess.run([sys.executable, projects], check=True)

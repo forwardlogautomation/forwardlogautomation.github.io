@@ -227,6 +227,9 @@ td a{color:var(--brand);font-weight:800;text-decoration:none;margin-right:10px}
 .pvtable table{font-size:12px;white-space:nowrap}.pvtable th{position:sticky;top:0;background:#F3F6F3;z-index:1}
 .pvtable td,.pvtable th{padding:5px 8px}
 @media (max-width:640px){.pvbox{max-height:68vh;padding:8px}}
+
+/* embedded in the Projects page: that page has the header */
+.embed header.top,.embed #fl-splash,.embed footer.tag{display:none!important}
 </style>
 <style id="fl-wide">
 /* FL-WIDE v1: on a computer (761px and wider) every portal uses the full width from the left edge,
@@ -1006,6 +1009,18 @@ document.addEventListener('click', function (e) {
   var a = e.target.closest && e.target.closest('[data-share]'); if (!a) return;
   e.preventDefault(); openShare(a.getAttribute('data-share'));
 });
+
+/* ---------- embedded (?embed=1): the Projects page shows this page inside a project, without the header.
+   The outer page renews the sign-in; a new sign-in reaches this page through the storage event. ---------- */
+if (/[?&]embed=1\b/.test(location.search)) {
+  document.documentElement.classList.add('embed');
+  scheduleRenew = function () { };
+  window.addEventListener('storage', function (e) {
+    var a = e.key === AUTH_KEY && readAuth(); if (!a) return;
+    _auth = a; var w = $('#wall'); if (w) w.remove();
+    var q = _waiters; _waiters = []; q.forEach(function (f) { f(a); });
+  });
+}
 
 /* ---------- start ---------- */
 (function start() {
