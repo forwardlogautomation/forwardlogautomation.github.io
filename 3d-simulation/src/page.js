@@ -111,7 +111,8 @@ var SITES = [
     facts: [['Totes', '72 in 5 walls'], ['Tote size', '600 × 400 × 230 mm'], ['Induction', '1 station, 2 lanes, 2 robots'], ['Footprint', '≈ 7.2 × 2.7 m']] },
   { id: 'jaya-grocer', stage: 'presales', client: 'Jaya Grocer', system: 'AIRROB', type: 'tsort', status: 'ready', model: 'sites/jaya-grocer.html#embed', img: 'img/jaya-grocer.jpg',
     facts: [['Storage', '1,728 cells · 3 rows × 16 levels'], ['AIRROB', '2 (one per aisle) · 120 totes/h each'], ['Floorbots', '8 · 1 workstation'], ['Area', '15,200 × 6,600 mm · racks 8,125 mm high']] },
-  { id: 'gdex', stage: 'project', client: 'GDEX', system: 'Putwall', type: 'putwall', status: 'todo' },
+  { id: 'gdex', stage: 'project', client: 'GDEX', system: 'Putwall', type: 'putwall', status: 'ready', model: 'sites/gdex.html#embed', img: 'img/gdex.jpg',
+    facts: [['Crates', '72 in 5 walls, on rolling trolleys'], ['Induction', '1 station, 2 lanes, 2 lifts'], ['Shuttles', '8 (one per level, left and right)'], ['Footprint', '≈ 6.9 × 3.6 m (estimate)']] },
   { id: 'snt', stage: 'project', client: 'SNT', system: 'Tsort + 3D sorter', type: 'tsort', status: 'todo' }
 ];
 /* old links to the separate SNT cards open the merged SNT site */
@@ -245,7 +246,7 @@ function route() {
     $('#main').innerHTML = '<section class="card todo"><div class="tpic">' + pict(s.type) + '</div><div><div class="nm">' + badge(s.client) + '<h3>' + esc(s.client) + '</h3></div><p class="sys">' + esc(s.system) + '</p><p>' + stageChip(s) + ' ' + chip(s) + '</p>' + factsHtml(s.facts) +
       '<p>' + (s.systems ? 'This site has ' + s.systems + ' systems and no 3D model yet. Once their layouts and photos are in, all ' + s.systems + ' go into one walk-through model of the site, like the JIFEE and Elgini models.' : 'This site has no 3D model yet. Once its layout and photos are in, it gets the same walk-through model as JIFEE.') + '</p></div></section>' +
       '<section class="card"><h2>Needed to build the 3D model</h2><ol class="need">' + NEED.map(function (p) { return '<li><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></li>'; }).join('') + '</ol>' +
-      '<p class="note">The JIFEE, AD Trends, Watsons and Elgini models were each built from one layout drawing plus site photos or a short video; Jaya Grocer from its layout drawing alone.</p></section>';
+      '<p class="note">The JIFEE, AD Trends, Watsons and Elgini models were each built from one layout drawing plus site photos or a short video; Jaya Grocer from its layout drawing alone, and GDEX from photos and a video alone.</p></section>';
   }
   if (!s) drawHome();
   window.scrollTo(0, 0);
