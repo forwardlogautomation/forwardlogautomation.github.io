@@ -24,7 +24,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script>setTimeout(function(){if(!window.__ok){var l=document.getElementById('load');if(l)l.textContent='The 3D engine could not load. Check your connection and reload the page.';}},15000)</script>
+<script>setTimeout(function(){if(!window.__ok){var l=document.getElementById('load');if(l)l.textContent='The 3D engine could not load. Check your connection and reload the page.';}},30000)</script>
 </head>
 <body>
 
@@ -189,6 +189,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
       </div>
     </section>
     <p class="note">From the layout drawing: belt lengths 1,460 / 730 / 730 / 730 / 2,190 mm, belt width 600 mm, sorter 454 mm wide and 1,408 mm high, chute cages 1,000 × 1,200 mm (roll cages about 1,750 mm high, as in the photos), 3,776 mm across the chutes, 8,833 and 9,865 mm overall. Belt heights along the incline, speeds and the parcel mix are estimates. The chute positions (which side A01 to A04 sit) are assumed.</p>
+    <p class="note">Slow on this device? <a href="elgini-light.html" style="color:var(--g);font-weight:700">Open the light version</a></p>
   </div>
 </aside>
 <div id="load">Loading 3D model…</div>
@@ -198,6 +199,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import * as KIT from './real/kit.js';
 window.__ok=true;
 try{
 const $=s=>document.querySelector(s);
@@ -238,23 +240,24 @@ const stage=$('#stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.0;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.95;
 stage.appendChild(renderer.domElement);
 const labelR=new CSS2DRenderer(); labelR.domElement.className='labels no-dims'; stage.appendChild(labelR.domElement);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0xdedcd6); scene.fog=new THREE.Fog(0xdedcd6,45,120);
+scene.background=KIT.ctex(16,512,(g,w,h)=>{const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,'#7fa6cf');s.addColorStop(.45,'#c3d6e6');s.addColorStop(.62,'#dfe3e2');s.addColorStop(1,'#a9a8a2');g.fillStyle=s;g.fillRect(0,0,w,h);});
 const camera=new THREE.PerspectiveCamera(45,1,0.05,300);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true; controls.dampingFactor=0.08; controls.zoomToCursor=true;
 controls.minDistance=0.5; controls.maxDistance=70; controls.maxPolarAngle=Math.PI*0.495;
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x8a877f,1.5));
-const sun=new THREE.DirectionalLight(0xffffff,2.1);
+const sun=new THREE.DirectionalLight(0xfff6ea,2.0);
 sun.position.set(9,14,-6); sun.target.position.set(4.8,0,0); scene.add(sun,sun.target);
 sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-10,right:10,top:8,bottom:-8,near:1,far:50});
 sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.03;
 
+const K=await KIT.open('elgini',{renderer,scene,hall:false,envi:.8,progress:v=>{$('#load').textContent='Loading 3D model… '+Math.round(v*100)+'%';}});
+K.seed();
 /* ---------- textures ---------- */
 const ANI=renderer.capabilities.getMaxAnisotropy();
 function ctex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);}return t;}
@@ -263,8 +266,7 @@ const floorTex=ctex(512,512,(g,w,h)=>{g.fillStyle='#a6a6a0';g.fillRect(0,0,w,h);
   for(let i=0;i<20;i++){const x=Math.random()*w,y=Math.random()*h,r=40+Math.random()*120,gr=g.createRadialGradient(x,y,0,x,y,r),d=Math.random()<.6;gr.addColorStop(0,d?'rgba(70,70,66,.16)':'rgba(255,255,250,.12)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
   speckle(g,w,h,7000,.12);g.strokeStyle='rgba(55,55,52,.35)';g.lineWidth=2;g.strokeRect(1,1,w-2,h-2);},12,8);
 const asphTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#4a4b4d';g.fillRect(0,0,w,h);speckle(g,w,h,9000,.35);for(let i=0;i<1500;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.12})`;g.fillRect(Math.random()*w,Math.random()*h,1,1);}},6,6);
-const beltTex=ctex(128,128,(g,w,h)=>{g.fillStyle='#252729';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.05)';
-  for(let i=-h;i<w;i+=8){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.stroke();}speckle(g,w,h,500,.3);g.fillStyle='rgba(255,255,255,.08)';g.fillRect(0,0,3,h);},1,1);
+const beltTex=KIT.beltTex();
 const bagTex=c=>ctex(128,128,(g,w,h)=>{g.fillStyle=c;g.fillRect(0,0,w,h);speckle(g,w,h,400,.08);g.fillStyle='#f6f5f0';g.fillRect(w*.12,h*.18,w*.36,h*.4);g.fillStyle='#222';for(let i=0;i<12;i++)g.fillRect(w*.15+i*3.6,h*.42,(i%3)+1,h*.1);});
 const cardTex=(base,label)=>ctex(256,256,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);speckle(g,w,h,1500,.12);g.fillStyle='rgba(225,195,145,.6)';g.fillRect(w*.43,0,w*.14,h);
   if(label){g.fillStyle='#f5f4ef';g.fillRect(w*.1,h*.14,w*.27,h*.34);g.fillStyle='#222';for(let i=0;i<14;i++)g.fillRect(w*.12+i*4.2,h*.36,(i%3)+1,h*.09);}});
@@ -293,10 +295,12 @@ const M={alu:std(0xc4c8cc,.38,.55),steel:std(0xd5d8db,.3,.7),ss:std(0xdcdfe2,.2,
   ochre:std(0xe4a92a,.45),panel:std(0xdcdfdc,.65),white:std(0xf0f0ed,.6),grey:std(0xb8bcbf,.55,.3),red:std(0xd2452f,.5),orange:std(0xe36a1f,.5),
   pipe:std(0x2f8fd8,.45,.15),cage:std(0x2a63c9,.45,.35),col:std(0x3a3d42,.6,.4),shelf:std(0x8f969c,.55,.3),cloth:std(0x7d786f,.9),bin:std(0x2a78d6,.5),
   carton:std(0xb78a5a,.9),sack:std(0xefefea,.9),downp:std(0xf2f1ec,.5)};
+K.materials(M);
 const HIDE=new THREE.MeshBasicMaterial({visible:false});
 const B={}, ONE=V(1,1,1), tmpM=new THREE.Matrix4(), tmpQ=new THREE.Quaternion(), tmpE=new THREE.Euler(), tmpP=new THREE.Vector3();
 function put(m,g,x,y,z,rx=0,ry=0,rz=0,base){tmpE.set(rx,ry,rz);tmpQ.setFromEuler(tmpE);tmpM.compose(tmpP.set(x,y,z),tmpQ,ONE);g.applyMatrix4(tmpM);if(base)g.applyMatrix4(base);(B[m]||=[]).push(g);}
-const box=(m,sx,sy,sz,x,y,z,rx,ry,rz,base)=>put(m,new THREE.BoxGeometry(sx,sy,sz),x,y,z,rx,ry,rz,base);
+const HIDE_OLD=[];
+const box=(m,sx,sy,sz,x,y,z,rx,ry,rz,base)=>put(m,KIT.cbox(sx,sy,sz,m),x,y,z,rx,ry,rz,base);
 const cyl=(m,r,l,x,y,z,rx,ry,rz,base)=>put(m,new THREE.CylinderGeometry(r,r,l,16),x,y,z,rx,ry,rz,base);
 function bar(m,a,b,t1,t2){const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length();const g=new THREE.BoxGeometry(t1,t2,L);
   tmpQ.setFromUnitVectors(V(0,0,1),d.normalize());tmpM.compose(tmpP.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),tmpQ,ONE);g.applyMatrix4(tmpM);(B[m]||=[]).push(g);}
@@ -313,7 +317,7 @@ function label(text,x,y,z,cls='lab',parent=scene){const el=document.createElemen
 
 /* ---------- building: covered loading area beside the warehouse wall (from the photos) ---------- */
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(70,40),new THREE.MeshStandardMaterial({map:floorTex,roughness:.92}));
-floor.rotation.x=-Math.PI/2; floor.position.set(0,0,-10+WALLZ); floor.receiveShadow=true; scene.add(floor);
+floor.rotation.x=-Math.PI/2; floor.position.set(0,0,-10+WALLZ); floor.receiveShadow=true; scene.add(floor); HIDE_OLD.push(floor);
 const asph=new THREE.Mesh(new THREE.PlaneGeometry(14,30),new THREE.MeshStandardMaterial({map:asphTex,roughness:.95}));
 asph.rotation.x=-Math.PI/2; asph.position.set(17.6,0.003,-12.4); asph.receiveShadow=true; scene.add(asph);
 box('grey',0.04,0.006,30,10.6,0.003,-12.4);
@@ -388,17 +392,17 @@ const smid=(XS+SX1)/2, SLEN=SX1-XS;
 box('dark',SLEN,0.06,SW,smid,HS-0.07,0);
 for(const s of [-1,1]){box('alu',SLEN,0.18,0.035,smid,HS+0.02,s*(SW/2+0.02));box('alu',SLEN,0.012,0.05,smid,1.408-0.006,s*(SW/2+0.03));}
 for(const xm of MODS) for(const e of [-1,1]) box('alu',0.02,0.012,SW,xm+e*ML/2,HS-0.008,0);
+box('ss',SX1-MODS[0]+ML/2,0.006,SW,(SX1+MODS[0]-ML/2)/2,HS-0.017,0);
 for(let k=0;k<2;k++) box('black',0.42,0.14,0.28,MODS[k],HS-0.17,0);
 hit({title:'Sorter',rows:[['Length','≈ 2,990 mm'],['Width','454 mm'],['Height','1,408 mm to the top of the frame'],['Divert modules','2 (one chute each side)'],['Speed (est.)','1.5 m/s']],note:'Drawn as swivel-wheel modules that turn to steer a parcel into the chute on its left or right, as the hatched area on the drawing suggests. A module lights green while it diverts. Parcels for no chute run off the end into ERR.'},SLEN,0.3,SW+0.1,smid,HS-0.1,0);
 label('Sorter',smid,1.408+0.42,0);
-const wGeo=new THREE.CylinderGeometry(0.028,0.028,0.022,14); wGeo.rotateX(Math.PI/2);
 const wPos=[], byMod=[[],[]];
-for(let k=0;k<2;k++) for(let x=MODS[k]-ML/2+0.04;x<MODS[k]+ML/2-0.03;x+=0.075) for(const z of [-0.165,-0.055,0.055,0.165]){byMod[k].push(wPos.length);wPos.push(V(x,HS-0.028,z));}
-const wheels=new THREE.InstancedMesh(wGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55,metalness:.15}),wPos.length);
+for(let k=0;k<2;k++) for(let x=MODS[k]-ML/2+0.04;x<MODS[k]+ML/2-0.03;x+=0.098) for(const z of [-0.156,-0.052,0.052,0.156]){byMod[k].push(wPos.length);wPos.push(V(x,HS-0.0142,z));}
+const wheels=KIT.swivel(wPos.length,0x86c47f);
 const WC0=new THREE.Color(0x585d63), WC1=new THREE.Color(0x86c47f), UP=V(0,1,0);
 function setWheel(i,th){tmpQ.setFromAxisAngle(UP,th);tmpM.compose(wPos[i],tmpQ,ONE);wheels.setMatrixAt(i,tmpM);}
 for(let i=0;i<wPos.length;i++){setWheel(i,0);wheels.setColorAt(i,WC0);}
-wheels.castShadow=wheels.receiveShadow=true; scene.add(wheels);
+scene.add(wheels);
 const modCur=new Float32Array(2), modTgt=new Float32Array(2);
 // stainless chute troughs: one per side, flaring from the sorter edge down to the cages, with a divider between the two chutes
 const XD=(MODS[0]+MODS[1])/2, XO0=MODS[0]-ML/2;
@@ -445,7 +449,7 @@ const CHL=CHUTES.map(ch=>{const x=MODS[ch.k], c=makeCage(ch.code,{ox:x,oz:ch.s*(
 const REJ=makeCage('ERR',{ox:RJ.cage,oz:0,u:[0,-1],d:[1,0],wid:CG.dep,dep:CG.wid}); Object.assign(REJ,{isRej:true,name:'Reject',short:'Reject',lbl:'ERR · Reject',rule:'No rule matched, no-read, or its cage was full'});
 const CAGES=[...CHL,REJ];
 const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(MESHV,3));
-scene.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x3f72cf})));
+scene.add(KIT.wires(MESHV,.0026,M.cage));
 // spare tall roll cages parked by the passageway (photos)
 for(const [x,z] of [[10.6,-1.6],[11.5,-1.7]]){for(const u of [-0.4,0.4]) for(const d of [-0.5,0.5]) box('cage',0.025,1.7,0.025,x+u,0.95,z+d);
   for(const y of [0.12,0.95,1.78]){box('cage',0.82,0.025,0.025,x,y,z-0.5);box('cage',0.82,0.025,0.025,x,y,z+0.5);box('cage',0.025,0.025,1.02,x-0.4,y,z);box('cage',0.025,0.025,1.02,x+0.4,y,z);}
@@ -453,15 +457,10 @@ for(const [x,z] of [[10.6,-1.6],[11.5,-1.7]]){for(const u of [-0.4,0.4]) for(con
 
 /* ---------- people for scale ---------- */
 const PM={dk:std(0x2a3140,.8),vest:std(0xd8e03a,.6),tee:std(0xc94f4f,.7),skin:std(0xb98c68,.7)};
-function person(x,z,ry,shirt=PM.vest,parent=scene){const g=new THREE.Group();
-  const add=(geo,m,x,y,z,sx=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.x=sx;o.castShadow=true;g.add(o);};
-  const lgG=new THREE.CapsuleGeometry(0.075,0.62,4,10),arm=new THREE.CapsuleGeometry(0.05,0.5,4,8);
-  add(lgG,PM.dk,0,0.43,-0.1);add(lgG,PM.dk,0,0.43,0.1);add(new THREE.CapsuleGeometry(0.17,0.38,4,12),shirt,0,1.2,0,0.75);
-  add(arm,PM.dk,0,1.17,-0.23);add(arm,PM.dk,0,1.17,0.23);add(new THREE.SphereGeometry(0.11,16,12),PM.skin,0,1.62,0);
-  g.position.set(x,0,z);g.rotation.y=ry;parent.add(g);return g;}
-person(0.62,-0.85,Math.PI/2); person(7.7,-2.45,Math.PI/2,PM.tee);
+const person=(x,z,ry,o,par=scene)=>KIT.person(par,x,z,ry,o);
+person(0.62,-0.85,0,{shirt:0xcfd82e}); person(7.7,-2.45,0,{shirt:0x9c3a3a,skin:0xa06c4a});
 
-for(const k in B){const m=new THREE.Mesh(mergeGeometries(B[k]),M[k]);m.castShadow=m.receiveShadow=true;if(k==='ss')m.material.side=THREE.DoubleSide;scene.add(m);}
+for(const k in B){const m=new THREE.Mesh(mergeGeometries(B[k]),M[k]);K.ao(k,m);m.castShadow=m.receiveShadow=true;if(k==='ss')m.material.side=THREE.DoubleSide;scene.add(m);}
 for(const k in B) delete B[k];
 
 /* ---------- Option 1: the planned belt conveyor and packing stations (not installed) ----------
@@ -546,10 +545,11 @@ const optDims=[dim([OX0,0.95],[0,0.95],'≈ '+fmt(-OX0*1000)+' (planned)',OPT),d
 OPT.children.filter(o=>o.isMesh&&o.material===DM).forEach(o=>o.userData.dim=true);
 optEls.push(...optDims);
 
+K.dress(HIDE_OLD); K.unseed();
 /* ---------- parcels ---------- */
 const UNIT=new THREE.BoxGeometry(1,1,1);
-const BOXM=[cardTex('#b98d5e',1),cardTex('#c79c6a',1),cardTex('#a97f53',0)].map(t=>new THREE.MeshStandardMaterial({map:t,roughness:.9}));
-const BAGM=['#e9e9e6','#9aa0a6','#2b2c30','#d7c9a6','#c9d3dc'].map(c=>new THREE.MeshStandardMaterial({map:bagTex(c),roughness:.55}));
+const BOXM=KIT.cartons(['A01','A04','']);
+const BAGM=KIT.bags(['#e9e9e6','#9aa0a6','#2b2c30','#d7c9a6','#c9d3dc']);
 let parcels=[], lastSp=null, simT=0, spawnAcc=0, flash=0, playing=true, simSpeed=1, pph=1800, done=[], scanLog=[], optOn=false;
 const st={ind:0,sorted:0,rej:0,swaps:0}; let amberT=0;
 let follow=null, fly=null, selObj=null, shown='';
@@ -558,7 +558,7 @@ const CARRIERS=[['SPX',0.44,()=>'SPXMY0'+dig(9)],['J&T',0.26,()=>'63'+dig(10)],[
 function newParcel(x,y,z){
   const bag=Math.random()<0.72; let l,w,h;
   if(bag){l=rnd(0.22,0.44);w=rnd(0.16,0.32);h=rnd(0.03,0.09);} else {l=rnd(0.18,0.4);w=rnd(0.14,Math.min(0.32,l));h=rnd(0.08,0.24);}
-  const mesh=new THREE.Mesh(UNIT,bag?pick(BAGM):pick(BOXM)); mesh.scale.set(l,h,w); mesh.castShadow=mesh.receiveShadow=true; scene.add(mesh);
+  const mesh=new THREE.Mesh(bag?pick(KIT.MAILG):KIT.BOXG,bag?pick(BAGM):pick(BOXM)); mesh.scale.set(l,h,w); mesh.castShadow=mesh.receiveShadow=true; scene.add(mesh);
   const p={mesh,l,w,h,x,z,state:'belt',dest:null,scanned:false,tag:null,yaw:rnd(-0.15,0.15)}; mesh.position.set(x,y,z); parcels.push(p); return p;
 }
 function spawn(){const p=newParcel(0.32,H0,rnd(-0.07,0.07)); lastSp=p; st.ind++; placeBelt(p); return p;}
@@ -783,6 +783,7 @@ addEventListener('resize',resize); resize();
 setOpt(false); applyDims();
 {const [p,t]=VIEWS.overview();camera.position.copy(p);controls.target.copy(t);controls.update();}
 if(innerWidth<=760) setTimeout(()=>$('#hint').classList.add('fade'),9000);
+if(!KIT.CAP) for(let i=0;i<2600;i++) step(.03);   // open with the line already running
 const clock=new THREE.Clock(); let uiAcc=0, first=true;
 function loop(){
   const rdt=Math.min(clock.getDelta(),0.05);
@@ -794,13 +795,14 @@ function loop(){
   else if(follow) followStep(rdt);
   controls.update();
   {const ppm=innerHeight/(2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));LC.toggle('far',ppm<30);LC.toggle('vfar',ppm<12);}
+  K.tick(camera,rdt);
   renderer.render(scene,camera); labelR.render(scene,camera);
   uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();}
   if(first){first=false;$('#load').classList.add('gone');}
   requestAnimationFrame(loop);
 }
 loop();
-}catch(err){console.error(err);const l=document.getElementById('load');l.classList.remove('gone');l.textContent='The 3D model could not start: '+err.message;}
+}catch(err){console.error(err);const l=document.getElementById('load');l.classList.remove('gone');l.innerHTML='<div>The 3D model could not start on this device.<br><br><a href="elgini-light.html" style="color:#5F7A61">Open the light version</a></div>';}
 </script>
 </body>
 </html>

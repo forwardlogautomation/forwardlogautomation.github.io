@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elgini Sorter 3D</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../icon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../icon-64.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+/* VOICE: a plant engineer's walk-through: calm, exact, honest about which sizes are estimates
+   IDEA: the Elgini line from the top-view drawing and the site photos, sorting live, with the planned 21 m conveyor as an option
+   PICTURE: the rising infeed under the scan gantry, parcels splitting into four stainless chutes and the reject at the end
+   COLOUR and TYPE: Forwardlog green #5F7A61 on white panels over warehouse concrete; Montserrat
+   LAYOUT: scene fills the screen; title and view chips top left, control panel right (bottom sheet on phones) */
+:root{color-scheme:light dark;--panel:light-dark(#fff,#141916);--ink:light-dark(#17201a,#e6ebe7);--mute:light-dark(#57625a,#a3afa6);--line:light-dark(#e1e5e1,#2d3631);--chip:light-dark(#fff,#1d2420);--g:#5F7A61;--gs:light-dark(#edf3ec,#223027);--amb:#e3a12b;--red:#c9372f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#dedcd6;color:var(--ink);font:500 14px/1.45 Montserrat,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>setTimeout(function(){if(!window.__ok){var l=document.getElementById('load');if(l)l.textContent='The 3D engine could not load. Check your connection and reload the page.';}},15000)</script>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;outline:none}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lab,.clab,.tag,.dim{pointer-events:none;white-space:nowrap;font-family:Montserrat,system-ui,sans-serif;line-height:1}
+.lab{font-size:13px;font-weight:600;color:#17201a;background:rgba(255,255,255,.93);padding:5px 9px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.22)}
+.lab.plan{background:#dbe9f7;color:#17406b;border:1px dashed #5d8fc4}
+.clab{font-size:13px;font-weight:700;color:#17201a;background:rgba(255,255,255,.88);padding:3px 6px;border-radius:5px}
+.clab.full{background:var(--amb)}
+.tag{font-size:13px;font-weight:700;color:#fff;background:var(--g);padding:4px 7px;border-radius:5px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tag.rej{background:var(--red)}.tag.exc{background:#3e4a43}
+.tag.focus{outline:2px solid #fff;box-shadow:0 0 0 5px rgba(95,122,97,.45)}
+.dim{font-size:13px;font-weight:700;color:#1d47d8;background:rgba(255,255,255,.9);padding:3px 5px;border-radius:3px}
+.no-labs .lab,.no-labs .clab{display:none}
+.no-dims .dim{display:none}
+.no-tags .tag:not(.focus){display:none}
+.far .clab,.far .dim{display:none}.vfar .lab{display:none}
+</style>
+<script>if(location.hash==="#embed")document.documentElement.classList.add("embed")</script>
+<div id="stage"></div>
+
+<style>
+.top{position:fixed;left:12px;top:12px;right:344px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;pointer-events:none}
+.top>*{pointer-events:auto}
+.embed .ttl{display:none}
+.ttl{background:var(--panel);border-radius:12px;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.ttl h1{margin:0;font-size:20px;line-height:1.1;font-weight:800;text-wrap:balance}
+.ttl p{margin:3px 0 0;font-size:13px;color:var(--mute)}
+.views{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:3px;scrollbar-width:none}
+.views button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.views button.on{background:var(--g);border-color:var(--g);color:#fff}
+.views button.plan{border-style:dashed;border-color:#5d8fc4}
+.views button.plan.on{background:#2f5f92;border-color:#2f5f92;border-style:solid}
+.hint{position:fixed;left:12px;bottom:12px;max-width:calc(100% - 370px);background:var(--panel);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--mute);box-shadow:0 1px 6px rgba(0,0,0,.12);transition:opacity .6s}
+.hint.fade{opacity:0;pointer-events:none}
+</style>
+<header class="top">
+  <div class="ttl">
+    <h1>Elgini sorting line</h1>
+    <p>Forwardlog · 3D model from layout drawing and site photos · 9,865 mm overall · 4 chutes + reject</p>
+  </div>
+  <nav class="views" id="views" aria-label="Camera views">
+    <button data-v="overview" class="on" aria-pressed="true">Overview</button>
+    <button data-v="plan" aria-pressed="false">Plan</button>
+    <button data-v="induction" aria-pressed="false">Induction</button>
+    <button data-v="scan" aria-pressed="false">Scan gantry</button>
+    <button data-v="sorter" aria-pressed="false">Sorter and chutes</button>
+    <button data-v="end" aria-pressed="false">End view</button>
+    <button data-v="follow" aria-pressed="false">Follow a parcel</button>
+    <button data-v="option" class="plan" aria-pressed="false">Option 1: 21 m conveyor (planned)</button>
+  </nav>
+</header>
+<div class="hint" id="hint">Drag to rotate · Right-drag or two fingers to pan · Scroll or pinch to zoom · Click a part for details, double-click to zoom to it</div>
+
+<style>
+#panel{position:fixed;right:12px;top:12px;bottom:12px;width:320px;background:var(--panel);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.16);display:flex;flex-direction:column;overflow:hidden}
+.ph{display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pb{overflow-y:auto;padding:0 14px 14px;flex:1}
+.btn{min-height:40px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--chip);font-weight:700;cursor:pointer}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff;min-width:78px}
+#qs{flex:1;font-size:13px;color:var(--mute);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#more{display:none}
+.sec{padding:12px 0;border-bottom:1px solid var(--line)}
+.sec h2{margin:0 0 8px;font-size:14px;font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mute)}
+.row b{color:var(--ink);font-weight:700;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stats div{background:var(--gs);border-radius:9px;padding:7px 8px}
+.stats b{display:block;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+.stats span{font-size:13px;color:var(--mute);line-height:1.2;display:block}
+.scan{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--gs);border-radius:9px;padding:10px}
+.scan .code{font-weight:700;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.scan .dest{font-size:22px;font-weight:800;color:var(--g);white-space:nowrap}
+.scan .dest.rej{color:var(--red)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0;font-size:13px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#slog{list-style:none;margin:6px 0 0;padding:0;font-size:13px;color:var(--mute)}
+#slog li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-variant-numeric:tabular-nums}
+#slog b{color:var(--ink)}
+.cl{display:grid;gap:6px}
+.cr{display:grid;grid-template-columns:44px minmax(0,1fr) 34px;gap:8px;align-items:center;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.cr b{font-size:13px;font-weight:800}
+.cr .bar{position:relative;height:26px;border:1px solid var(--line);border-radius:6px;background:var(--chip);overflow:hidden}
+.cr .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--g);opacity:.85;transition:width .3s}
+.cr .bar span{position:relative;display:block;padding:0 8px;line-height:24px;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr.full .bar i{background:var(--amb)}.cr.rej .bar i{background:var(--red)}
+.cr em{font-style:normal;font-size:13px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+.tg label{display:flex;gap:8px;align-items:center;min-height:38px;font-size:13px;font-weight:600;cursor:pointer}
+.tg label.wide{grid-column:span 2}
+.tg input{width:18px;height:18px;accent-color:var(--g);flex:none}
+.ih{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ih h2{margin:0}
+#ix{width:40px;height:40px;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:var(--mute)}
+#info{background:var(--gs);margin:12px -6px 0;padding:10px 12px;border-radius:10px;border:0}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.pnote{font-size:13px;color:#2f5f92;background:#e3eef9;border-radius:8px;padding:8px 10px;margin:8px 0 0}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#dedcd6;color:#3c463f;font-weight:700;font-size:16px;text-align:center;padding:24px;transition:opacity .5s}
+#load.gone{opacity:0;pointer-events:none}
+@media(max-width:760px){
+  .top{right:12px}
+  .ttl{padding:8px 12px}.ttl h1{font-size:17px}.ttl p{display:none}
+  #panel{left:0;right:0;bottom:0;top:auto;width:auto;border-radius:16px 16px 0 0;max-height:62vh}
+  #panel:not(.open) .pb{display:none}
+  #more{display:inline-block}
+  .hint{bottom:76px;max-width:calc(100% - 24px);border-radius:12px}
+}
+</style>
+<aside id="panel" aria-label="Simulation controls">
+  <div class="ph">
+    <button class="btn pri" id="play">Pause</button>
+    <button class="btn" id="reset">Reset</button>
+    <span id="qs">Starting…</span>
+    <button class="btn" id="more" aria-expanded="false">More</button>
+  </div>
+  <div class="pb">
+    <section class="sec" id="info" hidden></section>
+    <section class="sec">
+      <h2>Simulation</h2>
+      <div class="row"><span>Speed</span><b id="spdV">1×</b></div>
+      <input type="range" id="spd" min="0.25" max="4" step="0.25" value="1" aria-label="Simulation speed">
+      <div class="row"><span>Induction rate</span><b id="rateV">1,800 pph</b></div>
+      <input type="range" id="rate" min="600" max="3600" step="100" value="1800" aria-label="Induction rate, parcels per hour">
+      <p class="pnote" id="optNote" hidden>Option 1 is on: parcels come from the packing stations along the planned 21 m conveyor, not from the operator at the induction belt.</p>
+    </section>
+    <section class="sec">
+      <h2>Live</h2>
+      <div class="stats">
+        <div><b id="stInd">0</b><span>Inducted</span></div>
+        <div><b id="stSort">0</b><span>To chutes</span></div>
+        <div><b id="stRej">0</b><span>To ERR</span></div>
+        <div><b id="stRate">–</b><span>pph, last min</span></div>
+        <div><b id="stTr">0</b><span>On the line</span></div>
+        <div><b id="stSw">0</b><span>Cages swapped</span></div>
+      </div>
+    </section>
+    <section class="sec">
+      <h2>Last scan</h2>
+      <div class="scan"><span class="code" id="sCode">Waiting for first parcel</span><span class="dest" id="sDest">–</span></div>
+      <dl class="kv"><dt>Carrier</dt><dd id="sCar">–</dd><dt>Status</dt><dd id="sStat">–</dd><dt>Rule</dt><dd id="sRule">–</dd></dl>
+      <ol id="slog"></ol>
+      <p class="note">Sample waybills, carriers and order statuses are generated by the simulation.</p>
+    </section>
+    <section class="sec">
+      <h2>Chutes</h2>
+      <div class="cl" id="clist"></div>
+      <p class="note">Rules from the sorter's chute configuration: A01, A02 and A04 take processed, not cancelled, printed parcels of their carrier. A03 takes cancelled parcels, and parcels already pending pickup or shipped. Everything else, and no-reads, goes to ERR. A parcel whose cage is full also goes to ERR. Tap a chute to zoom to it.</p>
+    </section>
+    <section class="sec">
+      <h2>Show</h2>
+      <div class="tg">
+        <label><input type="checkbox" id="cLab" checked>Labels</label>
+        <label><input type="checkbox" id="cDim">Dimensions (mm)</label>
+        <label><input type="checkbox" id="cTag" checked>Parcel tags</label>
+        <label><input type="checkbox" id="cShd" checked>Shadows</label>
+        <label class="wide"><input type="checkbox" id="cOpt">Option 1: 21 m conveyor (planned, not installed)</label>
+      </div>
+    </section>
+    <p class="note">From the layout drawing: belt lengths 1,460 / 730 / 730 / 730 / 2,190 mm, belt width 600 mm, sorter 454 mm wide and 1,408 mm high, chute cages 1,000 × 1,200 mm (roll cages about 1,750 mm high, as in the photos), 3,776 mm across the chutes, 8,833 and 9,865 mm overall. Belt heights along the incline, speeds and the parcel mix are estimates. The chute positions (which side A01 to A04 sit) are assumed.</p>
+  </div>
+</aside>
+<div id="load">Loading 3D model…</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+window.__ok=true;
+try{
+const $=s=>document.querySelector(s);
+const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0], lerp=(a,b,u)=>a+(b-a)*u, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=n=>Math.round(n).toLocaleString('en-US'), dig=n=>{let s='';for(let i=0;i<n;i++)s+=Math.random()*10|0;return s;};
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+/* ---------- layout in metres: x along the line (flow +x), z across (building wall on +z), y up ----------
+   From the drawing: belts 1460 / 730 / 730 / 730 / 2190, belt width 600, sorter 454 wide and 1408 high, chute cages
+   1000 × 1200 (roll cages about 1750 high, from the photos), 3776 across, 8833 to the end of the side chutes, 9865 overall. The infeed climbs from about
+   750 mm to the sorter (estimate from the photos). */
+const H0=0.75, HS=1.30, XS=5.84, BW=0.60, SW=0.454, SX1=8.83, XEND=9.865, SV=1.5;
+const ANG=Math.atan2(HS-H0,XS);
+const GX0=3.15, GX1=4.25, SCAN_X=(GX0+GX1)/2;
+const CZ0=SW/2, CZ1=0.688, CY1=1.05, CH_ANG=Math.atan2(HS-CY1,CZ1-CZ0);
+const CG={wid:1.0,dep:1.2,h:1.75,floor:0.15};   // footprint from the drawing, height of the roll cages in the photos
+const MODS=[7.23,8.29], ML=1.0, TR0=5.95;
+const RJ={x0:SX1,x1:9.12,y1:1.05,cage:8.865}; const RJ_ANG=Math.atan2(HS-RJ.y1,RJ.x1-RJ.x0);
+const CAP_H=0.8, CAP_N=30, NOREAD=0.02, WALLZ=2.65;
+const SEGS=[
+  {id:'ind',name:'Induction belt',lab:'Induction',x0:0,len:1.46,v:0.8,note:'The operator puts parcels on one at a time, label up. Like the whole infeed, it climbs gently toward the sorter.'},
+  {id:'sp1',name:'Spacer belt 1',lab:'Spacer 1',x0:1.46,len:0.73,v:1.0,note:'Runs faster than the induction belt, so a gap opens behind each parcel.'},
+  {id:'sp2',name:'Spacer belt 2',lab:'Spacer 2',x0:2.19,len:0.73,v:1.2,note:'Second speed step; the gaps get wider.'},
+  {id:'sp3',name:'Spacer belt 3',lab:'Spacer 3',x0:2.92,len:0.73,v:1.4,note:'Last speed step. The scan gantry starts over the end of this belt.'},
+  {id:'info',name:'Information belt',lab:'Info belt',x0:3.65,len:2.19,v:1.5,note:'Runs under the scan gantry. The scan result is matched to a chute while the parcel travels on to the sorter.'}
+];
+const lineH=x=>x<=0?H0:x<XS?H0+(HS-H0)*x/XS:HS;
+const speedAt=x=>{for(const s of SEGS) if(x<s.x0+s.len) return s.v; return SV;};
+/* chutes: names and rules from the sorter's chute configuration; which side each sits on is assumed */
+const CHUTES=[
+  {code:'A01',name:'Shopee Express',short:'SPX',s:-1,k:0,rule:'SPX, processed, not cancelled, printed'},
+  {code:'A02',name:'Ninja Van',short:'Ninja Van',s:1,k:0,rule:'Ninja Van, processed, not cancelled, printed'},
+  {code:'A03',name:'Exceptions',short:'Exceptions',s:-1,k:1,rule:'Cancelled, or pending pickup / shipped'},
+  {code:'A04',name:'J&T Express',short:'J&T',s:1,k:1,rule:'J&T, processed, not cancelled, printed'}];
+
+/* ---------- renderer, scene, camera ---------- */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.0;
+stage.appendChild(renderer.domElement);
+const labelR=new CSS2DRenderer(); labelR.domElement.className='labels no-dims'; stage.appendChild(labelR.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xdedcd6); scene.fog=new THREE.Fog(0xdedcd6,45,120);
+const camera=new THREE.PerspectiveCamera(45,1,0.05,300);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=0.08; controls.zoomToCursor=true;
+controls.minDistance=0.5; controls.maxDistance=70; controls.maxPolarAngle=Math.PI*0.495;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a877f,1.5));
+const sun=new THREE.DirectionalLight(0xffffff,2.1);
+sun.position.set(9,14,-6); sun.target.position.set(4.8,0,0); scene.add(sun,sun.target);
+sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-10,right:10,top:8,bottom:-8,near:1,far:50});
+sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.03;
+
+/* ---------- textures ---------- */
+const ANI=renderer.capabilities.getMaxAnisotropy();
+function ctex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);}return t;}
+function speckle(g,w,h,n,a){for(let i=0;i<n;i++){g.fillStyle=`rgba(0,0,0,${Math.random()*a})`;g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2);}}
+const floorTex=ctex(512,512,(g,w,h)=>{g.fillStyle='#a6a6a0';g.fillRect(0,0,w,h);
+  for(let i=0;i<20;i++){const x=Math.random()*w,y=Math.random()*h,r=40+Math.random()*120,gr=g.createRadialGradient(x,y,0,x,y,r),d=Math.random()<.6;gr.addColorStop(0,d?'rgba(70,70,66,.16)':'rgba(255,255,250,.12)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
+  speckle(g,w,h,7000,.12);g.strokeStyle='rgba(55,55,52,.35)';g.lineWidth=2;g.strokeRect(1,1,w-2,h-2);},12,8);
+const asphTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#4a4b4d';g.fillRect(0,0,w,h);speckle(g,w,h,9000,.35);for(let i=0;i<1500;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.12})`;g.fillRect(Math.random()*w,Math.random()*h,1,1);}},6,6);
+const beltTex=ctex(128,128,(g,w,h)=>{g.fillStyle='#252729';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.05)';
+  for(let i=-h;i<w;i+=8){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.stroke();}speckle(g,w,h,500,.3);g.fillStyle='rgba(255,255,255,.08)';g.fillRect(0,0,3,h);},1,1);
+const bagTex=c=>ctex(128,128,(g,w,h)=>{g.fillStyle=c;g.fillRect(0,0,w,h);speckle(g,w,h,400,.08);g.fillStyle='#f6f5f0';g.fillRect(w*.12,h*.18,w*.36,h*.4);g.fillStyle='#222';for(let i=0;i<12;i++)g.fillRect(w*.15+i*3.6,h*.42,(i%3)+1,h*.1);});
+const cardTex=(base,label)=>ctex(256,256,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);speckle(g,w,h,1500,.12);g.fillStyle='rgba(225,195,145,.6)';g.fillRect(w*.43,0,w*.14,h);
+  if(label){g.fillStyle='#f5f4ef';g.fillRect(w*.1,h*.14,w*.27,h*.34);g.fillStyle='#222';for(let i=0;i<14;i++)g.fillRect(w*.12+i*4.2,h*.36,(i%3)+1,h*.09);}});
+// building wall from the photos: white wall with louvre windows, blue cladding above, downpipes
+const wallTex=ctex(1024,600,(g,w,h)=>{g.fillStyle='#e7e6e0';g.fillRect(0,0,w,h);speckle(g,w,h,5000,.06);
+  for(let i=0;i<40;i++){g.fillStyle=`rgba(80,80,70,${Math.random()*.05})`;g.fillRect(Math.random()*w,h*.3+Math.random()*h*.6,2+Math.random()*30,8+Math.random()*60);}
+  g.fillStyle='#22389a';g.fillRect(0,0,w,150);g.fillStyle='rgba(255,255,255,.12)';for(let x=0;x<w;x+=18)g.fillRect(x,0,4,150);g.fillStyle='#c9c8c2';g.fillRect(0,150,w,10);
+  for(const [x0,x1] of [[70,470],[600,960]]){g.fillStyle='#3d4247';g.fillRect(x0,330,x1-x0,170);g.fillStyle='#5b6167';for(let y=338;y<496;y+=13)g.fillRect(x0+6,y,x1-x0-12,5);
+    g.fillStyle='#2b2f33';for(let x=x0;x<=x1;x+=Math.round((x1-x0)/5))g.fillRect(x-3,330,6,170);g.strokeStyle='#2b2f33';g.lineWidth=6;g.strokeRect(x0,330,x1-x0,170);}
+  g.fillStyle='#9a9a94';g.fillRect(0,580,w,20);},6,1);
+const paveTex=ctex(256,64,(g,w,h)=>{g.fillStyle='#8f857c';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=16)for(let x=(y/16%2)*16;x<w;x+=32){g.fillStyle=`hsl(${18+Math.random()*10},${10+Math.random()*10}%,${46+Math.random()*12}%)`;g.fillRect(x+1,y+1,30,14);}speckle(g,w,h,800,.2);},20,1);
+const grateTex=ctex(32,32,(g,w,h)=>{g.fillStyle='#3a3c3e';g.fillRect(0,0,w,h);g.fillStyle='#7c7f82';g.fillRect(0,0,10,h);},200,1);
+const signC=document.createElement('canvas');signC.width=1024;signC.height=520;
+function drawSign(){const g=signC.getContext('2d'),w=1024,h=520;g.fillStyle='#a3be9b';g.fillRect(0,0,w,46);g.fillStyle='#35385c';g.fillRect(0,46,w,370);
+  g.textAlign='center';g.textBaseline='middle';g.fillStyle='#f1f1f4';g.font='600 120px Montserrat, Arial, sans-serif';
+  if('letterSpacing' in g) g.letterSpacing='22px'; g.fillText('ELGINI',w/2+11,250); if('letterSpacing' in g) g.letterSpacing='0px';
+  g.fillStyle='#a8baa3';g.fillRect(0,416,w,104);g.fillStyle='#ffffff';g.fillRect(0,416,w,4);
+  g.fillStyle='#2c3a2e';g.textAlign='left';g.font='600 30px Montserrat, Arial, sans-serif';g.fillText('www.forwardlogauto.com',30,474);
+  g.textAlign='right';g.font='800 54px Montserrat, Arial Black, sans-serif';g.fillStyle='#ffffff';g.fillText('FORWARDLOG',996,466);}
+drawSign(); const signTex=new THREE.CanvasTexture(signC); signTex.colorSpace=THREE.SRGBColorSpace; signTex.anisotropy=ANI;
+if(document.fonts) document.fonts.load('600 120px Montserrat').then(()=>{drawSign();signTex.needsUpdate=true;}).catch(()=>{});
+
+/* ---------- materials & merged static geometry ---------- */
+const std=(color,roughness=.6,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const M={alu:std(0xc4c8cc,.38,.55),steel:std(0xd5d8db,.3,.7),ss:std(0xdcdfe2,.2,.85),dark:std(0x2b2d30,.8),black:std(0x1d1e20,.5),yellow:std(0xf0c21b,.45),
+  ochre:std(0xe4a92a,.45),panel:std(0xdcdfdc,.65),white:std(0xf0f0ed,.6),grey:std(0xb8bcbf,.55,.3),red:std(0xd2452f,.5),orange:std(0xe36a1f,.5),
+  pipe:std(0x2f8fd8,.45,.15),cage:std(0x2a63c9,.45,.35),col:std(0x3a3d42,.6,.4),shelf:std(0x8f969c,.55,.3),cloth:std(0x7d786f,.9),bin:std(0x2a78d6,.5),
+  carton:std(0xb78a5a,.9),sack:std(0xefefea,.9),downp:std(0xf2f1ec,.5)};
+const HIDE=new THREE.MeshBasicMaterial({visible:false});
+const B={}, ONE=V(1,1,1), tmpM=new THREE.Matrix4(), tmpQ=new THREE.Quaternion(), tmpE=new THREE.Euler(), tmpP=new THREE.Vector3();
+function put(m,g,x,y,z,rx=0,ry=0,rz=0,base){tmpE.set(rx,ry,rz);tmpQ.setFromEuler(tmpE);tmpM.compose(tmpP.set(x,y,z),tmpQ,ONE);g.applyMatrix4(tmpM);if(base)g.applyMatrix4(base);(B[m]||=[]).push(g);}
+const box=(m,sx,sy,sz,x,y,z,rx,ry,rz,base)=>put(m,new THREE.BoxGeometry(sx,sy,sz),x,y,z,rx,ry,rz,base);
+const cyl=(m,r,l,x,y,z,rx,ry,rz,base)=>put(m,new THREE.CylinderGeometry(r,r,l,16),x,y,z,rx,ry,rz,base);
+function bar(m,a,b,t1,t2){const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length();const g=new THREE.BoxGeometry(t1,t2,L);
+  tmpQ.setFromUnitVectors(V(0,0,1),d.normalize());tmpM.compose(tmpP.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),tmpQ,ONE);g.applyMatrix4(tmpM);(B[m]||=[]).push(g);}
+function quad(m,a,b,c,d){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c,...d],3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();(B[m]||=[]).push(g);}
+// aluminium profile leg with an orange levelling foot, as in the photos
+function leg(x,z,top){box('alu',0.045,top,0.045,x,top/2,z);cyl('orange',0.04,0.025,x,0.0125,z);}
+// light-blue lean pipe with black joints (the sorter and chute stands)
+function pipeV(x,z,top){cyl('pipe',0.0145,top,x,top/2,z);cyl('black',0.02,0.05,x,top-0.025,z);cyl('black',0.025,0.02,x,0.01,z);}
+function pipeH(a,b){bar('pipe',a,b,0.029,0.029);}
+const hits=[];
+function hit(info,sx,sy,sz,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),HIDE);m.position.set(x,y,z);m.userData.info=info;scene.add(m);hits.push(m);return m;}
+function label(text,x,y,z,cls='lab',parent=scene){const el=document.createElement('div');el.className=cls;el.textContent=text;const o=new CSS2DObject(el);o.position.set(x,y,z);parent.add(o);return el;}
+
+/* ---------- building: covered loading area beside the warehouse wall (from the photos) ---------- */
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(70,40),new THREE.MeshStandardMaterial({map:floorTex,roughness:.92}));
+floor.rotation.x=-Math.PI/2; floor.position.set(0,0,-10+WALLZ); floor.receiveShadow=true; scene.add(floor);
+const asph=new THREE.Mesh(new THREE.PlaneGeometry(14,30),new THREE.MeshStandardMaterial({map:asphTex,roughness:.95}));
+asph.rotation.x=-Math.PI/2; asph.position.set(17.6,0.003,-12.4); asph.receiveShadow=true; scene.add(asph);
+box('grey',0.04,0.006,30,10.6,0.003,-12.4);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(60,6),new THREE.MeshStandardMaterial({map:wallTex,roughness:.9}));
+wall.position.set(4,3,WALLZ); wall.rotation.y=Math.PI; wall.receiveShadow=true; scene.add(wall);
+const pave=new THREE.Mesh(new THREE.PlaneGeometry(60,0.8),new THREE.MeshStandardMaterial({map:paveTex,roughness:.9}));
+pave.rotation.x=-Math.PI/2; pave.position.set(4,0.004,WALLZ-0.4); pave.receiveShadow=true; scene.add(pave);
+const grate=new THREE.Mesh(new THREE.PlaneGeometry(60,0.3),new THREE.MeshStandardMaterial({map:grateTex,roughness:.6,metalness:.4}));
+grate.rotation.x=-Math.PI/2; grate.position.set(4,0.005,WALLZ-0.95); grate.receiveShadow=true; scene.add(grate);
+for(const x of [-19,2.6,11]){cyl('downp',0.05,5.2,x,2.6,WALLZ-0.12);cyl('downp',0.05,0.5,x+0.22,0.3,WALLZ-0.3,0,0,Math.PI/2);}
+// canopy columns on the open side, with a tie beam
+for(let x=-14;x<=16;x+=6){box('col',0.22,5.6,0.22,x,2.8,-9.8);} box('col',30.5,0.25,0.12,1,5.5,-9.8);
+// garment pigeonhole shelving and blue bins in the warehouse (photos)
+for(const sx of [-8.6,-6.4,-4.2]){const z=-6.8;for(let i=0;i<=4;i++)box('shelf',0.04,1.9,0.5,sx-1+i*0.5,0.95,z);for(let j=0;j<=5;j++)box('shelf',2.0,0.03,0.5,sx,0.05+j*0.37,z);
+  for(let i=0;i<4;i++)for(let j=0;j<5;j++){const hh=rnd(0.12,0.3);box('cloth',0.42,hh,0.4,sx-0.75+i*0.5,0.08+j*0.37+hh/2,z);}}
+for(const [x,z] of [[13.4,-4.2],[14.1,-4.3],[13.75,-5.0]]){box('bin',0.6,0.42,0.42,x,0.21,z);}
+for(const [x,z,r] of [[12.4,-2.4,0.42],[12.9,-3.0,0.36],[12.0,-3.2,0.4]]){const g=new THREE.SphereGeometry(r,12,10);g.scale(1,0.75,1);put('sack',g,x,r*0.7,z);}
+
+/* ---------- infeed belts (aluminium profile frames, black belts) ---------- */
+const belts=[];
+for(const seg of SEGS){
+  const {x0,len,v}=seg, x1=x0+len, h0=lineH(x0), h1=lineH(x1), ang=Math.atan2(h1-h0,len), L=Math.hypot(len,h1-h0)-0.012, cx=(x0+x1)/2, cy=(h0+h1)/2;
+  const tex=beltTex.clone(); tex.needsUpdate=true; tex.repeat.set(L/0.5,1);
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(L,0.03,BW),new THREE.MeshStandardMaterial({map:tex,roughness:.85}));
+  mesh.position.set(cx,cy-0.015,0); mesh.rotation.z=ang; mesh.castShadow=mesh.receiveShadow=true; scene.add(mesh); belts.push({tex,v});
+  for(const s of [-1,1]) box('alu',L,0.1,0.035,cx,cy-0.045,s*(BW/2+0.03),0,0,ang);
+  box('dark',L,0.05,BW,cx,cy-0.085,0,0,0,ang);
+  cyl('steel',0.04,BW+0.06,x1-0.05,h1-0.04,0,Math.PI/2,0,0);
+  box('yellow',0.05,0.05,0.04,x1-0.12,h1+0.01,-(BW/2+0.06));
+  const n=Math.max(2,Math.ceil(len/1.2)+1);
+  for(let i=0;i<n;i++){const x=x0+0.06+(len-0.12)*i/(n-1);for(const s of [-1,1]) leg(x,s*(BW/2+0.02),lineH(x)-0.1);box('alu',0.04,0.04,BW+0.04,x,0.2,0);}
+  for(const s of [-1,1]) box('alu',len-0.12,0.04,0.04,cx,0.2,s*(BW/2+0.02));
+  box('grey',0.22,0.12,0.16,cx,lineH(cx)-0.22,-(BW/2+0.06));
+  hit({title:seg.name,rows:[['Length',fmt(len*1000)+' mm'],['Belt width','600 mm'],['Height (est.)',fmt(h0*1000)+' → '+fmt(h1*1000)+' mm'],['Belt speed (est.)',v+' m/s']],note:seg.note},len,Math.abs(h1-h0)+0.3,BW+0.12,cx,cy-0.12,0);
+  label(seg.lab,cx,lineH(cx)+0.5,0);
+}
+
+/* ---------- scan gantry with the ELGINI sign box ---------- */
+const GT=2.35;
+for(const x of [GX0,GX1]) for(const s of [-1,1]){box('alu',0.06,GT,0.06,x,GT/2,s*0.62);cyl('orange',0.045,0.025,x,0.0125,s*0.62);}
+for(const s of [-1,1]) box('alu',GX1-GX0+0.06,0.06,0.06,SCAN_X,GT,s*0.62);
+for(const x of [GX0,GX1]) box('alu',0.06,0.06,1.3,x,GT,0);
+for(const s of [-1,1]) box('alu',GX1-GX0,0.05,0.05,SCAN_X,0.32,s*0.62);
+const signMat=new THREE.MeshStandardMaterial({map:signTex,roughness:.6}), sgrey=std(0xd8d9d6,.6), sgreen=std(0xa3be9b,.6);
+const sign=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.62,1.32),[signMat,signMat,sgreen,M.dark,sgrey,sgrey]);
+sign.position.set(SCAN_X,GT+0.34,0); sign.castShadow=true; scene.add(sign);
+const glow=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.1),new THREE.MeshBasicMaterial({color:0xf3f6ff})); glow.rotation.x=Math.PI/2; glow.position.set(SCAN_X,GT+0.02,0); scene.add(glow);
+box('black',0.16,0.12,0.22,SCAN_X,GT-0.1,0); cyl('black',0.035,0.05,SCAN_X,GT-0.18,0);
+const HG=lineH(SCAN_X);
+const laserMat=new THREE.MeshBasicMaterial({color:0xff2a1a,transparent:true,opacity:.3});
+const laser=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.002,0.58),laserMat); laser.position.set(SCAN_X,HG+0.004,0); laser.rotation.z=ANG; scene.add(laser);
+const fanMat=new THREE.MeshBasicMaterial({color:0xff3a2a,transparent:true,opacity:.05,depthWrite:false,side:THREE.DoubleSide});
+const fan=new THREE.Mesh(new THREE.PlaneGeometry(0.6,GT-0.2-HG),fanMat); fan.rotation.y=Math.PI/2; fan.position.set(SCAN_X,(GT-0.2+HG)/2,0); scene.add(fan);
+// monitor inside the gantry on the open-side post, facing the operator
+box('black',0.03,0.3,0.48,GX0+0.04,1.55,-0.36); box('alu',0.04,0.04,0.2,GX0,1.55,-0.5);
+const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.44,0.26),new THREE.MeshBasicMaterial({color:0x7fb0d8})); scr.rotation.y=-Math.PI/2; scr.position.set(GX0+0.02-0.001,1.55,-0.36); scene.add(scr);
+// PC cabinet beside the line (photos), keyboard on top
+box('panel',0.56,0.92,0.6,2.55,0.5,-0.95); for(let i=0;i<6;i++) box('dark',0.4,0.008,0.004,2.55,0.3+i*0.07,-0.648);
+box('black',0.42,0.02,0.15,2.55,0.97,-0.9); for(const x of [2.33,2.77]) for(const z of [-1.2,-0.7]) cyl('black',0.035,0.03,x,0.035,z,0,0,Math.PI/2);
+hit({title:'PC cabinet',rows:[['Size (est.)','560 × 600 × 920 mm'],['Holds','sorter PC and controls']],note:'Grey cabinet on castors beside the line, as in the photos.'},0.6,1.0,0.65,2.55,0.5,-0.95);
+// stack light on the gantry post: green running, red paused, amber flash on an ERR
+const SLM=[0xe5332a,0xf1a51c,0x2fbf4a].map(c=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).multiplyScalar(0.3),emissive:c,emissiveIntensity:0,roughness:.4}));
+SLM.forEach((m,i)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.07,16),m);o.position.set(GX0-0.06,2.1-i*0.075,-0.66);scene.add(o);});
+box('black',0.08,0.03,0.08,GX0-0.06,2.15,-0.66); box('alu',0.08,0.03,0.03,GX0-0.02,1.87,-0.64);
+hit({title:'Scan gantry',rows:[['Frame','aluminium profile, ≈ 1,100 × 1,240 mm (est.)'],['Height to sign (est.)','2,350 mm'],['Sign box','ELGINI · FORWARDLOG'],['Scanner','overhead camera reads each label']],note:'The parcel is read under the gantry. Its waybill is looked up and matched against the chute rules while it rides the information belt.'},GX1-GX0+0.2,GT+0.7,1.4,SCAN_X,(GT+0.7)/2,0);
+label('Scan gantry',SCAN_X,GT+0.95,0);
+
+/* ---------- sorter: infeed belt, two swivel-wheel divert modules, stainless chutes, blue pipe stands ---------- */
+const smid=(XS+SX1)/2, SLEN=SX1-XS;
+{const tex=beltTex.clone();tex.needsUpdate=true;tex.repeat.set(1.8,1);const m=new THREE.Mesh(new THREE.BoxGeometry(MODS[0]-ML/2-XS,0.03,SW),new THREE.MeshStandardMaterial({map:tex,roughness:.85}));
+ m.position.set((XS+MODS[0]-ML/2)/2,HS-0.015,0);m.receiveShadow=true;scene.add(m);belts.push({tex,v:SV});}
+box('dark',SLEN,0.06,SW,smid,HS-0.07,0);
+for(const s of [-1,1]){box('alu',SLEN,0.18,0.035,smid,HS+0.02,s*(SW/2+0.02));box('alu',SLEN,0.012,0.05,smid,1.408-0.006,s*(SW/2+0.03));}
+for(const xm of MODS) for(const e of [-1,1]) box('alu',0.02,0.012,SW,xm+e*ML/2,HS-0.008,0);
+for(let k=0;k<2;k++) box('black',0.42,0.14,0.28,MODS[k],HS-0.17,0);
+hit({title:'Sorter',rows:[['Length','≈ 2,990 mm'],['Width','454 mm'],['Height','1,408 mm to the top of the frame'],['Divert modules','2 (one chute each side)'],['Speed (est.)','1.5 m/s']],note:'Drawn as swivel-wheel modules that turn to steer a parcel into the chute on its left or right, as the hatched area on the drawing suggests. A module lights green while it diverts. Parcels for no chute run off the end into ERR.'},SLEN,0.3,SW+0.1,smid,HS-0.1,0);
+label('Sorter',smid,1.408+0.42,0);
+const wGeo=new THREE.CylinderGeometry(0.028,0.028,0.022,14); wGeo.rotateX(Math.PI/2);
+const wPos=[], byMod=[[],[]];
+for(let k=0;k<2;k++) for(let x=MODS[k]-ML/2+0.04;x<MODS[k]+ML/2-0.03;x+=0.075) for(const z of [-0.165,-0.055,0.055,0.165]){byMod[k].push(wPos.length);wPos.push(V(x,HS-0.028,z));}
+const wheels=new THREE.InstancedMesh(wGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55,metalness:.15}),wPos.length);
+const WC0=new THREE.Color(0x585d63), WC1=new THREE.Color(0x86c47f), UP=V(0,1,0);
+function setWheel(i,th){tmpQ.setFromAxisAngle(UP,th);tmpM.compose(wPos[i],tmpQ,ONE);wheels.setMatrixAt(i,tmpM);}
+for(let i=0;i<wPos.length;i++){setWheel(i,0);wheels.setColorAt(i,WC0);}
+wheels.castShadow=wheels.receiveShadow=true; scene.add(wheels);
+const modCur=new Float32Array(2), modTgt=new Float32Array(2);
+// stainless chute troughs: one per side, flaring from the sorter edge down to the cages, with a divider between the two chutes
+const XD=(MODS[0]+MODS[1])/2, XO0=MODS[0]-ML/2;
+for(const s of [-1,1]){
+  const a=[TR0,HS-0.01,s*CZ0], b=[SX1,HS-0.01,s*CZ0], c=[SX1,CY1,s*CZ1], d=[XO0,CY1,s*CZ1];
+  quad('ss',a,b,c,d);
+  box('ss',SX1-XO0,0.15,0.012,(SX1+XO0)/2,CY1-0.07,s*(CZ1+0.006));                                     // outer face
+  bar('ss',[XD,HS+0.06,s*CZ0],[XD,CY1+0.06,s*CZ1],0.012,0.12);                                         // divider
+  bar('ss',[SX1,HS+0.06,s*CZ0],[SX1,CY1+0.06,s*CZ1],0.012,0.14);                                       // end wall
+  bar('ss',[TR0,HS+0.04,s*CZ0],[XO0,CY1+0.04,s*CZ1],0.012,0.1);                                        // angled side wall
+  // blue pipe stands under the trough
+  for(const x of [XO0+0.05,XD,SX1-0.05]){pipeV(x,s*0.66,CY1-0.08);pipeV(x,s*0.21,HS-0.11);pipeH([x,0.12,s*0.21],[x,0.12,s*0.66]);pipeH([x,0.7,s*0.21],[x,0.7,s*0.66]);}
+  for(const z of [0.21,0.66]) for(const y of [0.12,0.7]) pipeH([XO0+0.05,y,s*z],[SX1-0.05,y,s*z]);
+  pipeV(TR0+0.05,s*0.21,HS-0.11); pipeH([TR0+0.05,0.12,s*0.21],[XO0+0.05,0.12,s*0.21]); pipeH([TR0+0.05,0.7,s*0.21],[XO0+0.05,0.7,s*0.21]);
+}
+for(const x of [TR0+0.05,XO0+0.05,XD,SX1-0.05]) pipeH([x,0.12,-0.21],[x,0.12,0.21]);
+// reject trough at the end of the sorter, stainless plate with yellow sides (end photo)
+{const rl=Math.hypot(RJ.x1-RJ.x0,HS-RJ.y1), rx=(RJ.x0+RJ.x1)/2, ry=(HS+RJ.y1)/2;
+ box('ss',rl,0.012,0.5,rx,ry,0,0,0,-RJ_ANG); for(const e of [-1,1]) box('ochre',rl+0.06,0.22,0.014,rx,ry+0.06,e*0.25,0,0,-RJ_ANG);
+ box('ochre',0.1,0.5,0.52,RJ.x0+0.02,HS-0.3,0); for(const e of [-1,1]) pipeV(RJ.x0+0.04,e*0.2,HS-0.55);}
+
+/* ---------- blue roll cages ---------- */
+const MESHV=[];
+function makeCage(code,o){
+  const base=new THREE.Matrix4().makeBasis(V(o.u[0],0,o.u[1]),UP,V(o.d[0],0,o.d[1])).setPosition(o.ox,0,o.oz);
+  const W=o.wid,D=o.dep,Ht=CG.h,F=CG.floor, bx=(m,sx,sy,sz,u,y,d)=>box(m,sx,sy,sz,u,y,d,0,0,0,base);
+  for(const u of [-W/2+0.08,W/2-0.08]) for(const d of [0.08,D-0.08]){cyl('black',0.045,0.03,u,0.045,d,0,0,Math.PI/2,base);bx('dark',0.05,0.06,0.05,u,0.11,d);}
+  bx('cage',W,0.035,D,0,F-0.0175,D/2);
+  for(const u of [-W/2+0.0125,W/2-0.0125]) for(const d of [0.0125,D-0.0125]) bx('cage',0.025,Ht-F,0.025,u,F+(Ht-F)/2,d);
+  for(const d of [0.0125,D-0.0125]) bx('cage',W,0.025,0.025,0,Ht,d);
+  for(const u of [-W/2+0.0125,W/2-0.0125]){bx('cage',0.025,0.025,D,u,Ht,D/2);for(const y of [0.6,1.2])bx('cage',0.025,0.025,D,u,y,D/2);}
+  for(const y of [0.6,1.2]) bx('cage',W,0.025,0.025,0,y,D-0.0125);
+  const P=(u,y,d)=>{tmpP.set(u,y,d).applyMatrix4(base);MESHV.push(tmpP.x,tmpP.y,tmpP.z);}, dB=D-0.012;
+  for(let u=-W/2+0.1;u<W/2-0.05;u+=0.1){P(u,F,dB);P(u,Ht,dB);} for(let y=F+0.1;y<Ht;y+=0.1){P(-W/2,y,dB);P(W/2,y,dB);}
+  for(const u of [-W/2+0.012,W/2-0.012]){for(let d=0.1;d<D-0.05;d+=0.1){P(u,F,d);P(u,Ht,d);} for(let y=F+0.1;y<Ht;y+=0.1){P(u,y,0);P(u,y,D);}}
+  const nu=Math.max(1,Math.round(W/0.25)), nd=Math.max(1,Math.round(D/0.25));
+  const c={code,ox:o.ox,oz:o.oz,ux:o.u[0],uz:o.u[1],dx:o.d[0],dz:o.d[1],wid:W,dep:D,nu,nd,cu:(W-0.1)/nu,cd:(D-0.1)/nd,hm:new Float32Array(nu*nd),count:0,full:false,swapT:0,meshes:[],swaps:0,total:0};
+  c.cx=o.ox+o.d[0]*D/2; c.cz=o.oz+o.d[1]*D/2;
+  c.el=label(code,c.cx,Ht+0.22,c.cz,'clab');
+  c.hit=hit({kind:'cage',c},Math.abs(o.u[0])*W+Math.abs(o.d[0])*D,Ht,Math.abs(o.u[1])*W+Math.abs(o.d[1])*D,c.cx,Ht/2,c.cz);
+  return c;
+}
+const CHL=CHUTES.map(ch=>{const x=MODS[ch.k], c=makeCage(ch.code,{ox:x,oz:ch.s*(CZ1+0.01),u:[ch.s,0],d:[0,ch.s],wid:CG.wid,dep:CG.dep});Object.assign(c,ch,{x});c.lbl=ch.code+' · '+ch.short;return c;});
+const REJ=makeCage('ERR',{ox:RJ.cage,oz:0,u:[0,-1],d:[1,0],wid:CG.dep,dep:CG.wid}); Object.assign(REJ,{isRej:true,name:'Reject',short:'Reject',lbl:'ERR · Reject',rule:'No rule matched, no-read, or its cage was full'});
+const CAGES=[...CHL,REJ];
+const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(MESHV,3));
+scene.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x3f72cf})));
+// spare tall roll cages parked by the passageway (photos)
+for(const [x,z] of [[10.6,-1.6],[11.5,-1.7]]){for(const u of [-0.4,0.4]) for(const d of [-0.5,0.5]) box('cage',0.025,1.7,0.025,x+u,0.95,z+d);
+  for(const y of [0.12,0.95,1.78]){box('cage',0.82,0.025,0.025,x,y,z-0.5);box('cage',0.82,0.025,0.025,x,y,z+0.5);box('cage',0.025,0.025,1.02,x-0.4,y,z);box('cage',0.025,0.025,1.02,x+0.4,y,z);}
+  for(let k=-0.3;k<=0.31;k+=0.1){box('cage',0.006,1.66,0.006,x+k,0.95,z-0.5);box('cage',0.006,1.66,0.006,x+k,0.95,z+0.5);}}
+
+/* ---------- people for scale ---------- */
+const PM={dk:std(0x2a3140,.8),vest:std(0xd8e03a,.6),tee:std(0xc94f4f,.7),skin:std(0xb98c68,.7)};
+function person(x,z,ry,shirt=PM.vest,parent=scene){const g=new THREE.Group();
+  const add=(geo,m,x,y,z,sx=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.x=sx;o.castShadow=true;g.add(o);};
+  const lgG=new THREE.CapsuleGeometry(0.075,0.62,4,10),arm=new THREE.CapsuleGeometry(0.05,0.5,4,8);
+  add(lgG,PM.dk,0,0.43,-0.1);add(lgG,PM.dk,0,0.43,0.1);add(new THREE.CapsuleGeometry(0.17,0.38,4,12),shirt,0,1.2,0,0.75);
+  add(arm,PM.dk,0,1.17,-0.23);add(arm,PM.dk,0,1.17,0.23);add(new THREE.SphereGeometry(0.11,16,12),PM.skin,0,1.62,0);
+  g.position.set(x,0,z);g.rotation.y=ry;parent.add(g);return g;}
+person(0.62,-0.85,Math.PI/2); person(7.7,-2.45,Math.PI/2,PM.tee);
+
+for(const k in B){const m=new THREE.Mesh(mergeGeometries(B[k]),M[k]);m.castShadow=m.receiveShadow=true;if(k==='ss')m.material.side=THREE.DoubleSide;scene.add(m);}
+for(const k in B) delete B[k];
+
+/* ---------- Option 1: the planned belt conveyor and packing stations (not installed) ----------
+   Sizes from the Option 1 layout drawing: main belt 600 wide along the wall; 600-wide cross belts carry parcels to it, starting
+   70 mm off the main belt (670 from its outer edge), the one at the far end 3,600 from the main belt's outer edge; station rows
+   2,300 deep with 2,000 aisles; a row is 400 side rack | 1,350 table | 750 take-away belt | 1,350 table | 400 side rack, and the
+   single rows have a 1,150 × 1,250 unit in place of the second table. */
+const OPT=new THREE.Group(); OPT.visible=false; scene.add(OPT);
+const gm=(c,o)=>new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:o,roughness:.55,depthWrite:false});
+const GM={gh:gm(0x8db8e6,.45),ght:gm(0xf0b56a,.55),ghg:gm(0x9fd39a,.6),ghw:gm(0xeef2f6,.6),ghb:gm(0x34506e,.6),ghm:gm(0xe56fb0,.7)};
+const optEls=[], OPT_HITS=[], OH=H0, CBW=0.6, RDP=2.3, AIS=2.0, ZE=-(BW/2+0.07), ZO=BW/2;
+const SEQ=[['cb'],['row',{dbl:1,dir:-1,z0:-0.46,cb:0}],['gap'],['row',{dbl:0,dir:1,z0:-0.46,cb:1}],['cb'],['row',{dbl:1,dir:-1,z0:-1.0,cb:1}],['gap'],['row',{dbl:0,dir:1,z0:-0.46,cb:2}],['cb'],['row',{dbl:1,dir:-1,z0:-0.46,cb:2}]];
+const LEN={cb:CBW,row:RDP,gap:AIS}, ZONE=SEQ.reduce((a,[k])=>a+LEN[k],0), OX0=-(ZONE+0.1);
+const CBS=[], ROWS2=[];
+{let x=OX0;for(const [k,o] of SEQ){const L=LEN[k];if(k==='cb')CBS.push({x0:x,x1:x+L,xc:x+L/2});if(k==='row')ROWS2.push({...o,x0:x,x1:x+L,n:ROWS2.length+1});x+=L;}}
+CBS[0].z1=ZO-3.6; CBS[1].z1=-5.25; CBS[2].z1=-5.25;                 // far ends of the cross belts
+// main belt: from the far end to the induction belt
+const optTex=beltTex.clone(); optTex.needsUpdate=true; optTex.repeat.set((-OX0)/0.5,1);
+const ob=new THREE.Mesh(new THREE.BoxGeometry(-OX0,0.03,BW),new THREE.MeshStandardMaterial({map:optTex,roughness:.85,transparent:true,opacity:.8})); ob.position.set(OX0/2,OH-0.015,0); OPT.add(ob);
+for(const s of [-1,1]) box('gh',-OX0,0.1,0.035,OX0/2,OH-0.045,s*(BW/2+0.03)); box('gh',0.035,0.1,BW,OX0-0.02,OH-0.045,0);
+for(let x=OX0+0.15;x<-0.1;x+=1.6) for(const s of [-1,1]) box('gh',0.045,OH-0.1,0.045,x,(OH-0.1)/2,s*(BW/2+0.02));
+// cross belts (moving belt surface), frames, legs and drive
+const cbTex=beltTex.clone(); cbTex.needsUpdate=true; cbTex.repeat.set(1,8);
+for(const c of CBS){const L=ZE-c.z1, zc=(ZE+c.z1)/2;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(CBW-0.06,0.03,L),new THREE.MeshStandardMaterial({map:cbTex,roughness:.85,transparent:true,opacity:.8})); m.position.set(c.xc,OH-0.015,zc); OPT.add(m);
+  for(const e of [-1,1]) box('gh',0.035,0.1,L,c.xc+e*(CBW/2-0.02),OH-0.045,zc); box('gh',CBW,0.1,0.035,c.xc,OH-0.045,c.z1-0.02);
+  for(let z=ZE-0.25;z>c.z1;z-=1.3) for(const e of [-1,1]) box('gh',0.045,OH-0.1,0.045,c.xc+e*(CBW/2-0.03),(OH-0.1)/2,z);
+  box('ghm',0.14,0.1,0.12,c.xc,OH-0.12,(ZE+c.z1)/2);}
+// station rows
+for(const r of ROWS2){
+  const far=r.dir<0?r.x1:r.x0, sg=r.dir<0?-1:1, xa=(L)=>far+sg*L/2;                // furniture sits at the end of the row away from its cross belt
+  r.zb=r.z0-2.125; r.tables=[];
+  const rack=(z)=>{box('ghw',1.9,1.2,0.4,xa(1.9),0.6,z);box('ghb',1.7,0.05,0.18,xa(1.9),1.22,z);};
+  const table=(z)=>{box('ght',1.7,0.05,1.35,xa(1.7),0.8,z);for(const e of [-1,1]) for(const f of [-1,1]) box('ght',0.05,0.78,0.05,xa(1.7)+e*0.8,0.39,z+f*0.62);
+    for(let i=0;i<3;i++) box('ght',rnd(0.18,0.32),rnd(0.06,0.16),rnd(0.14,0.24),xa(1.7)+rnd(-0.6,0.6),0.86,z+rnd(-0.45,0.45));
+    r.tables.push({x0:Math.min(far,far+sg*1.7),x1:Math.max(far,far+sg*1.7),zc:z});};
+  rack(r.z0-0.2); table(r.z0-0.4-0.675);
+  box('ghw',RDP,0.06,0.75,(r.x0+r.x1)/2,OH-0.07,r.zb); box('ghb',RDP,0.03,0.42,(r.x0+r.x1)/2,OH-0.02,r.zb);       // take-away belt to the cross belt
+  for(const x of [r.x0+0.2,r.x1-0.2]) for(const e of [-1,1]) box('gh',0.04,OH-0.1,0.04,x,(OH-0.1)/2,r.zb+e*0.3);
+  if(r.dbl){table(r.z0-2.5-0.675);rack(r.z0-4.05);}
+  else {const xg=r.dir>0?r.x1-0.625:r.x0+0.625;box('ghg',1.25,1.0,1.15,xg,0.5,r.z0-2.55-0.575);box('ghw',0.9,0.05,0.5,xg,1.02,r.z0-2.55-0.575);r.green={xg,zg:r.z0-2.55-0.575};}
+  const h=hit({title:'Option 1: packing row '+r.n+' (planned)',rows:[['Status','Not installed yet'],['Layout',r.dbl?'400 rack · 1,350 table · 750 take-away belt · 1,350 table · 400 rack':'400 rack · 1,350 table · 750 take-away belt · 1,150 × 1,250 unit'],['Row depth','2,300 mm'],['Sends to','Cross belt '+(r.cb+1)+(r.dir<0?' (toward the far end)':' (toward the line)')]],note:'Packed parcels go from the tables onto the take-away belt in the middle of the row, then along the cross belt onto the main belt. Sizes from the Option 1 layout drawing.'},RDP,1.3,4.3,(r.x0+r.x1)/2,0.65,r.z0-2.15);
+  OPT_HITS.push(h);
+}
+for(const k in B){const m=new THREE.Mesh(mergeGeometries(B[k]),GM[k]);OPT.add(m);} for(const k in B) delete B[k];
+const optLab=(t,x,y,z,cls='lab plan')=>{const el=label(t,x,y,z,cls,OPT);optEls.push(el);return el;};
+optLab('Option 1 · planned belt conveyor (not installed yet)',OX0/2,1.7,0.3); optLab('Packing stations (Option 1 layout)',OX0/2,1.7,-3.0);
+CBS.forEach((c,i)=>optLab('Cross belt '+(i+1),c.xc,1.2,c.z1+0.5,'clab'));
+const ghostP=gm(0x8db8e6,.5);
+for(const r of [ROWS2[0],ROWS2[2],ROWS2[4]]) person(r.x1+0.4,r.z0-1.075,Math.PI/2,ghostP,OPT).traverse(o=>{if(o.isMesh){o.material=ghostP;o.castShadow=false;}});
+OPT_HITS.push(hit({title:'Option 1: belt conveyor (planned)',rows:[['Status','Not installed yet'],['Main belt','≈ '+fmt(-OX0*1000)+' mm new, up to the induction belt; ≈ 21,100 mm to the scan gantry'],['Belt width','600 mm'],['Cross belts','3, 600 wide: 3,600 mm at the far end (from the main belt’s outer edge); the other two ≈ 5,550 mm (read off the drawing)'],['Stations','5 rows, 2,300 deep with 2,000 aisles: 8 packing tables and 2 units of 1,150 × 1,250']],note:'From the Option 1 layout drawings: a long belt along the wall brings parcels from the packing stations onto the induction belt, so no one carries parcels to the line.'},-OX0,0.4,0.8,OX0/2,OH,0));
+OPT_HITS.push(hit({title:'Option 1: end cross belt (planned)',rows:[['Status','Not installed yet'],['Length','3,600 mm from the main belt’s outer edge (670 mm of that is the main belt and the gap)'],['Width','600 mm'],['Height (est.)','750 mm, level with the induction belt'],['Takes from','packing row 1']],note:'At the far end of the planned conveyor; it carries parcels from row 1’s take-away belt onto the main belt.'},CBW,0.4,ZE-CBS[0].z1,CBS[0].xc,OH,(ZE+CBS[0].z1)/2));
+
+/* ---------- dimensions (drawing style: red lines, blue figures) ---------- */
+const dimG=new THREE.Group(); dimG.visible=false; scene.add(dimG);
+const DM=new THREE.MeshBasicMaterial({color:0xe0261f}), ARW=new THREE.ConeGeometry(0.045,0.16,10); ARW.rotateZ(-Math.PI/2); const ARV=new THREE.ConeGeometry(0.045,0.16,10);
+function dimLabel(text,x,y,z,g){const el=document.createElement('div');el.className='dim';el.textContent=text;const o=new CSS2DObject(el);o.position.set(x,y,z);g.add(o);return el;}
+function dim(a,b,text,g=dimG){
+  const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,ang=Math.atan2(-dz,dx),y=0.012;
+  const ln=new THREE.Mesh(new THREE.BoxGeometry(L-0.1,0.004,0.022),DM); ln.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2); ln.rotation.y=ang; g.add(ln);
+  for(const [p,sg] of [[a,-1],[b,1]]){
+    const cn=new THREE.Mesh(ARW,DM); cn.position.set(p[0]-sg*ux*0.08,y,p[1]-sg*uz*0.08); cn.rotation.y=ang+(sg<0?Math.PI:0); g.add(cn);
+    const tk=new THREE.Mesh(new THREE.BoxGeometry(0.018,0.004,0.36),DM); tk.position.set(p[0],y,p[1]); tk.rotation.y=ang; g.add(tk);}
+  return dimLabel(text,(a[0]+b[0])/2,0.06,(a[1]+b[1])/2,g);
+}
+function dimV(x,z,y0,y1,text){
+  const ln=new THREE.Mesh(new THREE.BoxGeometry(0.022,y1-y0-0.1,0.004),DM); ln.position.set(x,(y0+y1)/2,z); dimG.add(ln);
+  const up=new THREE.Mesh(ARV,DM); up.position.set(x,y1-0.08,z); dimG.add(up); const dn=new THREE.Mesh(ARV,DM); dn.position.set(x,y0+0.08,z); dn.rotation.x=Math.PI; dimG.add(dn);
+  for(const y of [y0,y1]){const tk=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.018,0.004),DM);tk.position.set(x,y,z);dimG.add(tk);}
+  dimLabel(text,x,(y0+y1)/2,z,dimG);
+}
+[[0,1.46,'1460'],[1.46,2.19,'730'],[2.19,2.92,'730'],[2.92,3.65,'730'],[3.65,5.84,'2190']].forEach(([a,b,t])=>dim([a,-0.95],[b,-0.95],t));
+dim([0,-2.55],[SX1,-2.55],'8833'); dim([0,-3.1],[XEND,-3.1],'9865');
+dim([MODS[0]-0.5,-2.05],[MODS[0]+0.5,-2.05],'1000'); dim([6.45,-CZ1],[6.45,-(CZ1+1.2)],'1200');
+dim([10.25,-(CZ1+1.2)],[10.25,CZ1+1.2],'3776'); dim([-0.35,-BW/2],[-0.35,BW/2],'600');
+dimV(6.15,-0.62,0,1.408,'1408'); dimV(MODS[1],-2.05,0,CG.h,'≈ 1750');
+const R1=ROWS2[0], R2=ROWS2[1], R1z=R1.z0, DX=R1.x1+0.6;
+const optDims=[dim([OX0,0.95],[0,0.95],'≈ '+fmt(-OX0*1000)+' (planned)',OPT),dim([OX0-0.55,ZO],[OX0-0.55,CBS[0].z1],'3600',OPT),dim([OX0-1.1,ZO],[OX0-1.1,ZE],'670',OPT),
+  dim([CBS[0].x0,CBS[0].z1-0.45],[CBS[0].x1,CBS[0].z1-0.45],'600',OPT),dim([R1.x0,-5.7],[R1.x1,-5.7],'2300',OPT),dim([R1.x1,-5.7],[R2.x0,-5.7],'2000',OPT),
+  ...[[0,0.4,'400'],[0.4,1.75,'1350'],[1.75,2.5,'750'],[2.5,3.85,'1350'],[3.85,4.25,'400']].map(([a,b,t])=>dim([DX,R1z-a],[DX,R1z-b],t,OPT)),
+  dim([R2.green.xg-0.625,R2.green.zg-0.85],[R2.green.xg+0.625,R2.green.zg-0.85],'1250',OPT),dim([R2.x0-0.35,R2.green.zg+0.575],[R2.x0-0.35,R2.green.zg-0.575],'1150',OPT)];
+OPT.children.filter(o=>o.isMesh&&o.material===DM).forEach(o=>o.userData.dim=true);
+optEls.push(...optDims);
+
+/* ---------- parcels ---------- */
+const UNIT=new THREE.BoxGeometry(1,1,1);
+const BOXM=[cardTex('#b98d5e',1),cardTex('#c79c6a',1),cardTex('#a97f53',0)].map(t=>new THREE.MeshStandardMaterial({map:t,roughness:.9}));
+const BAGM=['#e9e9e6','#9aa0a6','#2b2c30','#d7c9a6','#c9d3dc'].map(c=>new THREE.MeshStandardMaterial({map:bagTex(c),roughness:.55}));
+let parcels=[], lastSp=null, simT=0, spawnAcc=0, flash=0, playing=true, simSpeed=1, pph=1800, done=[], scanLog=[], optOn=false;
+const st={ind:0,sorted:0,rej:0,swaps:0}; let amberT=0;
+let follow=null, fly=null, selObj=null, shown='';
+const CARRIERS=[['SPX',0.44,()=>'SPXMY0'+dig(9)],['J&T',0.26,()=>'63'+dig(10)],['Ninja Van',0.22,()=>'NVMYEL'+dig(8)],['Other carrier',0.08,()=>'MY'+dig(10)]];
+
+function newParcel(x,y,z){
+  const bag=Math.random()<0.72; let l,w,h;
+  if(bag){l=rnd(0.22,0.44);w=rnd(0.16,0.32);h=rnd(0.03,0.09);} else {l=rnd(0.18,0.4);w=rnd(0.14,Math.min(0.32,l));h=rnd(0.08,0.24);}
+  const mesh=new THREE.Mesh(UNIT,bag?pick(BAGM):pick(BOXM)); mesh.scale.set(l,h,w); mesh.castShadow=mesh.receiveShadow=true; scene.add(mesh);
+  const p={mesh,l,w,h,x,z,state:'belt',dest:null,scanned:false,tag:null,yaw:rnd(-0.15,0.15)}; mesh.position.set(x,y,z); parcels.push(p); return p;
+}
+function spawn(){const p=newParcel(0.32,H0,rnd(-0.07,0.07)); lastSp=p; st.ind++; placeBelt(p); return p;}
+function spawnFeed(){
+  const r=pick(ROWS2), t=pick(r.tables), cb=CBS[r.cb], xt=rnd(t.x0+0.35,t.x1-0.35);
+  const p=newParcel(xt,0.825,t.zc+rnd(-0.3,0.3)); p.state='path'; p.py=0.825; p.mesh.position.y=p.py+p.h/2;
+  p.path=[[xt,r.zb],[cb.xc,r.zb],[cb.xc,ZE-0.05]]; p.pi=0; return p;}
+function placeBelt(p){p.mesh.position.set(p.x,lineH(p.x)+p.h/2,p.z);p.mesh.rotation.set(0,0,p.x<XS?ANG:0);}
+function decide(p){
+  let r=Math.random(),cum=0,car=CARRIERS[0]; for(const c of CARRIERS){cum+=c[1];if(r<cum){car=c;break;}}
+  p.car=car[0]; p.code=car[2]();
+  if(Math.random()<NOREAD){p.noread=true;p.status='–';p.rule='No read';return REJ;}
+  const q=Math.random();
+  if(q<0.04){p.status='Cancelled';p.rule='Cancelled → A03';return CHL[2];}
+  if(q<0.065){p.status=Math.random()<.5?'Pending pickup':'Shipped';p.rule='Already pending pickup / shipped → A03';return CHL[2];}
+  if(q<0.075){p.status='Order not processed';p.rule='No rule matched → ERR';return REJ;}
+  p.status='Processed · printed';
+  if(p.car==='SPX'){p.rule='SPX → A01';return CHL[0];} if(p.car==='Ninja Van'){p.rule='Ninja Van → A02';return CHL[1];} if(p.car==='J&T'){p.rule='J&T → A04';return CHL[3];}
+  p.rule='Other carrier → ERR'; return REJ;
+}
+function scan(p){
+  p.scanned=true; flash=1; p.dest=decide(p); if(p.dest.isRej) amberT=1.2;
+  const el=document.createElement('div'); el.className='tag'+(p.dest.isRej?' rej':p.dest.code==='A03'?' exc':'')+(follow&&follow.p===p?' focus':'');
+  el.textContent=p.noread?'No read → ERR':p.dest.code; p.tag=new CSS2DObject(el); scene.add(p.tag);
+  $('#sCode').textContent=p.noread?'(no read)':p.code; const d=$('#sDest'); d.textContent=p.dest.code; d.classList.toggle('rej',!!p.dest.isRej);
+  $('#sCar').textContent=p.noread?'–':p.car; $('#sStat').textContent=p.status; $('#sRule').textContent=p.rule;
+  scanLog.unshift([p.noread?'(no read)':p.code,p.dest.code]); scanLog.length=Math.min(scanLog.length,5);
+  $('#slog').innerHTML=scanLog.slice(1).map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
+}
+function landing(c,p){
+  const lu=Math.abs(c.ux)*p.l+Math.abs(c.uz)*p.w, ld=Math.abs(c.dx)*p.l+Math.abs(c.dz)*p.w;
+  const fu=clamp(Math.ceil(lu/c.cu-0.15),1,c.nu), fd=clamp(Math.ceil(ld/c.cd-0.15),1,c.nd); let best=null;
+  for(let iu=0;iu<=c.nu-fu;iu++) for(let id=0;id<=c.nd-fd;id++){let m=0;for(let a=0;a<fu;a++)for(let b=0;b<fd;b++)m=Math.max(m,c.hm[(id+b)*c.nu+iu+a]);
+    const sc=m+Math.random()*0.04-id*0.01; if(!best||sc<best.sc) best={sc,m,iu,id};}
+  for(let a=0;a<fu;a++)for(let b=0;b<fd;b++) c.hm[(best.id+b)*c.nu+best.iu+a]=best.m+p.h;
+  const u=-c.wid/2+0.05+(best.iu+fu/2)*c.cu+rnd(-0.02,0.02), d=0.05+(best.id+fd/2)*c.cd+rnd(-0.02,0.02);
+  c.count++; if(!c.full&&(Math.max(...c.hm)>CAP_H||c.count>=CAP_N)){c.full=true;c.swapT=6;}
+  return V(c.ox+c.ux*u+c.dx*d,CG.floor+best.m+p.h/2,c.oz+c.uz*u+c.dz*d);
+}
+function startChute(p,c){
+  p.state='chute'; p.cage=c; p.u=0; p.vc=1.0;
+  if(c.isRej){p.P0=V(RJ.x0,HS+p.h/2+0.006,p.z);p.P1=V(RJ.x1,RJ.y1+p.h/2+0.006,p.z*0.6);}
+  else {p.P0=V(p.x,HS+p.h/2+0.006,c.s*CZ0);p.P1=V(c.x+clamp(p.x-c.x,-0.15,0.15),CY1+p.h/2+0.006,c.s*CZ1);}
+  p.len=p.P0.distanceTo(p.P1); p.T=landing(c,p);
+}
+function upd(p,dt){
+  if(p.state==='path'){                                   // table → take-away belt → cross belt → main belt
+    const tg=p.path[p.pi], dx=tg[0]-p.x, dz=tg[1]-p.z, d=Math.hypot(dx,dz), L=0.9*dt;
+    if(p.pi===p.path.length-1&&d<=L+1e-4){
+      if(parcels.some(q=>q.state==='feed'&&q.x>tg[0]-0.8&&q.x<tg[0]+(q.l+p.l)/2+0.15)) return;   // wait for a gap on the main belt
+      p.state='feed'; p.x=tg[0]; p.z=rnd(-0.05,0.05); p.mesh.position.set(p.x,OH+p.h/2,p.z); return;}
+    if(d<=L){p.x=tg[0];p.z=tg[1];p.pi++;p.py=OH;} else {p.x+=dx/d*L;p.z+=dz/d*L;}
+    p.mesh.position.set(p.x,p.py+p.h/2,p.z); return;
+  }
+  if(p.state==='feed'){
+    let lim=0.32; for(const q of parcels) if(q!==p&&q.state==='feed'&&q.x>p.x) lim=Math.min(lim,q.x-q.l/2-p.l/2-0.1);
+    p.x=Math.min(lim,p.x+1.0*dt); p.mesh.position.set(p.x,lineH(p.x)+p.h/2,p.z);
+    if(p.x>=0.32-1e-4&&(!lastSp||lastSp.state!=='belt'||lastSp.x-lastSp.l/2>0.62)){p.state='belt';lastSp=p;st.ind++;}
+    return;
+  }
+  if(p.state==='belt'){
+    p.x+=speedAt(p.x)*dt;
+    if(!p.scanned&&p.x>=SCAN_X) scan(p);
+    const d=p.dest;
+    if(d&&!d.isRej&&p.x>=d.x-0.45){ if(d.full){p.dest=REJ;p.rule=d.code+' full → ERR';amberT=1.2;if(p.tag){p.tag.element.classList.add('rej');p.tag.element.textContent=d.code+' full → ERR';}} else {p.state='divert';return;} }
+    if(p.x>=RJ.x0){startChute(p,REJ);return;}
+    placeBelt(p); return;
+  }
+  if(p.state==='divert'){
+    const v=SV*0.72, s=p.dest.s; p.x+=v*dt; p.z+=s*v*dt;
+    if(Math.abs(p.z)>=CZ0) startChute(p,p.dest); else p.mesh.position.set(p.x,HS+p.h/2,p.z);
+    return;
+  }
+  if(p.state==='chute'){
+    p.vc=Math.min(p.vc+2.5*dt,2.0); p.u+=p.vc*dt/p.len; const t=Math.min(1,p.u*6);
+    if(p.cage.isRej) p.mesh.rotation.set(0,0,-RJ_ANG*t); else p.mesh.rotation.set(p.cage.s*CH_ANG*t,0,0);
+    if(p.u>=1){p.state='fall';p.F0=p.P1.clone();p.ft=0;p.r0=p.mesh.rotation.clone();p.up=p.T.y>p.F0.y-0.02;p.tf=p.up?0.15:Math.max(0.12,Math.sqrt(2*(p.F0.y-p.T.y)/9.81));}
+    else p.mesh.position.lerpVectors(p.P0,p.P1,p.u);
+    return;
+  }
+  if(p.state==='fall'){
+    p.ft+=dt; const u=Math.min(1,p.ft/p.tf), P=p.mesh.position;
+    P.x=lerp(p.F0.x,p.T.x,u); P.z=lerp(p.F0.z,p.T.z,u); P.y=p.up?lerp(p.F0.y,p.T.y,u):p.F0.y-(p.F0.y-p.T.y)*u*u;
+    p.mesh.rotation.set(p.r0.x*(1-u),p.yaw*u,p.r0.z*(1-u));
+    if(u>=1){p.state='settled';const c=p.cage;c.meshes.push(p.mesh);c.total++;if(c.isRej)st.rej++;else st.sorted++;done.push(simT);if(p.tag){scene.remove(p.tag);p.tag=null;}}
+  }
+}
+function swapCage(c){for(const m of c.meshes) scene.remove(m); c.meshes=[]; c.hm.fill(0); c.count=0; c.full=false; c.swaps++; st.swaps++;}
+function step(dt){
+  simT+=dt;
+  for(const b of belts) b.tex.offset.x-=b.v*dt/0.5;
+  if(optOn){optTex.offset.x-=1.0*dt/0.5;cbTex.offset.y-=0.9*dt/0.5;}
+  spawnAcc+=dt; const iv=3600/pph;
+  if(spawnAcc>=iv){
+    if(optOn){const nf=parcels.filter(q=>q.state==='feed'||q.state==='path').length; if(nf<18){spawnFeed();spawnAcc-=iv;} else spawnAcc=Math.min(spawnAcc,iv*2);}
+    else if(!lastSp||lastSp.state!=='belt'||lastSp.x-lastSp.l/2>0.62){spawn();spawnAcc-=iv;} else spawnAcc=Math.min(spawnAcc,iv*2);
+  }
+  for(let i=parcels.length-1;i>=0;i--){const p=parcels[i];upd(p,dt);if(p.state==='settled')parcels.splice(i,1);}
+  modTgt.fill(0);
+  for(const p of parcels){const d=p.dest;if(!d||d.isRej||d.full)continue;if((p.state==='belt'&&p.x>d.x-1.0)||p.state==='divert')modTgt[d.k]=-d.s*Math.PI/4;}
+  for(let k=0;k<2;k++){const diff=modTgt[k]-modCur[k];if(Math.abs(diff)<1e-4)continue;modCur[k]+=Math.sign(diff)*Math.min(Math.abs(diff),dt*7);
+    const on=Math.abs(modCur[k])>0.05;for(const i of byMod[k]){setWheel(i,modCur[k]);wheels.setColorAt(i,on?WC1:WC0);}
+    wheels.instanceMatrix.needsUpdate=true; wheels.instanceColor.needsUpdate=true;}
+  for(const c of CAGES) if(c.full){c.swapT-=dt;if(c.swapT<=0)swapCage(c);}
+}
+function clearParcels(f){for(let i=parcels.length-1;i>=0;i--){const p=parcels[i];if(f&&!f(p))continue;scene.remove(p.mesh);if(p.tag)scene.remove(p.tag);parcels.splice(i,1);}}
+function resetSim(){
+  clearParcels(); lastSp=null; simT=0; spawnAcc=0; done=[]; scanLog=[];
+  for(const c of CAGES){swapCage(c);c.swaps=0;c.total=0;}
+  Object.assign(st,{ind:0,sorted:0,rej:0,swaps:0}); modCur.fill(0);
+  for(let i=0;i<wPos.length;i++){setWheel(i,0);wheels.setColorAt(i,WC0);} wheels.instanceMatrix.needsUpdate=true; wheels.instanceColor.needsUpdate=true;
+  $('#sCode').textContent='Waiting for first parcel'; $('#sDest').textContent='–'; $('#sCar').textContent='–'; $('#sStat').textContent='–'; $('#sRule').textContent='–'; $('#slog').innerHTML='';
+  if(follow) setFollow(null); ui();
+}
+function setOpt(on){
+  optOn=on; OPT.visible=on; $('#cOpt').checked=on; $('#optNote').hidden=!on;
+  for(const el of optEls) el.style.visibility=on?'':'hidden';
+  for(const h of OPT_HITS){const i=hits.indexOf(h);if(on&&i<0)hits.push(h);if(!on&&i>=0)hits.splice(i,1);}
+  if(!on) clearParcels(p=>p.state==='feed'||p.state==='path');
+}
+
+/* ---------- camera views, fly, follow ---------- */
+let visA=1;
+function fit(pos,tgt){const k=visA<0.9?1.35:visA<1.25?Math.pow(1.25/visA,0.85):1;return [tgt.clone().add(pos.clone().sub(tgt).multiplyScalar(k)),tgt];}
+const VIEWS={
+  overview:()=>visA<0.9?[V(-13.0,10.0,-8.0),V(4.8,0.6,0.2)]:fit(V(1.2,6.0,-9.2),V(5.1,0.7,0.3)),
+  plan:()=>{const t=Math.tan(camera.fov*Math.PI/360);const d=Math.max(3.4/t,5.9/(t*visA))+1.2;return [V(4.6,d,-0.01),V(4.6,0,0)];},
+  induction:()=>fit(V(-2.3,1.9,-2.5),V(1.6,0.95,0)),
+  scan:()=>fit(V(1.8,2.0,-2.6),V(3.8,1.4,0)),
+  sorter:()=>fit(V(4.6,3.3,-4.2),V(7.6,1.0,0.1)),
+  end:()=>fit(V(14.2,2.4,-1.4),V(7.4,1.0,0)),
+  option:()=>visA<0.9?[V(-22,24,19),V(-7.5,0.4,-2.0)]:fit(V(-12.5,17.5,16.0),V(-8.0,0.3,-2.2))
+};
+function flyTo(pos,tgt,dur=1.1){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos.clone(),t1:tgt.clone(),t:0,dur};}
+controls.addEventListener('start',()=>{fly=null;});
+function pickFollow(){let b=null;for(const p of parcels)if(p.state==='belt'&&!p.scanned&&p.x>0.3&&(!b||p.x<b.x))b=p;return b||parcels[parcels.length-1]||null;}
+function setFollow(p){if(follow?.p?.tag)follow.p.tag.element.classList.remove('focus');if(!follow)return;follow.p=p;follow.wait=0;if(p?.tag)p.tag.element.classList.add('focus');}
+function flyNear(p){const P=p.mesh.position;flyTo(V(P.x-0.6,P.y+1.3,P.z-2.1),V(P.x+1.0,P.y,P.z),0.9);}
+function stopFollow(){if(follow){setFollow(null);follow=null;}}
+function clearChips(){document.querySelectorAll('#views button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');});}
+function setView(v){
+  clearChips(); const b=document.querySelector(`#views button[data-v="${v}"]`); b.classList.add('on'); b.setAttribute('aria-pressed','true');
+  stopFollow();
+  if(v==='option'&&!optOn) setOpt(true);
+  if(v==='follow'){follow={p:null,wait:0};const p=pickFollow();setFollow(p);if(p)flyNear(p);return;}
+  if(v==='plan'&&!$('#cDim').checked){$('#cDim').checked=true;applyDims();}
+  const [p,t]=VIEWS[v](); flyTo(p,t);
+}
+function followStep(rdt){
+  let p=follow.p;
+  if(!p||p.state==='settled'){follow.wait+=rdt;if(!p||follow.wait>1.4){const n=pickFollow();setFollow(n);if(n&&!p)flyNear(n);p=n;}}
+  if(!p) return;
+  const old=controls.target.clone(); controls.target.lerp(p.mesh.position,1-Math.exp(-6*rdt)); camera.position.add(controls.target.clone().sub(old));
+}
+
+/* ---------- picking & info ---------- */
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), infoEl=$('#info'), panel=$('#panel');
+function pickAt(e){const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(hits,false);return h[0]?.object||null;}
+const selBox=new THREE.BoxHelper(undefined,0x2fa84f); selBox.visible=false; scene.add(selBox);
+function select(o){
+  selObj=o; shown='';
+  if(!o){selBox.visible=false;infoEl.hidden=true;return;}
+  selBox.setFromObject(o); selBox.visible=true; infoEl.hidden=false; renderInfo();
+  if(innerWidth<=760){panel.classList.add('open');$('#more').setAttribute('aria-expanded','true');}
+  panel.querySelector('.pb').scrollTop=0;
+}
+function renderInfo(){
+  if(!selObj) return; const i=selObj.userData.info; let title,rows,note;
+  if(i.kind==='cage'){const c=i.c;
+    title=c.isRej?'ERR · Reject':'Chute '+c.code+' · '+c.name;
+    rows=[['Takes',c.rule],['Side',c.isRej?'End of the line':c.s<0?'Left, open side (assumed)':'Right, wall side (assumed)'],['Cage','1,000 × 1,200 mm, ≈ 1,750 mm high'],['Open side','faces the chute'],['Parcels in cage',String(c.count)],['Status',c.full?'Full, being swapped':'Filling'],['Cages swapped',String(c.swaps)]];
+    note=c.isRej?'Parcels that match no rule, have no readable label, or whose cage is full run off the end of the sorter into this cage.':'The parcel is turned off the sorter by the swivel wheels and slides down the stainless chute into the blue cage.';
+    const key=c.code+c.count+c.full+c.swaps; if(key===shown) return; shown=key;
+  } else {title=i.title;rows=i.rows;note=i.note;if(shown===title)return;shown=title;}
+  infoEl.innerHTML=`<div class="ih"><h2>${title}</h2><button id="ix" aria-label="Close details">×</button></div><dl class="kv">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${note?`<p class="note">${note}</p>`:''}`;
+  $('#ix').onclick=()=>select(null);
+}
+let down=null, hoverT=0;
+const cvs=renderer.domElement;
+cvs.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};$('#hint').classList.add('fade');});
+cvs.addEventListener('pointerup',e=>{if(!down)return;if(Math.hypot(e.clientX-down.x,e.clientY-down.y)<6&&performance.now()-down.t<500)select(pickAt(e));down=null;});
+cvs.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType!=='mouse')return;const n=performance.now();if(n-hoverT<80)return;hoverT=n;cvs.style.cursor=pickAt(e)?'pointer':'grab';});
+cvs.addEventListener('dblclick',e=>{const o=pickAt(e);if(!o)return;stopFollow();clearChips();const c=o.position.clone(),pr=o.geometry.parameters,r=Math.max(pr.width,pr.height,pr.depth);
+  const dir=camera.position.clone().sub(controls.target).normalize();flyTo(c.clone().add(dir.multiplyScalar(1.6+r*0.6)),c);});
+
+/* ---------- panel ---------- */
+const clist=$('#clist');
+clist.innerHTML=CAGES.map(c=>`<button class="cr${c.isRej?' rej':''}" data-c="${c.code}" aria-label="Chute ${c.code}"><b>${c.code}</b><span class="bar"><i></i><span>${c.isRej?'Reject':c.name}</span></span><em>0</em></button>`).join('');
+for(const c of CAGES){c.row=clist.querySelector(`[data-c="${c.code}"]`);c.fillEl=c.row.querySelector('i');c.numEl=c.row.querySelector('em');}
+clist.addEventListener('click',e=>{const b=e.target.closest('.cr');if(!b)return;const c=CAGES.find(x=>x.code===b.dataset.c);stopFollow();clearChips();
+  flyTo(c.isRej?V(c.cx+3.0,2.6,-2.4):V(c.cx-1.6,2.8,c.cz+Math.sign(c.cz)*3.2),V(c.cx,0.7,c.cz));select(c.hit);});
+document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+const LC=labelR.domElement.classList;
+function applyDims(){const on=$('#cDim').checked;dimG.visible=on;OPT.children.forEach(o=>{if(o.userData.dim)o.visible=on;});LC.toggle('no-dims',!on);}
+$('#cDim').addEventListener('change',applyDims);
+$('#cLab').addEventListener('change',e=>LC.toggle('no-labs',!e.target.checked));
+$('#cTag').addEventListener('change',e=>LC.toggle('no-tags',!e.target.checked));
+$('#cShd').addEventListener('change',e=>{sun.castShadow=e.target.checked;});
+$('#cOpt').addEventListener('change',e=>setOpt(e.target.checked));
+function setPlay(on){playing=on;$('#play').textContent=on?'Pause':'Play';}
+$('#play').addEventListener('click',()=>setPlay(!playing));
+$('#reset').addEventListener('click',resetSim);
+$('#spd').addEventListener('input',e=>{simSpeed=+e.target.value;$('#spdV').textContent=simSpeed+'×';});
+$('#rate').addEventListener('input',e=>{pph=+e.target.value;$('#rateV').textContent=fmt(pph)+' pph';});
+$('#more').addEventListener('click',()=>{const o=panel.classList.toggle('open');$('#more').setAttribute('aria-expanded',String(o));$('#more').textContent=o?'Less':'More';});
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(document.activeElement?.tagName||'')){e.preventDefault();setPlay(!playing);}});
+function ui(){
+  while(done.length&&done[0]<simT-60) done.shift();
+  const win=Math.min(60,simT), rate=win>8?fmt(done.length/win*3600):'–';
+  $('#stInd').textContent=fmt(st.ind); $('#stSort').textContent=fmt(st.sorted); $('#stRej').textContent=fmt(st.rej);
+  $('#stRate').textContent=rate; $('#stTr').textContent=fmt(parcels.length); $('#stSw').textContent=fmt(st.swaps);
+  $('#qs').textContent=`${fmt(st.sorted+st.rej)} sorted · ${rate} pph`;
+  for(const c of CAGES){const f=Math.min(1,Math.max(c.count/CAP_N,Math.max(...c.hm)/CAP_H));c.fillEl.style.width=(f*100)+'%';c.row.classList.toggle('full',c.full);c.numEl.textContent=c.total;
+    const t=c.lbl+(c.count?' · '+c.count:''); if(c.el.textContent!==t)c.el.textContent=t; c.el.classList.toggle('full',c.full);}
+  if(selObj) renderInfo();
+}
+
+/* ---------- loop ---------- */
+function resize(){const w=innerWidth,h=innerHeight,off=w>760?344:0;renderer.setSize(w,h);labelR.setSize(w,h);visA=(w-off)/h;camera.aspect=(w+off)/h;
+  if(off)camera.setViewOffset(w+off,h,off,0,w,h);else camera.clearViewOffset();camera.updateProjectionMatrix();}
+addEventListener('resize',resize); resize();
+setOpt(false); applyDims();
+{const [p,t]=VIEWS.overview();camera.position.copy(p);controls.target.copy(t);controls.update();}
+if(innerWidth<=760) setTimeout(()=>$('#hint').classList.add('fade'),9000);
+const clock=new THREE.Clock(); let uiAcc=0, first=true;
+function loop(){
+  const rdt=Math.min(clock.getDelta(),0.05);
+  if(playing){const dt=rdt*simSpeed,n=Math.ceil(dt/0.02);for(let i=0;i<n;i++)step(dt/n);}
+  amberT=Math.max(0,amberT-rdt); SLM[0].emissiveIntensity=playing?0:2.2; SLM[1].emissiveIntensity=amberT>0&&(amberT*6|0)%2===0?2.4:0; SLM[2].emissiveIntensity=playing&&amberT<=0?1.8:0;
+  flash=Math.max(0,flash-rdt*3); laserMat.opacity=0.3+0.7*flash; fanMat.opacity=0.04+0.22*flash;
+  for(const p of parcels) if(p.tag){const P=p.mesh.position;p.tag.position.set(P.x,P.y+p.h/2+0.17,P.z);}
+  if(fly){fly.t+=rdt;const u=Math.min(1,fly.t/fly.dur),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);if(u>=1)fly=null;}
+  else if(follow) followStep(rdt);
+  controls.update();
+  {const ppm=innerHeight/(2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));LC.toggle('far',ppm<30);LC.toggle('vfar',ppm<12);}
+  renderer.render(scene,camera); labelR.render(scene,camera);
+  uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();}
+  if(first){first=false;$('#load').classList.add('gone');}
+  requestAnimationFrame(loop);
+}
+loop();
+}catch(err){console.error(err);const l=document.getElementById('load');l.classList.remove('gone');l.textContent='The 3D model could not start: '+err.message;}
+</script>
+</body>
+</html>

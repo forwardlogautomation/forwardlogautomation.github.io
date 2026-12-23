@@ -24,7 +24,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script>setTimeout(function(){if(!window.__ok){var l=document.getElementById('load');if(l)l.textContent='The 3D engine could not load. Check your connection and reload the page.';}},15000)</script>
+<script>setTimeout(function(){if(!window.__ok){var l=document.getElementById('load');if(l)l.textContent='The 3D engine could not load. Check your connection and reload the page.';}},30000)</script>
 </head>
 <body>
 
@@ -184,6 +184,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
       </div>
     </section>
     <p class="note">Built from seven site photos and one video, with no layout drawing. All sizes, speeds, order sizes and scan data are estimates. The column tags (1-1 to 5-4) are the ones on the machine; the last figure, the level counted from the top, is added here.</p>
+    <p class="note">Slow on this device? <a href="gdex-light.html" style="color:var(--g);font-weight:700">Open the light version</a></p>
   </div>
 </aside>
 <div id="load">Loading 3D model…</div>
@@ -193,7 +194,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import * as KIT from './real/kit.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 window.__ok=true;
 try{
@@ -220,24 +221,24 @@ const stage=$('#stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.02;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
 stage.appendChild(renderer.domElement);
 const labelR=new CSS2DRenderer(); labelR.domElement.className='labels no-dims'; stage.appendChild(labelR.domElement);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x8d8c87); scene.fog=new THREE.Fog(0x8d8c87,22,62);
-{const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;pm.dispose();}
+scene.background=new THREE.Color(0x8d8c87);
 const camera=new THREE.PerspectiveCamera(45,1,0.05,200);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true; controls.dampingFactor=0.08; controls.zoomToCursor=true;
 controls.minDistance=0.3; controls.maxDistance=30; controls.maxPolarAngle=Math.PI*0.495;
-scene.add(new THREE.HemisphereLight(0xf4f7ff,0x6d675e,0.55));
-const sun=new THREE.DirectionalLight(0xfff6e6,2.3);      // daylight from the louvre windows and the high-bay lamps
+const sun=new THREE.DirectionalLight(0xfff6ea,1.5);      // daylight from the louvre windows and the high-bay lamps
 sun.position.set(-6,12,7); sun.target.position.set(0,0,0.4); scene.add(sun,sun.target);
-{const a=new THREE.DirectionalLight(0xf2f5ff,1.5);a.position.set(5,6,-9);scene.add(a);const b=new THREE.DirectionalLight(0xffffff,.5);b.position.set(0,1.5,8);scene.add(b);}
+
 sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-8,right:8,top:7,bottom:-7,near:1,far:34});
 sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.015; sun.shadow.radius=4;
 
+const K=await KIT.open('gdex',{renderer,scene,hall:false,envi:.8,progress:v=>{$('#load').textContent='Loading 3D model… '+Math.round(v*100)+'%';}});
+K.seed();
 /* ---------- textures ---------- */
 const ANI=renderer.capabilities.getMaxAnisotropy();
 function ctex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);}return t;}
@@ -297,24 +298,25 @@ const M={alu:std(0xc9ccce,.32,.85,.9),steel:std(0xd5d8db,.25,.9,1),dark:std(0x2b
   cover:std(0xeeeee8,.38),coverBlue:std(0x2c6bb0,.35),
   glass:new THREE.MeshStandardMaterial({color:0xbfd0d8,roughness:.05,metalness:.2,transparent:true,opacity:.2,depthWrite:false,envMapIntensity:1.4})};
 const COVER={cover:1,coverBlue:1,glass:1}, ROOF={truss:1,lamp:1,steelw:1}, coverG=new THREE.Group(), roofG=new THREE.Group(); scene.add(coverG,roofG);
+K.materials(M);
 const HIDE=new THREE.MeshBasicMaterial({visible:false});
 const B={}, ONE=V(1,1,1), tmpM=new THREE.Matrix4(), tmpQ=new THREE.Quaternion(), tmpE=new THREE.Euler(), tmpP=new THREE.Vector3();
 function put(m,g,x,y,z,rx=0,ry=0,rz=0,base){tmpE.set(rx,ry,rz);tmpQ.setFromEuler(tmpE);tmpM.compose(tmpP.set(x,y,z),tmpQ,ONE);g.applyMatrix4(tmpM);if(base)g.applyMatrix4(base);if(g.index){const n=g.toNonIndexed();g.dispose();g=n;}(B[m]||=[]).push(g);}
-const box=(m,sx,sy,sz,x,y,z,rx,ry,rz,base)=>put(m,new THREE.BoxGeometry(sx,sy,sz),x,y,z,rx,ry,rz,base);
+const box=(m,sx,sy,sz,x,y,z,rx,ry,rz,base)=>put(m,KIT.cbox(sx,sy,sz,m),x,y,z,rx,ry,rz,base);
 const rbox=(m,sx,sy,sz,x,y,z,r=0.03,base)=>put(m,new RoundedBoxGeometry(sx,sy,sz,3,r),x,y,z,0,0,0,base);
 const cyl=(m,r,l,x,y,z,rx,ry,rz,base)=>put(m,new THREE.CylinderGeometry(r,r,l,14),x,y,z,rx,ry,rz,base);
-const D90=Math.PI/2;
+const D90=Math.PI/2, HIDE_OLD=[];
 function bar(m,a,b,r,sq){const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length();const g=sq?new THREE.BoxGeometry(r,L,sq):new THREE.CylinderGeometry(r,r,L,10);
   tmpQ.setFromUnitVectors(V(0,1,0),d.normalize());tmpM.compose(tmpP.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),tmpQ,ONE);g.applyMatrix4(tmpM);const n=g.toNonIndexed();(B[m]||=[]).push(n);}
 function plane(map,w,h,x,y,z,ry=0,rx=0,par=scene,basic){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),basic?new THREE.MeshBasicMaterial({map}):new THREE.MeshStandardMaterial({map,roughness:.75,envMapIntensity:.4}));o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=!basic;par.add(o);return o;}
 const shM=new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,opacity:.5,depthWrite:false,color:0x000000});
-function contact(w,d,x,z,ry=0,y=0.004){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),shM);o.rotation.set(-D90,0,ry);o.position.set(x,y,z);o.renderOrder=1;scene.add(o);}
+function contact(w,d,x,z,ry=0,y=0.004){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),shM);o.rotation.set(-D90,0,ry);o.position.set(x,y,z);o.renderOrder=1;scene.add(o);HIDE_OLD.push(o);}
 const hits=[];
 function hit(info,sx,sy,sz,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),HIDE);m.position.set(x,y,z);m.userData.info=info;scene.add(m);hits.push(m);return m;}
 function label(text,x,y,z,cls='lab',parent=scene){const el=document.createElement('div');el.className=cls;el.textContent=text;const o=new CSS2DObject(el);o.position.set(x,y,z);parent.add(o);return el;}
 
 /* ---------- building (from the site photos) ---------- */
-{const f=new THREE.Mesh(new THREE.PlaneGeometry(38,30),new THREE.MeshStandardMaterial({map:floorTex,roughnessMap:floorRough,roughness:.95,envMapIntensity:.5}));f.rotation.x=-D90;f.position.set(9,0,-7);f.receiveShadow=true;scene.add(f);}
+{const f=new THREE.Mesh(new THREE.PlaneGeometry(38,30),new THREE.MeshStandardMaterial({map:floorTex,roughnessMap:floorRough,roughness:.95,envMapIntensity:.5}));f.rotation.x=-D90;f.position.set(9,0,-7);f.receiveShadow=true;scene.add(f);HIDE_OLD.push(f);}
 const WY=9, WZ=7.5, WXL=-9;
 {const a=plane(corrTex,30,WY,6,WY/2,WZ,Math.PI);const b=plane(louvTex,28,WY,WXL,WY/2,-6.5,D90);void a;void b;}
 plane(bannerTex,4.6,1.38,0.6,4.55,WZ-0.12,Math.PI);
@@ -496,7 +498,7 @@ function person(x,z,ry,o={}){const g=new THREE.Group(),shirt=std(o.shirt||0xb9c9
   for(const e of [-1,1]){g.add(lim(pant,[e*0.1,0.07,-0.01],[e*0.095,0.48,0.015],0.052,0.066),ball(pant,0.066,e*0.095,0.48,0.015),lim(pant,[e*0.095,0.48,0.015],[e*0.085,0.92,0],0.066,0.09));const s=new THREE.Mesh(new RoundedBoxGeometry(0.095,0.075,0.26,3,0.03),shoe);s.position.set(e*0.105,0.04,0.04);s.castShadow=true;g.add(s);}
   const pts=[[0.15,0.83],[0.166,0.832],[0.164,0.95],[0.155,1.08],[0.175,1.25],[0.185,1.36],[0.16,1.43],[0.085,1.475],[0.052,1.49],[0.001,1.49]].map(p=>new THREE.Vector2(p[0],p[1]));
   const t=new THREE.Mesh(new THREE.LatheGeometry(pts,26),shirt);t.scale.set(1.08,1,0.7);t.castShadow=true;g.add(t);
-  g.add(lim(skin,[0,1.46,0],[0,1.56,0.012],0.052,0.05),ball(skin,0.098,0,1.645,0.018,.86,1.16,.98),ball(hair,0.1,0,1.685,-0.02,.92,.98,.98),ball(pant,0.085,0,0.87,0,1.7,1,1.0),ball(skin,0.016,0,1.635,0.118),ball(skin,0.02,-0.086,1.64,0.01,.5,1,.8),ball(skin,0.02,0.086,1.64,0.01,.5,1,.8));
+  g.add(lim(skin,[0,1.46,0],[0,1.56,0.012],0.052,0.05),ball(skin,0.098,0,1.645,0.018,.86,1.16,.98),ball(hair,0.1,0,1.685,-0.02,.92,.98,.98),ball(pant,0.085,0,0.865,0,1.5,.9,.9),ball(skin,0.016,0,1.635,0.118),ball(skin,0.02,-0.086,1.64,0.01,.5,1,.8),ball(skin,0.02,0.086,1.64,0.01,.5,1,.8));
   for(const e of [-1,1]){const a=new THREE.Group();a.position.set(e*0.182,1.375,0);const work=o.pose!=='stand';const el=work?[e*0.05,-0.27,0.06]:[e*0.03,-0.29,-0.02],hd=work?[-e*0.02,-0.36,0.32]:[e*0.03,-0.55,0.06];
     a.add(ball(shirt,0.06,0,0,0,.95,1.05,.95),lim(shirt,[0,0,0],[el[0]*.62,el[1]*.62,el[2]*.62],0.062,0.06),lim(skin,[el[0]*.55,el[1]*.55,el[2]*.55],el,0.044,0.04),ball(skin,0.041,...el),lim(skin,el,hd,0.039,0.029),ball(skin,0.043,hd[0],hd[1],hd[2],.75,.65,1.25));g.add(a);if(o.lane!=null&&(o.lane?e>0:e<0))ARMS[o.lane]=a;}
   g.scale.setScalar(S);g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);contact(0.75,0.65,x,z);return g;}
@@ -512,7 +514,7 @@ box('blue',1.7,0.05,0.8,3.9,0.2,5.4); for(const a of [-0.75,0.75]) for(const b o
 for(const [x,z] of [[-1.55,3.9],[3.55,3.2]]){cyl('red',0.15,0.03,x,0.45,z);for(let i=0;i<4;i++){const a=i*D90+0.78;bar('red',[x+Math.cos(a)*0.11,0.45,z+Math.sin(a)*0.11],[x+Math.cos(a)*0.17,0,z+Math.sin(a)*0.17],0.014);}contact(0.6,0.6,x,z);}
 {const x=5.3,z=3.4;cyl('black',0.24,0.03,x,0.02,z);bar('black',[x,0,z],[x,1.35,z],0.018);put('black',new THREE.TorusGeometry(0.26,0.009,8,30),x,1.42,z,0,-0.7);put('black',new THREE.TorusGeometry(0.17,0.005,6,26),x,1.42,z,0,-0.7);for(let i=0;i<10;i++){const a=i*Math.PI/10,g=new THREE.BoxGeometry(0.52,0.005,0.005);g.rotateZ(a);put('black',g,x,1.42,z,0,-0.7);}cyl('grey',0.05,0.14,x,1.42,z,D90,0,0.0);}
 
-for(const k in B){const m=new THREE.Mesh(mergeGeometries(B[k]),M[k]);m.castShadow=!['glass','led','lamp','tape','haz','truss','steelw','pil','rackB','rackO','pallet'].includes(k);m.receiveShadow=k!=='lamp'&&k!=='led';(COVER[k]?coverG:ROOF[k]?roofG:scene).add(m);}
+for(const k in B){const m=new THREE.Mesh(mergeGeometries(B[k]),M[k]);K.ao(k,m);m.castShadow=!['glass','led','lamp','tape','haz','truss','steelw','pil','rackB','rackO','pallet'].includes(k);m.receiveShadow=k!=='lamp'&&k!=='led';(COVER[k]?coverG:ROOF[k]?roofG:scene).add(m);}
 
 /* ---------- dimensions (drawing style: red lines, blue figures) ---------- */
 const dimG=new THREE.Group(); dimG.visible=false; scene.add(dimG);
@@ -539,6 +541,7 @@ dim([XE+0.6,-ZF],[XE+0.6,ZC],E(ZC+ZF)); dim([-XE-0.75,-0.45],[-XE-0.75,0.45],E(0
 dimV(XE+0.3,-0.9,0,HT,E(HT),D90); dimV(-1.35,ZC+0.05,0,HS,E(HS));
 dimLabel('Crate ≈ 600 × 400 × 250 (est.)',2.2,HT+0.55,ZF);
 
+K.dress(HIDE_OLD); K.unseed();
 /* ---------- items ---------- */
 const UNIT=new THREE.BoxGeometry(1,1,1), BOT=new THREE.CylinderGeometry(0.5,0.5,1,18), BAG=new RoundedBoxGeometry(1,1,1,4,0.32);
 const cm=[0xf3f3ef,0xffffff,0xe6efe2,0xd9e7f2].map(c=>std(c,.45)), KB=new THREE.MeshStandardMaterial({map:cartTex,roughness:.9,envMapIntensity:.4}), GB=std(0x2f8b42,.5), LID=std(0x2c8a3b,.4);
@@ -770,6 +773,7 @@ function resize(){const w=innerWidth,h=innerHeight,off=w>760?344:0;renderer.setS
 addEventListener('resize',resize); resize();
 {const [p,t]=VIEWS.overview();camera.position.copy(p);controls.target.copy(t);controls.update();}
 if(innerWidth<=760) setTimeout(()=>$('#hint').classList.add('fade'),9000);
+if(!KIT.CAP) for(let i=0;i<2600;i++) step(.03);   // open with the line already running
 const clock=new THREE.Clock(); let uiAcc=0, first=true;
 function loop(){
   const rdt=Math.min(clock.getDelta(),0.05);
@@ -782,13 +786,14 @@ function loop(){
   controls.update(); roofG.visible=camera.position.y<WY-1.2; for(const L of LIFT){const v=coverG.visible?'hidden':'';if(L.el.style.visibility!==v)L.el.style.visibility=v;}
   for(const f of FACE){const c=camera.position,dz=c.z*f.s-ZF,vis=dz>0.15&&dz>0.45*Math.abs(c.x-f.x)&&c.distanceTo(f.P)<f.r;if(f.vis!==vis){f.vis=vis;f.el.style.visibility=vis?'':'hidden';}}
   {const ppm=innerHeight/(2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));LC.toggle('far',ppm<95);LC.toggle('vfar',ppm<25);}
+  K.tick(camera,rdt);
   renderer.render(scene,camera); labelR.render(scene,camera);
   uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();}
   if(first){first=false;$('#load').classList.add('gone');}
   requestAnimationFrame(loop);
 }
 loop();
-}catch(err){console.error(err);const l=document.getElementById('load');l.classList.remove('gone');l.textContent='The 3D model could not start: '+err.message;}
+}catch(err){console.error(err);const l=document.getElementById('load');l.classList.remove('gone');l.innerHTML='<div>The 3D model could not start on this device.<br><br><a href="gdex-light.html" style="color:#5F7A61">Open the light version</a></div>';}
 </script>
 </body>
 </html>

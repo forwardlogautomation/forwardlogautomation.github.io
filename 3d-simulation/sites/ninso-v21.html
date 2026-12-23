@@ -24,7 +24,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script>setTimeout(function(){if(!window.__ok){var l=document.getElementById('load');if(l)l.textContent='The 3D engine could not load. Check your connection and reload the page.';}},15000)</script>
+<script>setTimeout(function(){if(!window.__ok){var l=document.getElementById('load');if(l)l.textContent='The 3D engine could not load. Check your connection and reload the page.';}},30000)</script>
 <style>.lay{display:inline-flex;flex-wrap:wrap;gap:6px;margin-top:6px;font:600 12px/1 Montserrat,system-ui,sans-serif}.lay a,.lay span{padding:6px 10px;border-radius:999px;text-decoration:none;border:1px solid #c9d3ca;white-space:nowrap}.lay span{background:#5F7A61;color:#fff;border-color:#5F7A61}.lay a{color:#3d4f3e;background:#fff}.lay a:hover{background:#eef3ee}</style></head>
 <body>
 
@@ -293,6 +293,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import * as KIT from './real/kit.js';
 window.__ok=true;
 try{
 const $=s=>document.querySelector(s);
@@ -335,29 +336,28 @@ const stage=$('#stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.0;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=.7;
 stage.appendChild(renderer.domElement);
 const labelR=new CSS2DRenderer(); labelR.domElement.className='labels'; stage.appendChild(labelR.domElement);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0xdedcd6); scene.fog=new THREE.Fog(0xdedcd6,340,1100);
+scene.background=new THREE.Color(0xc9d3da); scene.fog=new THREE.Fog(0xc9d3da,340,1100);
 const camera=new THREE.PerspectiveCamera(45,1,0.05,1600);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true; controls.dampingFactor=0.08; controls.zoomToCursor=true;
 controls.minDistance=0.5; controls.maxDistance=430; controls.maxPolarAngle=Math.PI*0.495;
-scene.add(new THREE.HemisphereLight(0xffffff,0x8a877f,1.55));
-const sun=new THREE.DirectionalLight(0xffffff,2.0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a877f,.35));
+const sun=new THREE.DirectionalLight(0xfff4e4,2.3);
 sun.position.set(68,55,52); sun.target.position.set(50,0,11); scene.add(sun,sun.target);
 sun.castShadow=true; sun.shadow.mapSize.set(4096,4096);
 Object.assign(sun.shadow.camera,{left:-62,right:62,top:34,bottom:-34,near:1,far:220});
 sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.04;
 
+const K=await KIT.open('ninso',{renderer,scene,lite:true,envi:.85});
 /* ---------- textures ---------- */
 const ANI=renderer.capabilities.getMaxAnisotropy();
 function ctex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);}return t;}
 function speckle(g,w,h,n,a){for(let i=0;i<n;i++){g.fillStyle=`rgba(0,0,0,${Math.random()*a})`;g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2);}}
-const floorTex=ctex(512,512,(g,w,h)=>{g.fillStyle='#b4b5b0';g.fillRect(0,0,w,h);
-  for(let i=0;i<18;i++){const x=Math.random()*w,y=Math.random()*h,r=40+Math.random()*120,gr=g.createRadialGradient(x,y,0,x,y,r),d=Math.random()<.6;gr.addColorStop(0,d?'rgba(70,70,66,.12)':'rgba(255,255,250,.12)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
-  speckle(g,w,h,7000,.1);g.strokeStyle='rgba(55,55,52,.35)';g.lineWidth=2;g.strokeRect(1,1,w-2,h-2);},28,14);
+const FLR=KIT.concrete(), floorTex=FLR.map; floorTex.repeat.set(12,6); FLR.rough.repeat.set(9,5);
 const toteTex=ctex(128,128,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='rgba(0,0,0,.13)';for(let x=6;x<w;x+=14)g.fillRect(x,18,4,h-24);
   g.fillStyle='rgba(255,255,255,.6)';g.fillRect(0,0,w,12);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,12,w,3);g.fillStyle='#f4f4f0';g.fillRect(w*.36,h*.42,w*.28,h*.22);});
 const rampTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#2a2c2f';g.fillRect(0,0,w,h);speckle(g,w,h,900,.18);
@@ -383,6 +383,7 @@ const M={upr:new THREE.MeshStandardMaterial({map:perfTex,roughness:.5,metalness:
   grey:std(0x9da1a5,.55,.1),greyL:std(0xc4c7ca,.5,.1),pil:std(0xe4e4e0,.85),paint:std(0xf2f2ee,.7),mat:std(0x18191b,.9),green:std(0x2fbf4a,.4),white:std(0xf0f0ed,.6),
   orange:std(0xe0761f,.5),cab:std(0xdfe2e2,.45,.2),chg:std(0xf0a01c,.5,.12),route:std(0x3c4146,.8),carton:std(0xb78a5a,.9),park:std(0xd9d2a6,.8),blueT:std(0x2f8de0,.6),
   ramp:new THREE.MeshStandardMaterial({map:rampTex,roughness:.85})};
+K.materials(M);
 const HIDE=new THREE.MeshBasicMaterial({visible:false});
 const B={}, ONE=V(1,1,1), tmpM=new THREE.Matrix4(), tmpQ=new THREE.Quaternion(), tmpE=new THREE.Euler(), tmpP=new THREE.Vector3();
 function put(m,g,x,y,z,rx=0,ry=0,rz=0){tmpE.set(rx,ry,rz);tmpQ.setFromEuler(tmpE);tmpM.compose(tmpP.set(x,y,z),tmpQ,ONE);g.applyMatrix4(tmpM);(B[m]||=[]).push(g);}
@@ -401,7 +402,7 @@ function hit(info,sx,sy,sz,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(s
 function label(text,x,y,z,cls='lab'){const el=document.createElement('div');el.className=cls;el.textContent=text;const o=new CSS2DObject(el);o.position.set(x,y,z);scene.add(o);return el;}
 
 /* ---------- building ---------- */
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(170,80),new THREE.MeshStandardMaterial({map:floorTex,roughness:.92}));
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(170,80),new THREE.MeshStandardMaterial({map:floorTex,roughnessMap:FLR.rough,roughness:1}));
 floor.rotation.x=-Math.PI/2; floor.position.set(50,0,12); floor.receiveShadow=true; scene.add(floor);
 const wall=new THREE.Mesh(new THREE.PlaneGeometry(150,15),new THREE.MeshStandardMaterial({map:wallTex,roughness:.9}));
 wall.position.set(50,7.5,-4); wall.receiveShadow=true; scene.add(wall);
@@ -614,18 +615,18 @@ for(const x of PAL) for(const z of [22.3,23.55,24.8]){box('wood',1.1,0.03,1.1,x,
 }
 
 /* ---------- people ---------- */
-function person(x,z,ry){const g=new THREE.Group(),dk=std(0x2a3140,.8),vest=std(0xd8e03a,.6),skin=std(0xb98c68,.7);
+function person(x,z,ry){const g=new THREE.Group(),dk=std(0x2a3140,.8),vest=std(0xd8e03a,.6),skin=std(0x9a6a48,.6);
   const add=(geo,m,x,y,z,sx=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.x=sx;o.castShadow=true;g.add(o);};
   const lgG=new THREE.CapsuleGeometry(0.075,0.62,4,10),arm=new THREE.CapsuleGeometry(0.05,0.5,4,8);
-  add(lgG,dk,0,0.43,-0.1);add(lgG,dk,0,0.43,0.1);add(new THREE.CapsuleGeometry(0.17,0.38,4,12),vest,0,1.2,0,0.75);
-  add(arm,dk,0,1.17,-0.23);add(arm,dk,0,1.17,0.23);add(new THREE.SphereGeometry(0.11,16,12),skin,0,1.62,0);
+  add(lgG,dk,0,0.43,-0.1);add(lgG,dk,0,0.43,0.1);add(KIT.TORSO,vest,0,1.2,0);
+  add(arm,dk,0,1.17,-0.23);add(arm,dk,0,1.17,0.23);add(KIT.HEAD,skin,0,1.64,0);add(KIT.HAIR,KIT.HAIRM,0,1.64,0);
   g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);return g;}
 // Operator with hips, shoulders and a carried item, so the pick-and-put can be animated
-function opRig(){const g=new THREE.Group(),dk=std(0x2a3140,.8),vest=std(0xd8e03a,.6),skin=std(0xb98c68,.7),m=(geo,mat,par,x,y,z,sx=1)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.scale.x=sx;o.castShadow=true;par.add(o);return o;};
+function opRig(){const g=new THREE.Group(),dk=std(0x2a3140,.8),vest=std(0xd8e03a,.6),skin=std(0x9a6a48,.6),m=(geo,mat,par,x,y,z,sx=1)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.scale.x=sx;o.castShadow=true;par.add(o);return o;};
   const leg=new THREE.CapsuleGeometry(0.075,0.28,4,10),ua=new THREE.CapsuleGeometry(0.05,0.19,4,8),fa=new THREE.CapsuleGeometry(0.045,0.2,4,8),hand=new THREE.SphereGeometry(0.048,10,8),piv=(par,x,y,z)=>{const p=new THREE.Group();p.position.set(x,y,z);par.add(p);return p;};
   const legL=piv(g,0,0.85,-0.1),legR=piv(g,0,0.85,0.1);m(leg,dk,legL,0,-0.21,0);m(leg,dk,legR,0,-0.21,0);
   const knL=piv(legL,0,-0.425,0),knR=piv(legR,0,-0.425,0);m(leg,dk,knL,0,-0.2,0);m(leg,dk,knR,0,-0.2,0);
-  const up=piv(g,0,0.85,0);m(new THREE.CapsuleGeometry(0.17,0.38,4,12),vest,up,0,0.35,0,0.75);m(new THREE.SphereGeometry(0.11,16,12),skin,up,0,0.77,0);
+  const up=piv(g,0,0.85,0);m(KIT.TORSO,vest,up,0,0.35,0);m(KIT.HEAD,skin,up,0,0.79,0);m(KIT.HAIR,KIT.HAIRM,up,0,0.79,0);
   const sL=piv(up,0,0.58,-0.23),sR=piv(up,0,0.58,0.23);m(ua,dk,sL,0,-0.14,0);m(ua,dk,sR,0,-0.14,0);
   const eL=piv(sL,0,-0.28,0),eR=piv(sR,0,-0.28,0);m(fa,dk,eL,0,-0.15,0);m(fa,dk,eR,0,-0.15,0);m(hand,skin,eL,0,-0.3,0);m(hand,skin,eR,0,-0.3,0);
   const item=m(new THREE.BoxGeometry(0.2,0.13,0.15),std(0xc9a06a,.85),eR,0.06,-0.32,-0.12);item.visible=false;
@@ -1282,7 +1283,7 @@ zl('Docks · 30 doors',WE+4,(WHD.docks[0]+WHD.docks[29])/2,8);
 zl('P&D points',cx(WHD.pd)+14,pdZ,3.5);
 zl('Office',WE+11,WS-10.5,10);
 zl('NINSO AirRob Pro',50,6,15);
-floor.geometry.dispose();floor.geometry=new THREE.PlaneGeometry(WE-WW,WS-WN);floor.position.set((WW+WE)/2,0,(WN+WS)/2);floorTex.repeat.set((WE-WW)/6,(WS-WN)/6);
+floor.geometry.dispose();floor.geometry=new THREE.PlaneGeometry(WE-WW,WS-WN);floor.position.set((WW+WE)/2,0,(WN+WS)/2);floorTex.repeat.set((WE-WW)/14,(WS-WN)/14);FLR.rough.repeat.set((WE-WW)/19,(WS-WN)/19);
 WHV.c={zMax,WE,sort:[S.x0,S.x1,S.z],rack:[cx(WHD.bays),cz(WHD.bays)],pool:[cx(WHD.pool),cz(WHD.pool)],agv:[cx(WHD.agv),cz(WHD.agv)],inb:[cx(WHD.inb),cz(WHD.inb)],outb:[cx(WHD.outb),cz(WHD.outb)],pdZ,aisle:aisles[8]};
 }
 
@@ -2100,6 +2101,7 @@ function loop(){
   else if(follow) followStep(rdt);
   controls.update();
   {const ppm=innerHeight/(2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));LC.toggle('far',ppm<22);LC.toggle('near',camera.position.y<9);LC.toggle('vfar',ppm<6);}
+  K.dressOnce?.(); K.tick(camera,rdt);
   renderer.render(scene,camera); labelR.render(scene,camera);
   uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();}
   if(first){first=false;$('#load').classList.add('gone');}

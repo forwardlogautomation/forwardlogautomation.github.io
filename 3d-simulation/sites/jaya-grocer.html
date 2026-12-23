@@ -24,7 +24,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script>setTimeout(function(){if(!window.__ok){var l=document.getElementById('load');if(l)l.textContent='The 3D engine could not load. Check your connection and reload the page.';}},15000)</script>
+<script>setTimeout(function(){if(!window.__ok){var l=document.getElementById('load');if(l)l.textContent='The 3D engine could not load. Check your connection and reload the page.';}},30000)</script>
 </head>
 <body>
 
@@ -177,6 +177,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
       </div>
     </section>
     <p class="note">From drawing P250077-A-V18: AIRROB area 15,200 × 6,600 mm; rack rows 13,920 mm long and 8,125 mm high, 600 / 850 / 1,200 / 850 / 600 mm across; 16 levels at 450 mm from 671 mm; bays 1,950 mm clear (one 1,500 mm per row); totes 580 × 450 × 370 mm; 2 AIRROB, 8 floorbots, 1 charging station, 1 workstation, 43 magic carpets, 5 navigation pillars, 85,044 mm of track. Assumed: the floorbot routes, where each robot hands over, robot speeds, the position of the roller shutter and the height of the top beam.</p>
+    <p class="note">Slow on this device? <a href="jaya-grocer-light.html" style="color:var(--g);font-weight:700">Open the light version</a></p>
   </div>
 </aside>
 <div id="load">Loading 3D model…</div>
@@ -186,6 +187,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import * as KIT from './real/kit.js';
 window.__ok=true;
 try{
 const $=s=>document.querySelector(s);
@@ -216,22 +218,23 @@ const stage=$('#stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.0;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.56;
 stage.appendChild(renderer.domElement);
 const labelR=new CSS2DRenderer(); labelR.domElement.className='labels no-dims'; stage.appendChild(labelR.domElement);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0xdedcd6); scene.fog=new THREE.Fog(0xdedcd6,70,170);
+scene.background=new THREE.Color(0xdedcd6);
 const camera=new THREE.PerspectiveCamera(45,1,0.05,300);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true; controls.dampingFactor=0.08; controls.zoomToCursor=true;
 controls.minDistance=0.4; controls.maxDistance=90; controls.maxPolarAngle=Math.PI*0.495;
-scene.add(new THREE.HemisphereLight(0xffffff,0x8a877f,1.55));
-const sun=new THREE.DirectionalLight(0xffffff,2.0);
+const sun=new THREE.DirectionalLight(0xfff6ea,1.1);
 sun.position.set(14,20,16); sun.target.position.set(7.6,0,3); scene.add(sun,sun.target);
 sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-9,near:1,far:60});
 sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.03;
 
+const K=await KIT.open('jaya-grocer',{renderer,scene,hall:true,envi:.8,progress:v=>{$('#load').textContent='Loading 3D model… '+Math.round(v*100)+'%';}});
+K.seed();
 /* ---------- textures ---------- */
 const ANI=renderer.capabilities.getMaxAnisotropy();
 function ctex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);}return t;}
@@ -253,11 +256,13 @@ const M={upr:std(0x2f5fa8,.5,.25),brace:std(0x9aa3ab,.45,.5),steel:std(0xc7ccd0,
   white:std(0xf0f0ed,.55),cab:std(0xdfe2e2,.45,.2),chg:std(0xf0a01c,.5,.12),grey:std(0x8c9196,.6,.2),red:std(0xd2452f,.5),beamS:std(0x6e757b,.45,.5),
   t1:new THREE.MeshStandardMaterial({map:tileTex(1),roughness:.8}),t2:new THREE.MeshStandardMaterial({map:tileTex(2),roughness:.8}),t3:new THREE.MeshStandardMaterial({map:tileTex(3),roughness:.85}),
   shut:new THREE.MeshStandardMaterial({map:shutTex,roughness:.45,metalness:.4})};
+K.materials(M);
 const HIDE=new THREE.MeshBasicMaterial({visible:false});
 const B={}, ONE=V(1,1,1), tmpM=new THREE.Matrix4(), tmpQ=new THREE.Quaternion(), tmpE=new THREE.Euler(), tmpP=new THREE.Vector3();
 let BG='';                                                           // '' or '|bot': geometry of the bottom row goes to its own group (cut-away)
 function put(m,g,x,y,z,rx=0,ry=0,rz=0){tmpE.set(rx,ry,rz);tmpQ.setFromEuler(tmpE);tmpM.compose(tmpP.set(x,y,z),tmpQ,ONE);g.applyMatrix4(tmpM);const k=m+BG;(B[k]||=[]).push(g.index?g:g);}
-const box=(m,sx,sy,sz,x,y,z,rx,ry,rz)=>put(m,new THREE.BoxGeometry(sx,sy,sz),x,y,z,rx,ry,rz);
+const HIDE_OLD=[];
+const box=(m,sx,sy,sz,x,y,z,rx,ry,rz)=>put(m,KIT.cbox(sx,sy,sz,m),x,y,z,rx,ry,rz);
 const cyl=(m,r,l,x,y,z,rx,ry,rz)=>put(m,new THREE.CylinderGeometry(r,r,l,16),x,y,z,rx,ry,rz);
 function bar(m,a,b,t1,t2){const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length();const g=new THREE.BoxGeometry(t1,t2,L);
   tmpQ.setFromUnitVectors(V(0,0,1),d.normalize());tmpM.compose(tmpP.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),tmpQ,ONE);g.applyMatrix4(tmpM);(B[m+BG]||=[]).push(g);}
@@ -268,11 +273,11 @@ function label(text,x,y,z,cls='lab',parent=scene){const el=document.createElemen
 
 /* ---------- building: high-bay AIRROB area (roof 9,300 falling to 8,300), shown cut away on the open sides ---------- */
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,44),new THREE.MeshStandardMaterial({map:floorTex,roughness:.92}));
-floor.rotation.x=-Math.PI/2; floor.position.set(AREA_W/2,0,4); floor.receiveShadow=true; scene.add(floor);
+floor.rotation.x=-Math.PI/2; floor.position.set(AREA_W/2,0,4); floor.receiveShadow=true; scene.add(floor); HIDE_OLD.push(floor);
 const wallM=new THREE.MeshStandardMaterial({map:wallTex,roughness:.85});
 function wallPoly(pts){const sh=new THREE.Shape();sh.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))sh.lineTo(p[0],p[1]);return new THREE.ShapeGeometry(sh);}
-{const g=wallPoly([[0,0],[AREA_W,0],[AREA_W,8.3],[0,9.3]]);const m=new THREE.Mesh(g,wallM);m.receiveShadow=true;scene.add(m);}                 // back wall (faces +z)
-{const g=wallPoly([[-AREA_D,0],[0,0],[0,9.3],[-AREA_D,9.3]]);const m=new THREE.Mesh(g,wallM);m.rotation.y=Math.PI/2;m.position.x=0;m.receiveShadow=true;scene.add(m);} // left wall (faces +x)
+{const g=wallPoly([[0,0],[AREA_W,0],[AREA_W,8.3],[0,9.3]]);const m=new THREE.Mesh(g,wallM);m.receiveShadow=true;scene.add(m);HIDE_OLD.push(m);}                 // back wall (faces +z)
+{const g=wallPoly([[-AREA_D,0],[0,0],[0,9.3],[-AREA_D,9.3]]);const m=new THREE.Mesh(g,wallM);m.rotation.y=Math.PI/2;m.position.x=0;m.receiveShadow=true;scene.add(m);HIDE_OLD.push(m);} // left wall (faces +x)
 {const g=wallPoly([[0,0],[AREA_D,0],[AREA_D,8.3],[0,8.3]]);const m=new THREE.Mesh(g,wallM);m.rotation.y=-Math.PI/2;m.position.set(AREA_W,0,0);m.receiveShadow=true;scene.add(m);} // right wall (faces -x)
 box('yellow',AREA_W,0.004,0.06,AREA_W/2,0.003,AREA_D); box('yellow',0.06,0.004,AREA_D,0.03,0.003,AREA_D/2);
 // roller shutter in the right wall (position along the wall assumed), with its 200 mm cover box
@@ -378,16 +383,16 @@ for(const x of COLX) box('t2',0.6,0.008,0.6,x,0.005,ZU+0.02); box('t2',0.6,0.008
 for(const x of COLX) for(const z of [STOPZ[0],AISLE[1],STOPZ[1]]) box('t3',0.6,0.008,0.6,x,0.004,z);
 hit({title:'Magic carpets',rows:[['Type 1','16'],['Type 2','12'],['Type 3','15']],note:'Floor tiles the floorbots read to find their way. The counts are from the drawing; where each one lies here is my layout.'},10.0,0.05,1.4,9.6,0.02,5.75);
 // operator
-const PM={dk:std(0x2a3140,.8),vest:std(0x2f7d55,.6),skin:std(0xb98c68,.7)};
+const PM={dk:std(0x2a3140,.8),vest:std(0x2f7d55,.6),skin:std(0x9a6a48,.6)};
 const op=new THREE.Group();{const add=(geo,m,x,y,z,sx=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.x=sx;o.castShadow=true;op.add(o);return o;};
   const lgG=new THREE.CapsuleGeometry(0.075,0.62,4,10),arm=new THREE.CapsuleGeometry(0.05,0.5,4,8);
-  add(lgG,PM.dk,0,0.43,-0.1);add(lgG,PM.dk,0,0.43,0.1);add(new THREE.CapsuleGeometry(0.17,0.38,4,12),PM.vest,0,1.2,0,0.75);
-  op.userData.arm=add(arm,PM.dk,0.05,1.17,-0.23);add(arm,PM.dk,0,1.17,0.23);add(new THREE.SphereGeometry(0.11,16,12),PM.skin,0,1.62,0);}
+  add(lgG,PM.dk,0,0.43,-0.1);add(lgG,PM.dk,0,0.43,0.1);add(KIT.TORSO,PM.vest,0,1.2,0);
+  op.userData.arm=add(arm,PM.dk,0.05,1.17,-0.23);add(arm,PM.dk,0,1.17,0.23);add(KIT.HEAD,PM.skin,0,1.64,0);add(KIT.HAIR,KIT.HAIRM,0,1.64,0);}
 op.position.set(0.62,0,WS.cz); scene.add(op);
 
 /* ---------- merge static geometry ---------- */
 const cutG=new THREE.Group(); scene.add(cutG);
-for(const k in B){const [mat,grp]=k.split('|');const m=new THREE.Mesh(mergeGeometries(B[k]),M[mat]);m.castShadow=!mat.startsWith('t');m.receiveShadow=true;(grp?cutG:scene).add(m);}
+for(const k in B){const [mat,grp]=k.split('|');const m=new THREE.Mesh(mergeGeometries(B[k]),M[mat]);K.ao(k,m);m.castShadow=!mat.startsWith('t');m.receiveShadow=true;(grp?cutG:scene).add(m);}
 for(const k in B) delete B[k];
 rowMeshes[2].push(cutG);
 
@@ -492,6 +497,7 @@ function placeBot(b){b.g.position.set(b.x,0,b.z);b.g.rotation.y=b.yaw;}
 BOTS.forEach(placeBot);
 function giveTote(b,mesh){mesh.position.set(0,YB+TH/2,0);mesh.rotation.set(0,Math.PI/2,0);b.g.add(mesh);b.tote=mesh;}
 
+K.dress(HIDE_OLD); K.unseed();
 /* ---------- simulation ----------
    Floorbot round: the lower corridor lane east → up the east end → the upper lane west → turn up a bay column under the racks to
    the stop of the AIRROB it is assigned to → the AIRROB takes its tote (if any), stores it, fetches the next tote and conveys it onto
@@ -623,7 +629,7 @@ dimLabel('Tote 580 × 450 × 370',BAYC(5),RH+0.5,2.5);
 let visA=1, autoDim=false;
 function fit(pos,tgt){const k=visA<0.9?1.4:visA<1.25?Math.pow(1.25/visA,0.85):1;return [tgt.clone().add(pos.clone().sub(tgt).multiplyScalar(k)),tgt];}
 const VIEWS={
-  overview:()=>visA<0.9?[V(25,18.5,23),V(7.0,3.6,2.4)]:fit(V(-6.4,10.8,19.0),V(7.4,3.1,3.0)),
+  overview:()=>visA<0.9?[V(25,18.5,23),V(7.0,3.6,2.4)]:fit(V(4.2,4.8,20.2),V(7.2,3.8,3.0)),
   plan:()=>{const t=Math.tan(10*Math.PI/180);if(visA<0.9){const d=Math.max(9.6/t,4.9/(t*visA));return [V(7.99,d,3.3),V(8.0,0,3.3),20];}const d=Math.max(4.9/t,9.9/(t*visA));return [V(7.6,d,3.31),V(7.6,0,3.3),20];},
   station:()=>fit(V(5.4,3.4,10.6),V(2.5,0.55,5.8)),
   under:()=>[V(COLX[2]+0.75,0.42,6.4),V(COLX[2]-0.15,0.34,0.6)],
@@ -734,13 +740,14 @@ function loop(){
   if(selObj&&selBox.visible) selBox.setFromObject(selObj);
   controls.update();
   {const ppm=innerHeight/(2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));LC.toggle('far',ppm<28);LC.toggle('vfar',ppm<10);}
+  K.tick(camera,rdt);
   renderer.render(scene,camera); labelR.render(scene,camera);
   uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();occlude();}
   if(first){first=false;$('#load').classList.add('gone');}
   requestAnimationFrame(loop);
 }
 loop();
-}catch(err){console.error(err);const l=document.getElementById('load');l.classList.remove('gone');l.textContent='The 3D model could not start: '+err.message;}
+}catch(err){console.error(err);const l=document.getElementById('load');l.classList.remove('gone');l.innerHTML='<div>The 3D model could not start on this device.<br><br><a href="jaya-grocer-light.html" style="color:#5F7A61">Open the light version</a></div>';}
 </script>
 </body>
 </html>
