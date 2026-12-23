@@ -14,7 +14,8 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 
 | Site | Model | Opened as |
 |---|---|---|
-| JIFEE wheel sorter | `sites/jifee.html` | `sites/jifee.html#embed` (portal header shows the title) |
+| JIFEE wheel sorter, realistic simulator (model, floor light and reflections made in Blender from the layout drawing and site photos; files in `sites/jifee/`) | `sites/jifee.html` | `sites/jifee.html#embed` (portal header shows the title) |
+| JIFEE light version for slower devices (the first model) | `sites/jifee-light.html` | from the link at the bottom of the JIFEE panel |
 | NINSO AirRob + T-sort + seeding, layout V22 | `sites/ninso.html` | as is (keeps its own layout switch) |
 | NINSO previous layout V21 | `sites/ninso-v21.html` | from the V22 model's layout switch |
 | AD Trends wheel sorter | `sites/ad-trends.html` | `sites/ad-trends.html#embed` |
