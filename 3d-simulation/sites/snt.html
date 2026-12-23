@@ -405,28 +405,39 @@ for(const z of [TS.z0+0.03,TS.z1-0.03]) box('black',TS.x1,0.16,0.05,TS.x1/2,TS.h
 for(const x of [TS.x0+0.03,TS.x1-0.03]) box('black',0.05,0.16,TS.z1-TS.z0,x,TS.h-0.11,TSZ);
 for(let x=0.1;x<=TS.x1-0.05;x+=1.1) for(const z of [TS.z0+0.08,TS.z1-0.08]){box('black',0.06,TS.h-0.12,0.06,x,(TS.h-0.12)/2,z);box('black',0.14,0.01,0.14,x,0.005,z);}
 for(let x=0.1;x<=TS.x1;x+=2.2) box('black',0.05,0.05,TS.z1-TS.z0-0.2,x,0.25,TSZ);
-hit({title:'Tsort deck',rows:[['Size','22,000 × 2,200 mm'],['Deck height (est.)','about 750 mm'],['Robots','18 (estimate)'],['Speed (est.)','2.0 m/s']],note:'Robots run a loop on the deck: east along the north edge, west along the south edge. Each one is loaded at a station, runs to its chute and tips its tray to drop the parcel.'},TS.x1,0.3,TS.z1-TS.z0,TS.x1/2,TS.h-0.15,TSZ);
-// blue chutes: 450 mm wide, 1,000 mm deep, sloping down from the deck edge to a front wall where the parcels collect
-const TCH=[];
-function chuteRow(x0,n,side){const edge=side<0?TS.z0:TS.z1, outer=edge+side*1.0, zm=(edge+outer)/2, th=side<0?-0.29:0.29, len=n*0.45;
-  for(let i=0;i<n;i++){const xc=x0+0.225+i*0.45;box('chute',0.44,0.012,1.044,xc,0.57,zm,th,0,0);TCH.push({x:xc,side,edge,outer,n:0,pend:0,full:false,tf:0,clr:0});}
-  for(let k=0;k<=n;k++) box('chute',0.012,0.16,1.044,x0+k*0.45,0.65,zm,th,0,0);
-  box('chute',len,0.26,0.014,x0+len/2,0.5,outer); box('chute',len,0.03,0.06,x0+len/2,0.64,outer+side*0.02);
-  for(let x=x0+0.08;x<=x0+len;x+=0.9) box('black',0.05,0.4,0.05,x,0.2,outer-side*0.06);
-  box('black',len,0.04,0.04,x0+len/2,0.1,outer-side*0.06);
-  hit({title:'Tsort chutes',rows:[['Row',side<0?'north side of the deck':'south side of the deck'],['Chutes',String(n)+' × 450 mm'],['Depth','1,000 mm']],note:'Each chute is one destination. A robot stops beside it and tips its tray; the parcel slides down to the front wall, where it is picked out by hand.'},len,0.5,1.0,x0+len/2,0.55,zm);}
+hit({title:'Tsort deck',rows:[['Size','22,000 × 2,200 mm'],['Deck height (est.)','about 750 mm'],['Robots','18 (estimate)'],['Speed (est.)','about 1.5 m/s, from the site video']],note:'Loaded robots run along the two edge lanes, beside the chutes and the 3D sorter. Empty robots come back to the station down the middle lane and wait there for a free loading spot.'},TS.x1,0.3,TS.z1-TS.z0,TS.x1/2,TS.h-0.15,TSZ);
+// blue chutes: 450 mm wide, 1,000 mm deep, sloping from the deck edge down to a short lip over an open carton on the floor
+const TCH=[], CBOX=[];
+function chuteRow(x0,n,side){const edge=side<0?TS.z0:TS.z1, outer=edge+side*1.0, zm=edge+side*0.43, th=side*0.396, len=n*0.45;
+  for(let i=0;i<n;i++){const xc=x0+0.225+i*0.45;box('chute',0.44,0.012,0.932,xc,0.58,zm,th,0,0);box('chute',0.44,0.012,0.16,xc,0.392,edge+side*0.93);
+    TCH.push({x:xc,side,edge,outer,n:0,pend:0,full:false,tf:0,clr:0});CBOX.push([xc,0,outer+side*0.1]);box('grey',0.07,0.006,0.05,xc,TS.h+0.004,edge-side*0.05);}
+  for(let k=0;k<=n;k++) box('chute',0.012,0.15,0.932,x0+k*0.45,0.655,zm,th,0,0);
+  for(let x=x0+0.02;x<=x0+len+0.01;x+=0.9){box('black',0.05,0.36,0.05,x,0.18,outer-side*0.16);box('black',0.04,0.04,0.8,x,0.1,edge+side*0.42);box('black',0.04,0.04,0.93,x,0.5,zm,th,0,0);}
+  box('black',len,0.04,0.04,x0+len/2,0.1,outer-side*0.16);
+  hit({title:'Tsort chutes',rows:[['Row',side<0?'north side of the deck':'south side of the deck'],['Chutes',String(n)+' × 450 mm'],['Depth','1,000 mm'],['Below each chute','one open carton on the floor']],note:'Each chute is one destination. A robot stops beside it and tips its tray; the parcel slides down the chute straight into the carton. A full carton is taken away and replaced by hand.'},len,0.8,1.4,x0+len/2,0.42,edge+side*0.7);}
 chuteRow(2.26,17,-1); chuteRow(12.1,17,-1); chuteRow(2.26,24,1);
 TCH.forEach((c,i)=>c.name='T'+String(i+1).padStart(2,'0'));
-const CHCAP=5, chFill=makeFill(TCH.length*CHCAP);
-const chSlot=TCH.map(()=>Array.from({length:CHCAP},(_,k)=>({dx:rnd(-0.08,0.08),l:rnd(0.14,0.28),w:rnd(0.1,0.2),h:rnd(0.05,0.13),ry:rnd(-0.4,0.4),k})));
-function chutePos(c,k){const d=0.13+k*0.14;return V(c.x+chSlot[TCH.indexOf(c)][k].dx,0.42+d*0.3,c.outer-c.side*d);}
-function drawChute(c){const ci=TCH.indexOf(c);for(let k=0;k<CHCAP;k++){const s=chSlot[ci][k],p=chutePos(c,k);setSlot(chFill,ci*CHCAP+k,k<c.n,p.x,p.y+s.h/2+0.01,p.z,s.w,s.h,s.l,s.ry);}}
+const CHCAP=12, chFill=makeFill(TCH.length*CHCAP);
+const chSlot=TCH.map(()=>Array.from({length:CHCAP},()=>({dx:rnd(-0.02,0.02),l:rnd(0.12,0.19),w:rnd(0.11,0.17),h:rnd(0.05,0.09),ry:rnd(-0.3,0.3)})));
+function chutePos(c,k){const q=k%4,lay=k/4|0;return V(c.x+(q%2?0.095:-0.095)+chSlot[TCH.indexOf(c)][k].dx,0.02+lay*0.095,c.outer+c.side*0.1+(q<2?-0.1:0.1));}
+function drawChute(c){const ci=TCH.indexOf(c);for(let k=0;k<CHCAP;k++){const s=chSlot[ci][k],p=chutePos(c,k);setSlot(chFill,ci*CHCAP+k,k<c.n,p.x,p.y+s.h/2,p.z,s.w,s.h,s.l,s.ry);}}
+{const P=[];const add=(sx,sy,sz,x,y,z,rx=0,rz=0)=>{const g=new THREE.BoxGeometry(sx,sy,sz);if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz);g.translate(x,y,z);P.push(g);};
+  add(0.4,0.01,0.42,0,0.008,0);for(const q of [-1,1]){add(0.01,0.36,0.42,q*0.2,0.18,0);add(0.4,0.36,0.01,0,0.18,q*0.21);}
+  const im=new THREE.InstancedMesh(mergeGeometries(P),std(0xb8935f,.9),CBOX.length);CBOX.forEach((b,i)=>im.setMatrixAt(i,tmpM.makeTranslation(...b)));im.castShadow=im.receiveShadow=true;scene.add(im);
+  const fl=new THREE.InstancedMesh(new THREE.BoxGeometry(0.39,0.008,0.17),std(0xc7a36d,.9),CBOX.length);                       // outer flap, folded up
+  CBOX.forEach((b,i)=>{const sd=TCH[i].side;tmpE.set(sd*0.35,0,0);tmpQ.setFromEuler(tmpE);tmpQ.multiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI/2));tmpM.compose(tmpP.set(b[0],0.435,b[2]+sd*0.24),tmpQ,V(1,1,1));fl.setMatrixAt(i,tmpM);});fl.castShadow=true;scene.add(fl);}
+// control cabinet on its stand, between station 02 and the north chutes
+for(const x of [19.98,20.62]) box('black',0.06,1.9,0.06,x,0.95,7.72); for(const y of [0.25,0.75]) box('black',0.64,0.05,0.05,20.3,y,7.72); box('alu',0.6,0.75,0.2,20.3,1.4,7.72);
+hit({title:'Control cabinet',rows:[['Position','north side, between station 02 and the first chute']],note:'Grey cabinet on a stand, as in the site video.'},0.7,1.9,0.3,20.3,0.95,7.72);
 // charging station in the gap of the north chute row
 box('black',0.5,0.62,0.36,11.0,0.31,7.65); box('chg',0.64,0.34,0.44,11.0,0.79,7.65); box('grey',0.5,0.006,0.4,11.0,TS.h+0.003,8.25);
 label('Charging station',11.0,1.35,7.65,'clab');
 hit({title:'Charging station',rows:[['Position','north side of the deck, in the gap between the chute rows']],note:'Shown as on the layout. In the simulation the robots do not stop to charge.'},0.7,0.5,0.6,11.0,0.8,7.7);
 // induction stations 01 (west end) and 02 (east end): frame and canopy over the deck end, screen, cameras, console, operator
+const CART=[];                                                            // static cartons on pallets: [x,y,z,w,h,d]
 const numTex=n=>ctex(256,128,(g,w,h)=>{g.fillStyle='#f6b70f';g.fillRect(0,0,w,h);g.fillStyle='#3d3f42';g.fillRect(0,0,74,h);g.fillStyle='#2b2d30';g.font='800 74px Montserrat,sans-serif';g.textAlign='center';g.fillText(n,170,92);});
+const tsSignTex=(w,h,a,b)=>ctex(w,h,(g,W,H)=>{g.fillStyle='#d3d7dc';g.fillRect(0,0,W,H);g.fillStyle='#4b5057';g.textAlign='center';g.font='700 '+a+'px Montserrat,sans-serif';if(b){g.fillText('T-Sort & 3D',W/2,H*0.36);g.font='600 '+(a*0.42)+'px Montserrat,sans-serif';g.fillText('SORTING SOLUTIONS',W/2,H*0.53);}g.fillStyle='#16215e';g.font='800 '+(b||a)+'px Montserrat,sans-serif';g.fillText('SNT',W/2,b?H*0.86:H*0.68);});
+const SIGNM=new THREE.MeshStandardMaterial({map:tsSignTex(512,276,64,70),roughness:.6}), SIGNM2=new THREE.MeshStandardMaterial({map:tsSignTex(512,135,84),roughness:.6});
 const TST=[];
 function station(xEnd,dir,num){const xo=xEnd+dir*0.18, xi=xEnd-dir*0.95, z0=TS.z0-0.12, z1=TS.z1+0.12;
   for(const x of [xo,xi]) for(const z of [z0,z1]) box('black',0.07,2.55,0.07,x,1.275,z);
@@ -436,14 +447,16 @@ function station(xEnd,dir,num){const xo=xEnd+dir*0.18, xi=xEnd-dir*0.95, z0=TS.z
   for(const z of [TSZ-0.35,TSZ+0.35]) box('red',0.12,0.08,0.1,xEnd-dir*0.45,2.5,z);
   box('black',0.04,0.34,0.55,xo-dir*0.02,1.55,TS.z0+0.25); box('black',0.03,0.6,0.03,xo,1.2,TS.z0+0.25);
   box('black',0.58,0.95,0.6,xEnd+dir*0.55,0.475,TS.z0-0.75); box('black',0.06,0.34,0.5,xEnd+dir*0.55,1.25,TS.z0-0.75);
-  const p=person(xEnd+dir*0.38,TSZ,dir>0?Math.PI:0,true);
-  const st={num,x:xEnd,dir,op:p,busy:false,name:'Station '+num};TST.push(st);
+  for(const f of [-1,1]){const b=new THREE.Mesh(new THREE.PlaneGeometry(1.15,0.62),SIGNM);b.position.set((xo+xi)/2,2.18,f<0?z0-0.045:z1+0.045);b.rotation.y=f<0?Math.PI:0;scene.add(b);}
+  {const b=new THREE.Mesh(new THREE.PlaneGeometry(1.9,0.5),SIGNM2);b.position.set(xi-dir*0.045,2.3,TSZ);b.rotation.y=dir>0?-Math.PI/2:Math.PI/2;scene.add(b);}
+  const p=person(xEnd-dir*0.5,TS.z1+0.34,Math.PI/2,true);
+  for(const [dx,h] of [[0.75,1.5],[1.45,1.2]]) palletStack(xEnd+dir*(dx-0.1),TS.z1+1.0,0.62,0.8,h);
+  const st={num,x:xEnd,dir,op:p,busy:false,cur:null,slot:[null,null,null],name:'Station '+num};TST.push(st);
   label('Station '+num,xEnd+dir*0.3,3.1,TSZ,'clab');
-  hit({title:'Induction station '+num,rows:[['Position',dir<0?'west end of the deck':'east end of the deck'],['Operator','1']],note:'The operator puts one parcel on each robot that stops here; cameras over the deck read its label and the system gives the robot its chute.',st},1.4,2.6,2.6,xEnd+dir*0.1,1.3,TSZ);
+  hit({title:'Induction station '+num,rows:[['Position',dir<0?'west end of the deck':'east end of the deck'],['Loading spots','2, one on each side of the deck end'],['Operator','1']],note:'A robot waits in the middle lane until a loading spot is free, moves across to it and turns. The operator puts one parcel on it, cameras over the deck read the label, and the robot leaves for its chute.',st},1.4,2.6,2.6,xEnd+dir*0.1,1.3,TSZ);
   return st;}
 station(TS.x0,-1,'01'); station(TS.x1,1,'02');
 // B2B pallets
-const CART=[];                                                            // static cartons on pallets: [x,y,z,w,h,d]
 function palletStack(x,z,wx,wz,hmax){box('wood',wx,0.14,wz,x,0.07,z);let y=0.14;const n=Math.max(1,Math.round(hmax/0.3));
   for(let i=0;i<n;i++){const h=rnd(0.22,0.36);for(const dx of [-wx/4,wx/4])for(const dz of [-wz/4,wz/4]){if(Math.random()<0.12&&i===n-1)continue;CART.push([x+dx,y+h/2,z+dz,wx/2-0.02,h-0.01,wz/2-0.02]);}y+=h;}}
 for(const xc of [6.9,9.7,12.4,15.1]) palletStack(xc,16.15,1.2,0.8,rnd(0.6,1.2));
@@ -482,15 +495,13 @@ function drawCrate(c){const ci=CRATES.indexOf(c);for(let k=0;k<CRCAP;k++){const 
 
 // robots: black base with a yellow body and a yellow tray that tips sideways
 const TRG={base:new THREE.BoxGeometry(0.46,0.09,0.36),body:new THREE.BoxGeometry(0.42,0.07,0.33),wheel:(()=>{const g=new THREE.CylinderGeometry(0.045,0.045,0.03,14);g.rotateX(Math.PI/2);return g;})(),
-  tray:(()=>{const P=[new THREE.BoxGeometry(0.46,0.02,0.36)];for(const s of [-1,1]){const g=new THREE.BoxGeometry(0.02,0.07,0.36);g.translate(s*0.22,0.035,0);P.push(g);}const g=new THREE.BoxGeometry(0.46,0.07,0.02);g.translate(0,0.035,0.17);P.push(g);return mergeGeometries(P);})()};
+  // tray: high wall at the back, ends that slope down, open on the side it tips to
+  tray:(()=>{const P=[new THREE.BoxGeometry(0.46,0.02,0.36).toNonIndexed()];const w=new THREE.BoxGeometry(0.46,0.13,0.02);w.translate(0,0.065,0.17);P.push(w.toNonIndexed());
+    const sh=new THREE.Shape();sh.moveTo(-0.18,0);sh.lineTo(0.18,0);sh.lineTo(0.18,0.13);sh.lineTo(0.05,0.11);sh.lineTo(-0.18,0.03);sh.closePath();
+    for(const q of [-1,1]){const g=new THREE.ExtrudeGeometry(sh,{depth:0.015,bevelEnabled:false});g.rotateY(-Math.PI/2);g.translate(q*0.2225+0.0075,0,0);P.push(g.index?g.toNonIndexed():g);}return mergeGeometries(P);})()};
 const TR=[];
-const TL={xw:0.45,xe:21.55,zn:8.42,zs:9.78};
-const TSEG=[[TL.xw,TL.zs,TL.xw,TL.zn,Math.PI/2],[TL.xw,TL.zn,TL.xe,TL.zn,0],[TL.xe,TL.zn,TL.xe,TL.zs,-Math.PI/2],[TL.xe,TL.zs,TL.xw,TL.zs,Math.PI]].map(([x0,z0,x1,z1,yaw])=>({x0,z0,x1,z1,yaw,L:Math.hypot(x1-x0,z1-z0)}));
-let LT=0; for(const g of TSEG){g.s0=LT;LT+=g.L;}
-function tpos(s){s=((s%LT)+LT)%LT;for(const g of TSEG){if(s<=g.s0+g.L+1e-9){const u=(s-g.s0)/g.L;return {x:lerp(g.x0,g.x1,u),z:lerp(g.z0,g.z1,u),yaw:g.yaw};}}return {x:TSEG[0].x0,z:TSEG[0].z0,yaw:TSEG[0].yaw};}
-TST[0].s=TSEG[0].s0+TSEG[0].L/2; TST[1].s=TSEG[2].s0+TSEG[2].L/2;
-const sN=x=>TSEG[1].s0+(x-TL.xw), sS=x=>TSEG[3].s0+(TL.xe-x);
-TCH.forEach(c=>c.s=c.side<0?sN(c.x):sS(c.x)); LIFTS.forEach(l=>l.s=sS(l.xc));
+// traffic: three lanes. 0 = north edge (westbound), 1 = middle (eastbound), 2 = south edge (westbound)
+const LZN=[8.42,9.1,9.78], LDIR=[-1,1,-1], TXW=0.5, TXE=21.5, XHOLD=20.75;
 const NTR=18;
 for(let i=0;i<NTR;i++){
   const g=new THREE.Group();scene.add(g);
@@ -499,27 +510,27 @@ for(let i=0;i<NTR;i++){
   const tray=new THREE.Group();tray.position.y=0.19;g.add(tray);mkMesh(TRG.tray,M.tsY,0,0,0,tray);
   const hb=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.4,0.4),HIDE);hb.position.y=0.18;g.add(hb);hits.push(hb);
   const el=document.createElement('div');el.className='tag ts';el.textContent='R'+(i+1);const tag=new CSS2DObject(el);tag.position.set(0,0.55,0);g.add(tag);OCC.push(tag);
-  const r={i,name:'Tsort robot '+(i+1),g,tray,el,s:i*LT/NTR,state:'run',t:0,parcel:null,dest:null,tilt:0,yawV:0,done:0,released:false,why:'Heading to a station'};
+  const r={i,name:'Tsort robot '+(i+1),g,tray,el,x:i<9?20.2-i*2.1:19.4-(i-9)*2.1,z:LZN[i<9?0:2],lane:i<9?0:2,tl:-1,home:i%2,slot:0,wait:0,yaw:0,state:'run',t:0,parcel:null,dest:null,tilt:0,yawV:0,done:0,released:false,why:'Heading to a station'};
   hb.userData.info={kind:'tsr',r}; TR.push(r);
 }
 let tsN=0, ts3=0, tsLog=[], loadTime=2.4;
-const TSV=2.0, TSP=0.72;
-function nextStation(s){let best=null,bd=1e9;for(const st of TST){let d=((st.s-s)%LT+LT)%LT;if(d<1e-6)d=0;if(d<bd){bd=d;best=st;}}return [best,bd];}
+const TSV=1.5, TSP=0.7, XV=1.0;
 function liftAvail(l){return CRATES.filter(c=>c.lift===l.i&&!c.full).reduce((a,c)=>a+Math.max(0,CRCAP-c.n-c.pend),0)>l.pend;}
-function loadRobot(r){
+function loadRobot(r,side){                                             // side: -1 north, 1 south, 0 any
   const opts=[];let W=0;
-  for(const c of TCH) if(!c.full&&c.n+c.pend<CHCAP){opts.push({c,w:1});W+=1;}
-  for(const l of LIFTS) if(liftAvail(l)){opts.push({l,w:3.5});W+=3.5;}
+  for(const c of TCH) if(side!==-c.side&&(side||c.x>4.4)&&!c.full&&c.n+c.pend<CHCAP){opts.push({c,w:1});W+=1;}
+  if(side>=0) for(const l of LIFTS) if(liftAvail(l)){opts.push({l,w:3.5});W+=3.5;}
   let u=Math.random()*W,o=opts[opts.length-1];for(const x of opts){u-=x.w;if(u<=0){o=x;break;}}
   const m=mkParcel(false);m.scale.set(m.userData.l,m.userData.h,m.userData.w);m.position.set(0,0.02+m.userData.h/2,0);r.tray.add(m);r.parcel=m;
-  if(o&&o.c){o.c.pend++;r.dest={kind:'ch',c:o.c,s:o.c.s};r.why='Taking '+parcelName(m)+' to chute '+o.c.name;}
-  else if(o){o.l.pend++;r.dest={kind:'lift',l:o.l,s:o.l.s};r.why='Taking '+parcelName(m)+' to '+o.l.name;}
-  else {r.dest={kind:'ch',c:TCH[0],s:TCH[0].s};TCH[0].pend++;}
+  if(o&&o.c){o.c.pend++;r.dest={kind:'ch',c:o.c,x:o.c.x,lane:o.c.side<0?0:2};r.why='Taking '+parcelName(m)+' to chute '+o.c.name;}
+  else if(o){o.l.pend++;r.dest={kind:'lift',l:o.l,x:o.l.xc,lane:2};r.why='Taking '+parcelName(m)+' to '+o.l.name;}
+  else {const c=TCH.find(q=>side!==-q.side&&q.x>4.4);c.pend++;r.dest={kind:'ch',c,x:c.x,lane:c.side<0?0:2};}
 }
 function releaseTS(r){const m=r.parcel;r.parcel=null;const d=r.dest;tsN++;tsLog.push(simT);
-  if(d.kind==='ch'){const c=d.c,k=Math.min(c.n+c.pend-1,CHCAP-1);flyParcel(m,chutePos(c,Math.max(0,Math.min(c.n,CHCAP-1))).add(V(0,m.userData.h/2+0.02,0)),0.42,0.06,()=>{c.pend--;c.n++;if(c.n>=CHCAP&&!c.full){c.full=true;c.tf=simT;c.clr=rnd(16,34);}drawChute(c);});}
+  if(d.kind==='ch'){const c=d.c;flyParcel(m,V(c.x,0.72,c.edge+c.side*0.2),0.25,0.03,()=>flyParcel(m,V(c.x,0.46,c.outer-c.side*0.02),0.4,0,()=>flyParcel(m,chutePos(c,Math.min(c.n,CHCAP-1)).add(V(0,0.04,0)),0.2,0,()=>{
+    c.pend--;c.n=Math.min(CHCAP,c.n+1);if(c.n>=CHCAP&&!c.full){c.full=true;c.tf=simT;c.clr=rnd(8,18);}drawChute(c);})));}
   else {const l=d.l;l.state='recv';flyParcel(m,V(l.xc,TS.h+0.02+m.userData.h/2,LZ),0.36,0.05,()=>{l.pend--;liftReceive(l,m);});}
-  r.why='Heading to a station'; r.done++;}
+  r.done++; sendHome(r);}
 function liftReceive(l,m){const opts=CRATES.filter(c=>c.lift===l.i&&!c.full&&c.n+c.pend<CRCAP);const c=opts.length?pick(opts):CRATES.find(c=>c.lift===l.i);
   c.pend++;l.crate=c;m.position.set(0,0.01+m.userData.h/2,0);m.rotation.set(0,0,0);m.scale.set(m.userData.w,m.userData.h,m.userData.l);l.tray.add(m);l.parcel=m;l.state='up';}
 function stepLift(l,dt){
@@ -529,30 +540,57 @@ function stepLift(l,dt){
     if(l.t>=0.65){l.tray.rotation.z=0;l.state='down';}}
   else if(l.state==='down'){l.y=Math.max(TS.h,l.y-1.1*dt);if(l.y<=TS.h+1e-4){l.state='idle';l.crate=null;}}
   l.car.position.y=l.y;}
+const inLane=(o,l)=>o.lane===l||o.tl===l;
+function sendHome(r){const n=[0,0];for(const o of TR)if(o!==r&&!o.parcel)n[o.home]++;                    // nearer station, unless more empty robots are already going there
+  r.home=n[0]>=5||(TXE-r.x)/TSV+2.6*n[1]<(r.x-TXW)/TSV+2.6*n[0]?1:0; r.wait=0;}
+const slotFree=(r,l)=>!TST[1].slot[l]&&!TR.some(o=>o!==r&&inLane(o,l)&&o.x>XHOLD-0.05);
+function gapAhead(r,l){let g=1e9;for(const o of TR)if(o!==r&&inLane(o,l)){const d=(o.x-r.x)*LDIR[l];if(d>0&&d<g)g=d;}return g;}
+function laneClear(r,l){for(const o of TR)if(o!==r&&inLane(o,l)){const d=(o.x-r.x)*LDIR[l];if(d>=0?d<TSP:-d<(o.moving?TSP+0.25:TSP))return false;}return true;}
+function tsDrive(r,x,dt){const dir=LDIR[r.lane],dist=Math.max(0,(x-r.x)*dir),mv=Math.max(0,Math.min(TSV*dt,dist,gapAhead(r,r.lane)-TSP));r.x+=mv*dir;r.moving=mv>1e-6;return dist-mv<1e-6;}
+function tsCross(r,l){if(!laneClear(r,l))return false;r.tl=l;r.state='cross';r.moving=true;return true;}
+const faceDest=r=>r.dest.lane===0?0:Math.PI;                                                            // open side of the tray towards the chutes it will use
 function stepTS(dt){
-  const R=TR.slice().sort((a,b)=>a.s-b.s);for(let i=0;i<R.length;i++)R[i].lead=R[(i+1)%R.length];
-  for(const r of TR){
-    if(r.state==='load'){r.t-=dt;if(r.t<=0){loadRobot(r);r.state='run';r.st.busy=false;r.st=null;}continue;}
+  for(const r of TR){ r.moving=false;
+    if(r.state==='cross'){const z=LZN[r.tl],d=z-r.z;r.yaw=Math.abs(d)<0.12?r.yaw:(d>0?-Math.PI/2:Math.PI/2);r.moving=true;r.z+=Math.sign(d)*Math.min(XV*dt,Math.abs(d));
+      if(Math.abs(z-r.z)<1e-6){r.z=z;r.lane=r.tl;r.tl=-1;r.state='run';r.t=0.3;r.yaw=r.parcel?faceDest(r):(r.lane===2?Math.PI:0);}continue;}
+    if(r.state==='load'){const st=r.st;if(r.t>0){r.t-=dt;continue;}                                      // settle and turn, then wait for the operator
+      if(!st.cur){st.cur=r;st.busy=true;r.lt=loadTime*rnd(0.8,1.25);r.why='Being loaded at '+st.name;}
+      if(st.cur===r){r.lt-=dt;if(r.lt<=0){loadRobot(r,st.dir>0?(r.lane===0?-1:1):0);r.yaw=faceDest(r);r.state='run';r.t=0;r.wait=0;r.round=false;st.cur=null;st.busy=false;}}
+      continue;}
+    if(r.slot&&r.st&&r.parcel&&(r.st.dir>0?r.x<XHOLD:r.lane===1)){r.st.slot[r.slot-1]=null;r.slot=0;r.st=null;}
     if(r.state==='waitLift'){if(r.dest.l.state==='idle'){r.state='drop';r.t=0;r.dest.l.state='recv';}continue;}
-    if(r.state==='drop'){r.t+=dt;r.tilt=r.t<0.25?-0.62*r.t/0.25:r.t<0.5?-0.62:r.t<0.75?-0.62*(1-(r.t-0.5)/0.25):0;
-      if(!r.released&&r.t>=0.24){r.released=true;releaseTS(r);}
-      if(r.t>=0.75){r.tilt=0;r.state='run';r.released=false;r.dest=null;}continue;}
-    let target,st=null;
-    if(r.parcel) target=r.dest.s; else {[st]=nextStation(r.s);target=st.s;r.why='Heading to '+st.name;}
-    const dist=((target-r.s)%LT+LT)%LT, gap=r.lead===r?1e9:((r.lead.s-r.s)%LT+LT)%LT-TSP;
-    const mv=Math.max(0,Math.min(TSV*dt,dist,gap));r.s=(r.s+mv)%LT;r.moving=mv>1e-6;
-    if(dist-mv<1e-5){
-      if(st){r.state='load';r.t=loadTime*rnd(0.8,1.25);r.st=st;st.busy=true;r.why='Being loaded at '+st.name;}
-      else if(r.dest.kind==='lift'){if(r.dest.l.state==='idle'){r.state='drop';r.t=0;r.dest.l.state='recv';}else{r.state='waitLift';r.why='Waiting for '+r.dest.l.name;}}
-      else {r.state='drop';r.t=0;}
-    }
+    if(r.state==='drop'){r.t+=dt;const A=-1.05;r.tilt=r.t<0.3?A*r.t/0.3:r.t<0.75?A:r.t<1?A*(1-(r.t-0.75)/0.25):0;
+      if(!r.released&&r.t>=0.28){r.released=true;releaseTS(r);}
+      if(r.t>=1){r.tilt=0;r.state='run';r.released=false;r.dest=null;r.t=0;}continue;}
+    if(r.parcel){const d=r.dest;
+      if(r.lane!==1&&d.x>r.x+1e-4){tsCross(r,1);continue;}                                                // loaded at station 01: out by the middle lane
+      if(r.round){                                                                                        // edge lane was busy at its chute: go round by the station 02 end
+        const e=TST[1];if(!r.slot&&r.x>=XHOLD-1e-6&&slotFree(r,d.lane)){e.slot[d.lane]=r;r.slot=d.lane+1;r.st=e;}
+        if(tsDrive(r,r.slot?TXE:XHOLD,dt)&&r.slot&&tsCross(r,d.lane))r.round=false;
+        continue;}
+      if(!tsDrive(r,d.x,dt))continue;
+      if(r.lane!==d.lane){r.wait+=dt;if(!tsCross(r,d.lane)&&r.wait>4)r.round=true;continue;}
+      if(r.t>0){r.t-=dt;continue;}
+      if(d.kind==='lift'&&d.l.state!=='idle'){r.state='waitLift';r.why='Waiting for '+d.l.name;continue;}
+      r.state='drop';r.t=0;if(d.kind==='lift')d.l.state='recv';continue;}
+    const st=TST[r.home];r.why='Going back to '+st.name;
+    if(r.home===1){
+      if(r.lane!==1&&!r.slot){r.wait+=dt;if(!tsCross(r,1)&&r.wait>2.5){r.home=0;}continue;}               // middle lane busy too long: carry on to station 01
+      if(r.lane===1){
+        if(!r.slot&&r.x>=XHOLD-1e-6){const f=[0,2].filter(l=>slotFree(r,l));if(f.length){const l=pick(f);st.slot[l]=r;r.slot=l+1;r.st=st;}else r.why='Waiting for a loading spot at '+st.name;}
+        if(!r.slot){tsDrive(r,XHOLD,dt);continue;}
+        if(tsDrive(r,TXE,dt))tsCross(r,r.slot-1);
+        continue;}
+      r.state='load';r.t=0.45;r.yaw=r.lane===0?0:Math.PI;continue;}
+    if(r.lane===1){r.home=1;continue;}
+    if(tsDrive(r,TXW,dt)){r.st=st;r.slot=r.lane+1;st.slot[r.lane]=r;r.state='load';r.t=0.45;}
   }
   for(const l of LIFTS) stepLift(l,dt);
   for(const c of TCH) if(c.full&&simT-c.tf>c.clr){c.n=0;c.full=false;drawChute(c);}
   for(const c of CRATES) if(c.full&&simT-c.tf>c.clr){c.n=0;c.full=false;drawCrate(c);}
 }
-function placeTS(rdt){for(const r of TR){const p=tpos(r.s);let d=((p.yaw-r.yawV+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;r.yawV+=d*Math.min(1,rdt*14);
-  r.g.position.set(p.x,TS.h,p.z);r.g.rotation.y=r.yawV;r.tray.rotation.x=r.tilt;}}
+function placeTS(rdt){for(const r of TR){let d=((r.yaw-r.yawV+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;r.yawV+=d*Math.min(1,rdt*9);
+  r.g.position.set(r.x,TS.h,r.z);r.g.rotation.y=r.yawV;r.tray.rotation.x=r.tilt;r.tray.position.y=0.19+0.17*Math.sin(-r.tilt);}}
 
 /* ---------- wheel sorter: spine of swivel wheels with 5 chute positions (two chutes a side), cages, reject, scanner, infeed ---------- */
 const WZM=(WZ0+WZ1)/2;
@@ -1030,7 +1068,7 @@ function renderInfo(){
   else if(i.kind==='bot'){const b=i.bot;title=b.name;rows=[['Now',b.waiting?'Waiting for the way to clear':b.why],['Carrying',b.tote?toteName(b.tote.userData.t):'nothing'],['Round trips',String(b.trips)],['Size','588 × 507 × 216 mm']];
     note='The floorbot drives under the racks to its AIRROB and out to the workstation. Its belt deck takes the tote from the AIRROB tray. The number of floorbots and their routes are assumed.';key=b.name+b.why+b.waiting+(b.tote?1:0)+b.trips;}
   else if(i.kind==='tsr'){const r=i.r;title=r.name;rows=[['Now',r.state==='drop'?'Tipping its parcel':r.why],['Carrying',r.parcel?parcelName(r.parcel):'nothing'],['Parcels delivered',String(r.done)],['Size (est.)','460 × 360 mm']];
-    note='The robot carries one parcel at a time from an induction station to its chute or to a 3D sorter tower, then tips its tray sideways to drop it.';key=r.name+r.why+r.state+r.done;}
+    note='The robot carries one parcel at a time from an induction station to its chute or to a 3D sorter tower, then tips its tray sideways to drop it, and goes back down the middle lane for the next one.';key=r.name+r.why+r.state+r.done;}
   else if(i.kind==='lift'){const L=i.L,cr=CRATES.filter(c=>c.lift===L.i);title=L.name;rows=[['Crates','8 (4 tiers, one each side of the lift)'],['Parcels in crates',String(cr.reduce((a,c)=>a+c.n,0))],['Full crates',String(cr.filter(c=>c.full).length)],['Lift',{idle:'Waiting at deck level',recv:'Taking a parcel',up:'Rising',tip:'Tipping into a crate',down:'Coming down'}[L.state]]];
     note='A robot tips its parcel onto the lift carriage at deck level; the carriage rises to the right tier and tips the parcel into a crate. Full crates are taken away by hand. Tower layout drawn from the photos.';key=L.name+L.state+cr.reduce((a,c)=>a+c.n,0);}
   else if(i.kind==='wch'){const c=i.c,rej=c===WREJ;title=rej?'Wheel sorter · reject cage':'Wheel sorter · chute '+c.name;
