@@ -176,7 +176,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
         <label class="wide"><input type="checkbox" id="cCut">Cut away the bottom row (see into aisle 2)</label>
       </div>
     </section>
-    <p class="note">From drawing P250077-A-V18: AIRROB area 15,200 × 6,600 mm; rack rows 13,920 mm long and 8,125 mm high, 600 / 850 / 1,200 / 850 / 600 mm across; 16 levels at 450 mm from 671 mm; bays 1,950 mm clear (one 1,500 mm per row); totes 580 × 450 × 370 mm; 2 AIRROB, 8 floorbots, 1 charging station, 1 workstation, 43 magic carpets, 5 navigation pillars, 85,044 mm of track. Assumed: the floorbot routes, where each robot hands over, robot speeds, the position of the roller shutter and the height of the top beam.</p>
+    <p class="note">From drawing P250077-A-V18: AIRROB area 15,200 × 6,600 mm; rack rows 13,920 mm long and 8,125 mm high, 600 / 850 / 1,200 / 850 / 600 mm across; 16 levels at 450 mm from 671 mm; bays 1,950 mm clear (one 1,500 mm per row); totes 580 × 450 × 370 mm; 2 AIRROB, 8 floorbots, 1 charging station, 1 workstation, 43 magic carpets, 5 navigation pillars, 85,044 mm of track. Assumed: the floorbot routes, where each robot hands over, robot speeds, the position of the roller shutter, the height of the top beam, and the put-to-light wall with its three pallets beside the workstation (same unit as at NINSO; the drawing does not show the wall). The floorbot leaves the workstation when the operator is back from the put wall.</p>
     <p class="note">Slow on this device? <a href="jaya-grocer-light.html" style="color:var(--g);font-weight:700">Open the light version</a></p>
   </div>
 </aside>
@@ -211,7 +211,9 @@ const COLB=[2,3,4,5,6], COLX=COLB.map(BAYC);                         // bay colu
 const STOPZ=[2.22,4.27];                                 // floorbot waits under the middle row (AIRROB 1) or under the bottom row (AIRROB 2)
 const ZU=5.2, ZLW=6.3, XE=14.85, ZCR0=2.75, ZCR1=4.3;                // corridor lanes, east connector, aisle-2 crossing zone
 const PILLARS=[5.74,6.78,8.82,10.88,12.93], ZPL=5.76;
-const WS={cx:1.88,cz:5.9,r:0.4,laneU:5.5,laneL:6.3,ramp0:4.21,ramp1:5.02};
+// workstation: pick point and ramp foot from the drawing; the ramp has the NINSO station's slope (200 mm over 1.7 m)
+const WS={cx:1.32,cz:5.9,laneU:5.55,laneL:6.25,ramp0:5.02,ramp1:3.32,h:0.2};
+const hgt=(x,z)=>x>WS.ramp0||z<5.2||z>6.65?0:x>WS.ramp1?WS.h*(WS.ramp0-x)/(WS.ramp0-WS.ramp1):WS.h;
 
 /* ---------- renderer, scene, camera ---------- */
 const stage=$('#stage');
@@ -254,6 +256,8 @@ const shutTex=ctex(64,128,(g,w,h)=>{g.fillStyle='#c4c8cb';g.fillRect(0,0,w,h);fo
 const std=(color,roughness=.6,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const M={upr:std(0x2f5fa8,.5,.25),brace:std(0x9aa3ab,.45,.5),steel:std(0xc7ccd0,.35,.65),dark:std(0x2b2d30,.8),black:std(0x1d1e20,.5),yellow:std(0xf0c21b,.45),
   white:std(0xf0f0ed,.55),cab:std(0xdfe2e2,.45,.2),chg:std(0xf0a01c,.5,.12),grey:std(0x8c9196,.6,.2),red:std(0xd2452f,.5),beamS:std(0x6e757b,.45,.5),
+  alu:std(0xd0d5d9,.3,.75),wsGrey:std(0x8e9398,.5,.12),wsLight:std(0xb8bcc0,.45,.12),wsDark:std(0x5d6267,.6,.1),acrylic:new THREE.MeshStandardMaterial({color:0xe2eff4,transparent:true,opacity:0.2,roughness:0.05,depthWrite:false}),glass:std(0x14171a,.12,.3),redc:std(0xd2452f,.45,.1),
+  led:new THREE.MeshBasicMaterial({color:0xf4f7ff}),green:std(0x2fbf4a,.4),wood:std(0xc29a6a,.85),ramp:std(0x2a2c2f,.85),
   t1:new THREE.MeshStandardMaterial({map:tileTex(1),roughness:.8}),t2:new THREE.MeshStandardMaterial({map:tileTex(2),roughness:.8}),t3:new THREE.MeshStandardMaterial({map:tileTex(3),roughness:.85}),
   shut:new THREE.MeshStandardMaterial({map:shutTex,roughness:.45,metalness:.4})};
 K.materials(M);
@@ -356,24 +360,280 @@ for(const [z,n] of [[0.75,1],[2.8,2]]){box('cab',0.42,1.9,0.56,0.28,0.95,z);box(
 box('chg',0.53,0.012,0.56,0.3,0.006,2.2); box('cab',0.16,0.42,0.3,0.1,0.21,2.2); box('yellow',0.02,0.1,0.16,0.185,0.3,2.2);
 label('Charging station',0.3,0.75,2.2,'clab');
 hit({title:'Charging station',rows:[['Units','1'],['Position','left end of the middle row (aisle-1 side)']],note:'Floorbot charger, as on the drawing. In the simulation the floorbots do not stop to charge.'},0.6,0.5,0.6,0.3,0.25,2.2);
-// workstation: magic-carpet lanes with ramps, a loop around the pick point, pick-light pole and screen
-for(const z of [WS.laneU,WS.laneL]){for(let i=0;i<3;i++) box('t2',0.7,0.012,0.74,2.4+i*0.72,0.006,z); box('grey',WS.ramp1-WS.ramp0,0.01,0.74,(WS.ramp0+WS.ramp1)/2,0.005,z);}
-for(const y of [0.5,0.95]) box('steel',0.04,0.04,1.2,1.06,y,WS.cz); for(const z of [WS.cz-0.6,WS.cz,WS.cz+0.6]) cyl('steel',0.022,0.95,1.06,0.475,z);
-box('yellow',0.012,0.012,1.2,1.06,0.002,WS.cz);
-cyl('dark',0.04,1.25,WS.cx+0.02,0.625,WS.cz); box('black',0.12,0.16,0.12,WS.cx+0.02,1.32,WS.cz);
-const ptl=new THREE.Mesh(new THREE.BoxGeometry(0.004,0.1,0.08),new THREE.MeshBasicMaterial({color:0x37d05a})); ptl.position.set(WS.cx-0.042,1.32,WS.cz); scene.add(ptl);
-cyl('dark',0.03,1.4,0.97,0.7,4.98); box('black',0.5,0.32,0.04,0.97,1.55,5.0);
-const scrC=document.createElement('canvas'); scrC.width=320; scrC.height=192; const scrT=new THREE.CanvasTexture(scrC); scrT.colorSpace=THREE.SRGBColorSpace;
-const wsScr=new THREE.Mesh(new THREE.PlaneGeometry(0.46,0.28),new THREE.MeshBasicMaterial({map:scrT})); wsScr.position.set(0.97,1.55,5.022); scene.add(wsScr);
-let scrKey=null;
-function drawScreen(tote,from){const k=tote||'';if(k===scrKey)return;scrKey=k;const g=scrC.getContext('2d');g.fillStyle='#1f3b57';g.fillRect(0,0,320,192);
-  g.fillStyle='#5F7A61';g.fillRect(0,0,320,40);g.fillStyle='#fff';g.font='700 22px Montserrat,sans-serif';g.fillText(tote?'PICK':'WAITING FOR TOTE',14,28);
-  if(tote){g.font='800 50px Montserrat,sans-serif';g.fillText(tote,14,104);g.font='600 17px Montserrat,sans-serif';g.fillStyle='#cfe0ef';g.fillText((from||'').replace(/ · /g,'  '),14,140);
-    g.fillStyle='#37d05a';g.fillRect(14,156,120,26);g.fillStyle='#10261a';g.font='800 16px Montserrat,sans-serif';g.fillText('QTY  1',30,175);}
-  scrT.needsUpdate=true;}
-drawScreen(null);
-label('Workstation',1.9,2.0,5.9);
-hit({title:'Workstation',rows:[['Units','1'],['Layout','2 magic-carpet lanes with ramps, a loop round the pick point'],['Pick point','tote presented on the floorbot'],['Screen','on a pole at the operator']],note:'Floorbots come in along the upper lane, stop at the pick point for the operator, go round the loop and leave along the lower lane with the tote for storage.'},4.0,1.2,1.7,3.0,0.5,5.88);
+for(const z of [WS.laneU,WS.laneL]) for(const x of [1.75,2.4,3.05]) box('t2',0.56,0.008,0.56,x,WS.h+0.005,z);
+/* workstation: the same unit as in the NINSO model (ramp, arch, cabinet, monitor, put-to-light wall, pallets, animated operator),
+   turned to the left wall. Drawing P250077 fixes the ramp foot and the pick point; the put wall and its pallets are placed by me. */
+const WSN=(()=>{
+const X0=7.37, RAMPH=WS.h, RAMP0=X0-WS.ramp0, RAMP1=X0-WS.ramp1, RTOP=6.3, SZ=0;           // station frame: z runs up the ramp toward the operator
+const HOME=[X0-6.92,WS.cz], GAP=[0.62,6.95], PZ0=7.45, PLZ=[8.05,9.35,10.65], PWY=[0.38,1.08];   // operator spot, way round the cabinet, put wall, pallets
+const stG=new THREE.Group(); stG.position.set(X0,0,WS.cz); stG.rotation.y=-Math.PI/2; scene.add(stG); stG.updateMatrix();
+const s={i:0,sx:0,m:-1,code:'WS 01',open:true,n:0,busy:0,cur:null,qty:0,pw:{cx:0.42,f:1},pal:{x:2.95,g:1}};
+const rampTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#2a2c2f';g.fillRect(0,0,w,h);speckle(g,w,h,900,.18);
+  g.strokeStyle='#141516';g.lineWidth=3;const jig=(hor)=>{g.beginPath();for(let i=0;i<=8;i++){const t=i*w/8,o=(i%2?7:-7);
+    if(hor){g.lineTo(t,1.5);if(i<8){g.lineTo(t,1.5+o);g.lineTo(t+w/16,1.5+o);g.lineTo(t+w/16,1.5);}}else{g.lineTo(1.5,t);if(i<8){g.lineTo(1.5+o,t);g.lineTo(1.5+o,t+h/16);g.lineTo(1.5,t+h/16);}}}g.stroke();};
+  jig(true);jig(false);},2,3);
+const LOGO='data:image/png;base64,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';
+// Forwardlog nameplate (white plate, green frame, logo), as on the site's control boxes
+const logoCv=document.createElement('canvas');logoCv.width=640;logoCv.height=190;const logoTex=new THREE.CanvasTexture(logoCv);logoTex.colorSpace=THREE.SRGBColorSpace;logoTex.anisotropy=4;
+{const g=logoCv.getContext('2d');g.fillStyle='#fbfbf8';g.fillRect(0,0,640,190);g.strokeStyle='#5F7A61';g.lineWidth=10;g.strokeRect(14,14,612,162);
+ const im=new Image();im.onload=()=>{const w=540,h=w*im.height/im.width;g.drawImage(im,50,95-h/2,w,h);logoTex.needsUpdate=true;};im.src=LOGO;}
+const logoMat=new THREE.MeshStandardMaterial({map:logoTex,roughness:.55});
+function logoPlate(w,x,y,z,ry){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*190/640),logoMat);m.position.set(x,y,z);m.rotation.y=ry;stG.add(m);return m;}
+function sideTri(x){const sh=new THREE.Shape();sh.moveTo(RAMP0,0);sh.lineTo(RAMP1,RAMPH-0.03);sh.lineTo(RTOP,RAMPH-0.03);sh.lineTo(RTOP,0);sh.lineTo(RAMP0,0);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:0.03,bevelEnabled:false});g.rotateY(-Math.PI/2);g.translate(x+0.015,0,0);(B.black||=[]).push(g);}
+// Shapes shared by the eight stations (after the site photos).
+const fasciaShape=(()=>{const sh=new THREE.Shape(),w=0.7;sh.moveTo(-w,0);sh.lineTo(w,0);sh.lineTo(w,0.16);sh.quadraticCurveTo(w,0.4,0.42,0.42);sh.lineTo(-0.42,0.42);sh.quadraticCurveTo(-w,0.4,-w,0.16);sh.lineTo(-w,0);return sh;})();
+const uShape=(()=>{const sh=new THREE.Shape(),w=0.78,t=0.08,b=-0.45;sh.moveTo(-w,b);sh.lineTo(-w,0.16);sh.quadraticCurveTo(-w,0.4,-0.48,0.42);sh.lineTo(0.48,0.42);sh.quadraticCurveTo(w,0.4,w,0.16);sh.lineTo(w,b);
+  sh.lineTo(w-t,b);sh.lineTo(w-t,0.16);sh.quadraticCurveTo(w-t,0.33,0.46,0.34);sh.lineTo(-0.46,0.34);sh.quadraticCurveTo(-w+t,0.33,-w+t,0.16);sh.lineTo(-w+t,b);sh.lineTo(-w,b);return sh;})();
+function uSlab(h,sc){const g=new THREE.ExtrudeGeometry(uShape,{depth:h,bevelEnabled:false,curveSegments:12});g.rotateX(Math.PI/2);g.scale(sc,1,sc);return g;}
+function planSlab(h,sc){const g=new THREE.ExtrudeGeometry(fasciaShape,{depth:h,bevelEnabled:false,curveSegments:12});g.rotateX(Math.PI/2);g.scale(sc,1,sc);return g;}
+const archShape=(()=>{const W=0.74,H=2.46,t=0.1,r=0.28,sh=new THREE.Shape();sh.moveTo(-W,0);sh.lineTo(-W,H-r);sh.quadraticCurveTo(-W,H,-W+r,H);sh.lineTo(W-r,H);sh.quadraticCurveTo(W,H,W,H-r);sh.lineTo(W,0);sh.lineTo(W-t,0);sh.lineTo(W-t,H-r);sh.quadraticCurveTo(W-t,H-t,W-r,H-t);sh.lineTo(-W+r,H-t);sh.quadraticCurveTo(-W+t,H-t,-W+t,H-r);sh.lineTo(-W+t,0);sh.lineTo(-W,0);return sh;})();
+const archGeo=(()=>{const g=new THREE.ExtrudeGeometry(archShape,{depth:0.15,bevelEnabled:true,bevelSize:0.012,bevelThickness:0.012,bevelSegments:2,curveSegments:10});g.translate(0,0,-0.075);return g;})();
+const NPL=10, ptlG=(g,x,y,z)=>g.translate(x,y,z),
+  ptl=new THREE.InstancedMesh(ptlG(new THREE.CylinderGeometry(0.021,0.021,0.008,20).rotateZ(Math.PI/2),0.017,0,-0.065),new THREE.MeshBasicMaterial({color:0xffffff}),NPL),
+  ptlH=new THREE.InstancedMesh(new THREE.BoxGeometry(0.03,0.07,0.2),std(0x16181a,.5,.1),NPL),
+  ptlD=new THREE.InstancedMesh(ptlG(new THREE.BoxGeometry(0.004,0.036,0.085),0.0155,0.003,0.022),new THREE.MeshBasicMaterial({color:0xffffff}),NPL),
+  ptlB=new THREE.InstancedMesh(ptlG(new THREE.BoxGeometry(0.004,0.012,0.012),0.0155,0,0.082),new THREE.MeshBasicMaterial({color:0x2a6fd6}),NPL);
+const BTN_OFF=new THREE.Color(0xdfe2e0), BTN_ON=new THREE.Color(0x3dff6a), DSP_OFF=new THREE.Color(0x9ca39d), DSP_ON=new THREE.Color(0xf2f7ee), _pY=new THREE.Matrix4();
+function ptlSet(i,m,lit){for(const im of [ptl,ptlH,ptlD,ptlB])im.setMatrixAt(i,m);ptl.setColorAt(i,lit?BTN_ON:BTN_OFF);ptlD.setColorAt(i,lit?DSP_ON:DSP_OFF);}
+
+{ const B0={}; for(const k in B) B0[k]=B[k].length;
+  const {sx,m}=s, Z=SZ, P=(mat,geo,lx,ly,lz,rx,ry,rz)=>put(mat,geo,sx+lx,ly,Z+lz,rx,ry,rz), Bx=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
+  // ramp with interlocking black mats
+  const rl=Math.hypot(RAMP1-RAMP0,RAMPH), ra=Math.atan2(RAMPH,RAMP1-RAMP0);
+  const rp=new THREE.Mesh(new THREE.BoxGeometry(1.26,0.03,rl),M.ramp); rp.position.set(sx,RAMPH/2-0.015,(RAMP0+RAMP1)/2); rp.rotation.x=-ra; rp.receiveShadow=true; stG.add(rp);
+  const rt=new THREE.Mesh(new THREE.BoxGeometry(1.26,0.03,RTOP-RAMP1),M.ramp); rt.position.set(sx,RAMPH-0.015,(RAMP1+RTOP)/2); rt.receiveShadow=true; stG.add(rt);
+  sideTri(sx-0.645); sideTri(sx+0.615);
+  // aluminium edge strips with white markers along both ramp sides (site photo), bollard at the ramp foot
+  for(const e of [-1,1]){const ex=sx+e*0.645;box('alu',0.03,0.025,rl,ex,RAMPH/2,(RAMP0+RAMP1)/2,-ra,0,0);box('alu',0.03,0.025,RTOP-RAMP1,ex,RAMPH,(RAMP1+RTOP)/2);
+    for(let t=0.08;t<rl;t+=0.16){const zz=RAMP0+(RAMP1-RAMP0)*t/rl;box('white',0.032,0.012,0.03,ex,RAMPH*t/rl+0.012,zz,-ra,0,0);}
+    for(let zz=RAMP1+0.08;zz<RTOP;zz+=0.16) box('white',0.032,0.012,0.03,ex,RAMPH+0.012,zz);}
+  box('black',0.16,0.02,0.16,sx+0.74,0.01,RAMP0+0.05); put('white',new THREE.CylinderGeometry(0.045,0.045,0.5,16),sx+0.74,0.27,RAMP0+0.05); box('black',0.095,0.02,0.095,sx+0.74,0.53,RAMP0+0.05);
+  // lower cabinet, drawers, feet
+  P('wsGrey',Bx(1.24,0.46,0.44),0,0.33,6.5); P('wsDark',Bx(1.18,0.08,0.4),0,0.05,6.5);
+  for(const e of [-1,1]){P('wsLight',Bx(0.56,0.2,0.02),e*0.3,0.2,6.725);P('wsLight',Bx(0.56,0.15,0.02),e*0.3,0.43,6.725);P('alu',Bx(0.22,0.022,0.022),e*0.3,0.15,6.745);
+    for(const z of [6.34,6.66]) P('alu',new THREE.CylinderGeometry(0.028,0.034,0.06,12),e*0.56,0.03,z);}
+  P('yellow',Bx(0.1,0.07,0.004),-0.44,0.27,6.737); P('alu',new THREE.CylinderGeometry(0.014,0.014,0.02,10),0.12,0.24,6.74,Math.PI/2,0,0);
+  // curved front: yellow bumper band, grey fascia, light cap, buttons, sockets, handle
+  P('yellow',uSlab(0.05,1.02),0,0.62,6.24); P('wsGrey',uSlab(0.3,1),0,0.92,6.24); P('wsLight',uSlab(0.03,1.012),0,0.95,6.24);
+  for(const e of [-1,1]){P('green',new THREE.CylinderGeometry(0.036,0.04,0.035,16),e*0.5,0.968,6.6);P('wsDark',new THREE.CylinderGeometry(0.046,0.046,0.012,16),e*0.5,0.955,6.6);}
+  P('white',Bx(0.15,0.07,0.012),0,0.8,6.665); P('black',Bx(0.03,0.03,0.014),-0.03,0.8,6.67); P('black',Bx(0.03,0.03,0.014),0.03,0.8,6.67);
+  P('white',Bx(0.17,0.12,0.07),0,0.53,6.75);
+  // arch frame with LED panel, camera module, dome cameras
+  P('wsGrey',archGeo.clone(),0,0,5.9);
+  P('acrylic',Bx(1.34,0.42,0.012),0,1.66,5.98); P('wsLight',Bx(1.34,0.02,0.03),0,1.88,5.98);
+  P('led',Bx(0.34,0.012,0.34),0.26,2.345,5.9); P('wsDark',Bx(0.38,0.01,0.38),0.26,2.352,5.9);
+  P('redc',Bx(0.17,0.1,0.13),-0.32,2.3,5.92); P('black',Bx(0.09,0.12,0.1),-0.45,2.29,5.92); P('white',new THREE.SphereGeometry(0.07,16,10,0,Math.PI*2,0,Math.PI/2),-0.12,2.3,5.92,Math.PI,0,0);
+  P('black',new THREE.SphereGeometry(0.03,10,8),-0.12,2.26,5.92);
+  // fan on the right post
+  P('white',new THREE.TorusGeometry(0.15,0.008,6,28),0.5,1.95,6.08); P('white',new THREE.TorusGeometry(0.09,0.005,6,20),0.5,1.95,6.08);
+  for(let i=0;i<3;i++) P('white',Bx(0.28,0.012,0.005),0.5,1.95,6.08,0,0,i*Math.PI/3);
+  P('white',new THREE.CylinderGeometry(0.04,0.04,0.05,14),0.5,1.95,6.06,Math.PI/2,0,0); P('wsLight',new THREE.CylinderGeometry(0.06,0.07,0.16,14),0.5,1.95,5.96,Math.PI/2,0,0); P('wsLight',Bx(0.16,0.04,0.04),0.6,1.95,5.93);
+  // glass pick shelf on its arm, scanner bracket
+  P('white',Bx(0.48,0.022,0.38),-0.06,1.3,5.94); P('glass',Bx(0.44,0.012,0.34),-0.06,1.313,5.94); P('wsLight',Bx(0.52,0.05,0.05),0.4,1.29,6.0); P('wsLight',Bx(0.06,0.3,0.06),0.66,1.32,5.98);
+  P('wsLight',Bx(0.22,0.2,0.05),0.6,1.38,6.06); P('wsDark',Bx(0.14,0.12,0.052),0.6,1.38,6.06);
+  // tall side panel with printer and hand scanner
+  P('wsGrey',Bx(0.1,2.0,1.2),m*0.79,1.0,6.0);
+  logoPlate(0.8,sx+m*0.842,1.62,Z+6.0,m*Math.PI/2);
+  {const x0=sx-m*0.69,z0=Z+5.95,x1=sx-m*0.3,z1=Z+6.27,dx=x1-x0,dz=z1-z0;box('wsLight',Math.hypot(dx,dz),0.05,0.05,(x0+x1)/2,1.84,(z0+z1)/2,0,Math.atan2(-dz,dx),0);box('wsDark',0.08,0.12,0.03,x1,1.84,z1+0.01);}
+  const mc=document.createElement('canvas'); mc.width=320; mc.height=200; const mt=new THREE.CanvasTexture(mc); mt.colorSpace=THREE.SRGBColorSpace;
+  const mg=new THREE.Group(); mg.position.set(sx-m*0.3,1.84,Z+6.3); mg.rotation.x=-0.22; stG.add(mg);
+  const mb=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.38,0.04),M.black); mb.castShadow=true; mg.add(mb);
+  const ms=new THREE.Mesh(new THREE.PlaneGeometry(0.58,0.34),new THREE.MeshBasicMaterial({map:mt})); ms.position.z=0.021; mg.add(ms);
+  s.mc=mc; s.mt=mt;
+  box('wsLight',0.36,0.03,0.4,sx+m*0.98,1.0,Z+6.3); box('black',0.3,0.2,0.34,sx+m*0.98,1.12,Z+6.3); box('white',0.12,0.3,0.12,sx+m*0.98,0.84,Z+6.3); box('black',0.06,0.14,0.08,sx+m*0.86,1.25,Z+6.66);
+  // station number plate on the arch
+  const nc=document.createElement('canvas'); nc.width=128; nc.height=128; {const g=nc.getContext('2d');g.fillStyle='#f3c623';g.fillRect(0,0,128,128);g.fillStyle='#1b1b1b';g.fillRect(8,8,112,112);g.fillStyle='#f3c623';g.fillRect(14,14,100,100);g.fillStyle='#111';g.font='800 64px Montserrat, Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(s.i+1).padStart(2,'0'),64,68);}
+  const nt=new THREE.CanvasTexture(nc); nt.colorSpace=THREE.SRGBColorSpace; const np=new THREE.Mesh(new THREE.PlaneGeometry(0.22,0.22),new THREE.MeshBasicMaterial({map:nt})); np.position.set(sx+0.48,2.2,Z+5.985); stG.add(np);
+  for(const k in B) for(let q=B0[k]||0;q<B[k].length;q++) B[k][q].applyMatrix4(stG.matrix);
+}
+{ const {cx,f}=s.pw, z0=PZ0, L=3.1, zc=z0+L/2;
+  const TA=0.17,ph=-f*TA,cs=Math.cos(ph),sn=Math.sin(ph),Rt=(lx,ly,yc)=>[cx+lx*cs-ly*sn,yc+lx*sn+ly*cs];
+  for(let j=0;j<=5;j++) for(const e of [-1,1]) box('alu',0.04,1.84,0.04,cx+e*0.37,0.92,z0+j*0.62);
+  box('wsLight',0.74,0.025,L,cx,1.83,zc); box('black',0.03,0.03,L,cx-f*0.37,1.83,zc);
+  for(let lv=0;lv<2;lv++){const yc=PWY[lv]+0.37*Math.sin(TA);
+    box('wsLight',0.74,0.025,L,cx,yc,zc,0,0,ph);{const [x,y]=Rt(f*0.385,-0.035,yc);box('black',0.035,0.07,L,x,y,zc,0,0,ph);}
+    for(let j=0;j<5;j++){const z=z0+0.31+j*0.62;
+      const [x,y]=Rt(f*0.41,-0.035,yc);tmpM.makeRotationZ(ph).multiply(_pY.makeRotationY(f>0?0:Math.PI)).setPosition(x,y,z);ptlSet(s.i*10+lv*5+j,tmpM,false);}}
+  label('Put wall',cx,2.1,zc,'clab');
+  for(const z of PLZ){const x=s.pal.x;box('wood',1.1,0.03,1.1,x,0.135,z);for(const e of [-0.45,0,0.45])box('wood',1.1,0.1,0.12,x,0.07,z+e);box('wood',1.1,0.025,1.1,x,0.0125,z);}
+  hit({title:'Put-to-light wall',rows:[['Baskets','10 (2 levels × 5)'],['Pallets','1 for empty baskets, 2 for full baskets']],note:'Same put wall as the NINSO workstations. The light under a basket shows where the item goes. Its place beside the station is assumed: it is not on drawing P250077.'},0.8,1.85,L,cx,0.92,zc);
+}
+for(const im of [ptl,ptlH,ptlD,ptlB]){im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.frustumCulled=false;scene.add(im);}ptlH.castShadow=true;
+label('Workstation',1.5,2.75,WS.cz);
+hit({title:'Workstation',rows:[['Units','1'],['Type','same as the NINSO workstations'],['Pick point','on the raised platform, tote’s long side to the operator'],['Put to light','10 baskets']],note:'Floorbots come up the ramp on the upper lane, turn and stop in the centre. The operator takes the item, puts it in the lit basket, comes back and presses the green button; the floorbot then leaves down the lower lane.'},4.6,2.5,1.6,2.75,1.25,WS.cz);
+function opRig(){const g=new THREE.Group(),dk=std(0x2a3140,.8),vest=std(0x2f7d55,.6),skin=std(0x9a6a48,.6),m=(geo,mat,par,x,y,z,sx=1)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.scale.x=sx;o.castShadow=true;par.add(o);return o;};
+  const leg=new THREE.CapsuleGeometry(0.075,0.28,4,10),ua=new THREE.CapsuleGeometry(0.05,0.19,4,8),fa=new THREE.CapsuleGeometry(0.045,0.2,4,8),hand=new THREE.SphereGeometry(0.048,10,8),piv=(par,x,y,z)=>{const p=new THREE.Group();p.position.set(x,y,z);par.add(p);return p;};
+  const legL=piv(g,0,0.85,-0.1),legR=piv(g,0,0.85,0.1);m(leg,dk,legL,0,-0.21,0);m(leg,dk,legR,0,-0.21,0);
+  const knL=piv(legL,0,-0.425,0),knR=piv(legR,0,-0.425,0);m(leg,dk,knL,0,-0.2,0);m(leg,dk,knR,0,-0.2,0);
+  const up=piv(g,0,0.85,0);m(KIT.TORSO,vest,up,0,0.35,0);m(KIT.HEAD,skin,up,0,0.79,0);m(KIT.HAIR,KIT.HAIRM,up,0,0.79,0);
+  const sL=piv(up,0,0.58,-0.23),sR=piv(up,0,0.58,0.23);m(ua,dk,sL,0,-0.14,0);m(ua,dk,sR,0,-0.14,0);
+  const eL=piv(sL,0,-0.28,0),eR=piv(sR,0,-0.28,0);m(fa,dk,eL,0,-0.15,0);m(fa,dk,eR,0,-0.15,0);m(hand,skin,eL,0,-0.3,0);m(hand,skin,eR,0,-0.3,0);
+  const item=m(new THREE.BoxGeometry(0.2,0.13,0.15),std(0xc9a06a,.85),eR,0.06,-0.32,-0.12);item.visible=false;
+  scene.add(g);return {g,up,legL,legR,knL,knR,sL,sR,eL,eR,item};}
+s.rig=opRig();
+const smooth=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t);};
+function basketAt(s,q){const lv=q<5?0:1,j=q%5;return {y:PWY[lv],z:PZ0+0.31+j*0.62};}
+// Operator pick-and-put: a timed schedule per tote: reach over the workstation rim into the tote, walk the lit baskets in wall order,
+// put + press each light, and when a basket is full pull it out, stack it on the pallet, take an empty one and push it in.
+// Real walking speed (1.1 m/s, trapezoid ramp); poses are hand targets solved with a 2-link arm, keyframed with eased blends, lightly damped.
+const OPV=1.1, OPACC=0.45, OPSPOT=0.82;
+// pose = [lean, crouch, right hand fwd, right hand height, left hand fwd, left hand height] (hand targets in metres from the hip, world height)
+const REST=[0,0,0.06,0.88,0.06,0.88], CARRY=[0.05,0,0.38,1.05,0.32,1.02], CARRYB=[0.05,0,0.3,1.0,0.3,1.0];
+const DIP=[0.8,0,0.66,0.95,0.6,0.9],UP=[0.35,0,0.45,1.15,0.43,1.15], GRAB=[0.95,0,0.78,0.7,0.74,0.72], UP2=[0.45,0,0.55,1.1,0.5,1.08];
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a)),turnT=(a,b)=>0.35+0.75*Math.abs(wrapA(b-a))/Math.PI, yawTo=(x0,z0,x1,z1)=>Math.atan2(-(z1-z0),x1-x0);
+function kf(K,p){if(p<=K[0][0])return K[0].slice(1);
+  for(let i=1;i<K.length;i++)if(p<=K[i][0]){const A=K[i-1],B=K[i],u=(p-A[0])/(B[0]-A[0]),e=u*u*(3-2*u);return A.slice(1).map((v,j)=>v+(B[j+1]-v)*e);}
+  return K[K.length-1].slice(1);}
+const sPose=h=>{const hy=h+0.3,lean=clamp(0.55-0.45*(hy-0.45),0,0.55),c=clamp(0.4-0.6*(hy-0.45),0,0.4);return [lean,c,0.49,hy,0.49,hy];};
+const wPose=low=>low?[0.4,0.3,0.51,0.66,0.51,0.66]:[0.05,0,0.51,1.38,0.51,1.38];
+function opArmIK(lean,c,hf,hy){const sx=0.58*Math.sin(lean),sy=0.85-c+0.58*Math.cos(lean),dx=hf-sx,dy=hy-sy,L1=0.28,L2=0.3;
+  const d=clamp(Math.hypot(dx,dy),0.06,L1+L2-0.004),phi=Math.atan2(dx,-dy),al=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1)),bend=Math.PI-Math.acos(clamp((L1*L1+L2*L2-d*d)/(2*L1*L2),-1,1));
+  return [phi-al+lean,bend];}
+const BL=0.62,BW=0.42,BH=0.34,BLb=0.56,BWb=0.37;
+const bkCv=document.createElement('canvas');bkCv.width=bkCv.height=512;
+{const g=bkCv.getContext('2d');g.fillStyle='#1c1d1f';g.fillRect(0,0,512,512);g.globalCompositeOperation='destination-out';
+  const slots=(x0,x1,y0,y1,rows)=>{const rh=(y1-y0)/rows;for(let r=0;r<rows;r++)for(let x=x0;x+4<=x1;x+=7.5){g.beginPath();g.roundRect(x,y0+r*rh+3,4,rh-7,2);g.fill();}};
+  slots(26,122,72,242,4);slots(134,230,72,242,4);
+  g.beginPath();g.roundRect(348,12,72,40,14);g.fill();slots(286,378,80,242,4);slots(390,482,80,242,4);
+  g.globalCompositeOperation='source-over';g.fillStyle='#f2f2ee';g.fillRect(256,256,256,256);g.fillStyle='#151515';g.font='bold 54px Arial, sans-serif';g.fillText('HB-30-005',268,320);
+  for(let i=0;i<34;i++)g.fillRect(270+i*3.6,338,1+(i*7%3),34);g.fillRect(400,340,96,26);g.fillStyle='#f2f2ee';g.font='bold 20px Arial';g.fillText('284',430,360);
+  g.fillStyle='#555';g.font='14px Arial';for(let r=0;r<4;r++)g.fillText('QTY 240   TOTAL 30000   PCS 10',270,400+r*24);}
+const bkTex=new THREE.CanvasTexture(bkCv);bkTex.colorSpace=THREE.SRGBColorSpace;bkTex.anisotropy=4;
+function quadG(p,uv){const P=[...p[0],...p[1],...p[2],...p[0],...p[2],...p[3]],U=[...uv[0],...uv[1],...uv[2],...uv[0],...uv[2],...uv[3]];
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();return g;}
+const basketGeo=(()=>{const parts=[],hb=BLb/2,wb=BWb/2,ht=BL/2,wt=BW/2,H=BH,S=[0.25,0.25];
+  const lu=(x,y)=>[0.5*(x/BL+0.5),0.5+0.5*y/H],su=(z,y)=>[0.5+0.5*(z/BW+0.5),0.5+0.5*y/H];
+  for(const e of [-1,1]){parts.push(quadG([[-hb,0,e*wb],[hb,0,e*wb],[ht,H,e*wt],[-ht,H,e*wt]],[lu(-hb,0),lu(hb,0),lu(ht,H),lu(-ht,H)]));
+    parts.push(quadG([[e*hb,0,-wb],[e*hb,0,wb],[e*ht,H,wt],[e*ht,H,-wt]],[su(-wb,0),su(wb,0),su(wt,H),su(-wt,H)]));}
+  parts.push(quadG([[-hb,0.004,-wb],[hb,0.004,-wb],[hb,0.004,wb],[-hb,0.004,wb]],[S,S,S,S]));
+  const rim=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d).toNonIndexed();g.translate(x,y,z);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,0.25,0.25);return g;};
+  for(const e of [-1,1]){parts.push(rim(BL+0.05,0.028,0.032,0,H-0.006,e*(wt+0.006)));parts.push(rim(0.032,0.028,BW+0.05,e*(ht+0.006),H-0.006,0));}
+  const lz=y=>wb+(wt-wb)*y/H+0.004,x0=-0.05,x1=0.13,y0=0.17,y1=0.29;
+  parts.push(quadG([[x0,y0,lz(y0)],[x1,y0,lz(y0)],[x1,y1,lz(y1)],[x0,y1,lz(y1)]],[[0.5,0],[1,0],[1,0.5],[0.5,0.5]]));
+  return mergeGeometries(parts);})();
+const BKI=new THREE.InstancedMesh(basketGeo,new THREE.MeshStandardMaterial({map:bkTex,alphaTest:0.5,side:THREE.DoubleSide,roughness:0.7,metalness:0.04}),48);
+BKI.castShadow=true;BKI.receiveShadow=true;BKI.frustumCulled=false;scene.add(BKI);
+const CTI=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,0.5,0),new THREE.MeshStandardMaterial({roughness:0.85}),28);CTI.castShadow=true;CTI.frustumCulled=false;scene.add(CTI);
+const CTC=[0xe8e2d6,0xd6c7a8,0xc9d3dc,0xe6d0d6,0xd9dccb].map(c=>new THREE.Color(c));
+const bkO=new THREE.Object3D();bkO.rotation.order='YXZ';const ctM=new THREE.Matrix4();
+function slotTr(s,q,slide){const lv=q<5?0:1,j=q%5,{cx,f}=s.pw,TA=0.17,ph=-f*TA,cs=Math.cos(ph),sn=Math.sin(ph),yc=PWY[lv]+0.37*Math.sin(TA),lx=f*slide,ly=0.0125;
+  return {x:cx+lx*cs-ly*sn,y:yc+lx*sn+ly*cs,z:PZ0+0.31+j*0.62,yaw:f>0?Math.PI:0,tilt:TA};}
+function palTr(s,k){const P=k>=8?1:0,kk=k%8;return {x:s.pal.x,y:0.15+(kk>>1)*0.355,z:[PLZ[1],PLZ[2]][P]+((kk&1)?0.22:-0.22),yaw:s.pal.g>0?0:Math.PI,tilt:0};}
+function empTr(s,i){return {x:s.pal.x,y:0.15+(i>>1)*0.06,z:PLZ[0]+((i&1)?0.22:-0.22),yaw:s.pal.g>0?0:Math.PI,tilt:0};}
+function handsTr(s){const o=s.oj,c=Math.cos(o.yaw),n=Math.sin(o.yaw),r=o.j[2]+0.31;return {x:o.x+c*r,y:o.j[3]-0.3,z:o.z-n*r,yaw:o.yaw,tilt:0};}
+function bkSpec(s,sp){return sp.k==='slot'?slotTr(s,sp.q,sp.sl):sp.k==='pal'?palTr(s,sp.i):sp.k==='emp'?empTr(s,sp.i):handsTr(s);}
+function initBk(s){s.bk=[];for(let q=0;q<10;q++)s.bk.push({pres:true,fill:((s.i*7+q*13)%10)/10*0.92});s.palN=(s.i*5)%9;s.emp=12+(s.i*3)%8;s.carryF=0;s.fx=[];}
+function applyFx(s,te){while(s.fx&&s.fx.length&&s.fx[0].t<=te)s.fx.shift().f();}
+function buildSched(s){
+  if(!s.bk)initBk(s);applyFx(s,1e12);
+  const home=HOME,f=s.pw.f,yf=f>0?Math.PI:0,S=[],FX=[];let t=0,yaw=0,pos=home;
+  const add=(type,T,o)=>{const g=Object.assign({type,t0:t,T,y0:yaw,p:pos},o);S.push(g);t+=T;return g;};
+  const walk=(to,carry)=>{if((pos===home)!==(to===home)&&pos!==GAP&&to!==GAP)walk(GAP,carry);const d=Math.hypot(to[0]-pos[0],to[1]-pos[1]);if(d<0.03)return;const y1=yawTo(pos[0],pos[1],to[0],to[1]),turn=turnT(yaw,y1);
+    add('walk',turn+d/OPV+OPACC,{a:pos,b:to,d,y1,carry,turn});yaw=y1;pos=to;};
+  const fx=(tt,fn)=>FX.push({t:tt,f:fn});
+  add('grab',4.2,{y1:0});
+  const L=s.lit.map(q=>({q,b:basketAt(s,q)})).sort((A,B)=>A.b.z-B.b.z||A.b.y-B.b.y);
+  s.press={};let swapQ=-1;
+  L.forEach((o,k)=>{walk([s.pw.cx+f*OPSPOT,o.b.z],true);const last=k===L.length-1,bk=s.bk[o.q],inc=0.05+((s.n*7+o.q*3)%5)*0.02;
+    const g=add('place',2.4,{y1:yf,low:o.b.y<0.5,last});yaw=yf;s.press[o.q]=t-2.4*0.31;
+    fx(g.t0+g.T*0.45,()=>{bk.fill=Math.min(1,bk.fill+inc);});if(swapQ<0&&bk.fill+inc>=0.999)swapQ=o.q;});
+  const tPut=t+Math.hypot(home[0]-pos[0],home[1]-pos[1])/OPV+1.4;
+  if(swapQ>=0&&s.pal.x!=null){const q=swapQ,b=basketAt(s,q),low=b.y<0.5,sp=[s.pw.cx+f*OPSPOT,b.z],bp=[s.pw.cx+f*(OPSPOT+0.35),b.z],py=s.pal.g>0?0:Math.PI;
+    walk(sp,false);
+    const gp=add('pull',2.6,{y1:yf,q,low,pe:bp});pos=bp;yaw=yf;
+    fx(gp.t0,()=>{s.bk[q].pres=false;s.carryF=s.bk[q].fill;if(s.palN>=16)s.palN=0;if(s.emp<1)s.emp=20;});
+    const k=s.palN>=16?0:s.palN,pt=palTr(s,k);walk([s.pal.x-s.pal.g*0.8,pt.z],'B');
+    const gs=add('stack',2.4,{y1:py,k,h:pt.y});yaw=py;fx(gs.t0+gs.T*0.6,()=>{s.palN=k+1;s.carryF=0;});
+    const e=(s.emp<1?20:s.emp)-1,et=empTr(s,e);walk([s.pal.x-s.pal.g*0.8,et.z],false);
+    const gt=add('take',2.2,{y1:py,e,h:et.y});yaw=py;fx(gt.t0+gt.T*0.45,()=>{s.emp=e;s.carryF=0;});
+    walk(bp,'B');
+    const gu=add('push',2.6,{y1:yf,q,low,pe:sp});pos=sp;yaw=yf;fx(gu.t0+gu.T*0.65,()=>{s.bk[q].pres=true;s.bk[q].fill=0;});}
+  walk(home,false);
+  const gc=add('confirm',2.2,{y1:0});const tBack=gc.t0+gc.T*0.55;yaw=0;
+  const tot=t;add('idle',1e9,{y1:0});
+  // the tote stays while the operator takes the quantity; the cycle per tote is at least the pick time setting
+  const G=S[0],grabT=clamp(pickTime-(tPut-G.T),4.2,4+s.qty*0.3),sh=grabT-G.T;G.T=grabT;
+  for(let i=1;i<S.length;i++)S[i].t0+=sh;for(const x of FX)x.t+=sh;for(const q in s.press)s.press[q]+=sh;
+  s.sch=S;s.fx=FX.sort((a,b)=>a.t-b.t);s.tk=1;s.schEnd=tot+sh;s.opT=0;s.relT=tBack+sh;s.grabEnd=grabT;}
+function startPick(s,r){s.qty=1;s.nOut=1;s.lit=[Math.random()*10|0];s.mon={code:toteName(r.tote.userData.t),fb:r.i+1,from:r.tote.userData.from||''};
+  s.served=r;s.relFor=r;s.rel=null;buildSched(s);drawMon(s);}
+function stepOp(s,dt){if(!s.bk)initBk(s);
+  if(s.sch){s.opT+=dt;s.busy+=dt;applyFx(s,s.opT);
+    if(s.relFor&&s.opT>=s.relT){s.rel=s.relFor;s.relFor=null;}
+    if(s.opT<s.schEnd)return;
+    s.sch=null;drawMon(s);}
+  const r=s.cur;if(r&&s.served!==r)startPick(s,r);}
+function opTarget(s,te){const home=HOME,R={legs:0,item:false,bas:null};
+  if(!s.sch)return Object.assign(R,{x:home[0],z:home[1],yaw:0,j:REST});
+  let g=s.sch[s.sch.length-1];for(const q of s.sch)if(te<q.t0+q.T){g=q;break;}
+  const tau=Math.max(0,te-g.t0),p=tau/g.T,turn=g.type==='walk'?g.turn:turnT(g.y0,g.y1),yaw=g.y0+wrapA(g.y1-g.y0)*smooth(0,turn,tau),at=g.p;
+  R.yaw=yaw;R.x=at[0];R.z=at[1];
+  if(g.type==='grab'){const T=g.T,e0=T-1.5;
+    if(tau<1.45)R.j=kf([[0,...REST],[0.25,...REST],[0.85,...UP],[1.45,...GRAB]],tau);
+    else if(tau<e0){const nC=Math.floor((e0-1.45)/1.7),ph=(tau-1.45)/1.7;R.j=ph<nC?kf([[0,...GRAB],[0.5,...DIP],[1,...GRAB]],ph%1):GRAB.slice();}
+    else R.j=kf([[0,...GRAB],[0.7,...UP2],[1.4,...CARRY]],tau-e0);
+    R.item=tau>1.7;return R;}
+  if(g.type==='walk'){const m=tau-g.turn,T2=g.T-g.turn,ta=OPACC,v=g.d/(T2-ta);let d=0,sp=0;
+    if(m>0){if(m<ta){d=0.5*v/ta*m*m;sp=v*m/ta;}else if(m<T2-ta){d=0.5*v*ta+v*(m-ta);sp=v;}else{const r=Math.max(0,T2-m);d=g.d-0.5*v/ta*r*r;sp=v*r/ta;}}
+    const u=d/g.d,ph=d*2*Math.PI/1.25,amp=Math.min(1,sp/OPV),sw=0.14*amp*Math.sin(ph);
+    R.j=g.carry==='B'?CARRYB.slice():g.carry?CARRY.slice():[0,0,0.06-sw,0.88,0.06+sw,0.88];
+    Object.assign(R,{x:g.a[0]+(g.b[0]-g.a[0])*u,z:g.a[1]+(g.b[1]-g.a[1])*u,legs:0.42*amp*Math.sin(ph),ph,amp,item:g.carry===true});
+    if(g.carry==='B')R.bas={A:{k:'hands'},fill:s.carryF};return R;}
+  if(g.type==='place'){const L=g.low,put=L?[0.6,0.3,0.68,0.62,0.3,0.95]:[0.25,0,0.66,1.3,0.3,1.15],
+      press=L?[0.5,0.45,g.last?0.25:0.32,g.last?0.55:0.9,0.41,0.36]:[0.2,0,g.last?0.1:0.32,g.last?0.9:1.05,0.41,1.05];
+    R.j=kf([[0,...CARRY],[0.16,...CARRY],[0.42,...put],[0.52,...put],[0.64,...press],[0.72,...press],[1,...(g.last?REST:CARRY)]],p);R.item=g.last?p<0.49:true;return R;}
+  if(g.type==='pull'){const w=wPose(g.low),m=smooth(0.3,0.6,p);R.x=at[0]+(g.pe[0]-at[0])*m;R.z=at[1]+(g.pe[1]-at[1])*m;
+    R.j=kf([[0,...REST],[0.12,...REST],[0.3,...w],[0.6,...w],[0.85,...CARRYB]],p);
+    R.bas=p<0.6?{A:{k:'slot',q:g.q,sl:0.45*m}}:{A:{k:'slot',q:g.q,sl:0.45},B:{k:'hands'},u:smooth(0.6,0.85,p)};R.bas.fill=s.carryF;return R;}
+  if(g.type==='push'){const w=wPose(g.low),m=smooth(0.3,0.65,p);R.x=at[0]+(g.pe[0]-at[0])*m;R.z=at[1]+(g.pe[1]-at[1])*m;
+    R.j=kf([[0,...CARRYB],[0.3,...w],[0.65,...w],[1,...REST]],p);
+    if(p<0.3)R.bas={A:{k:'hands'},B:{k:'slot',q:g.q,sl:0.45},u:smooth(0,0.3,p),fill:0};else if(p<0.65)R.bas={A:{k:'slot',q:g.q,sl:0.45*(1-m)},fill:0};return R;}
+  if(g.type==='stack'){const w=sPose(g.h);R.j=kf([[0,...CARRYB],[0.2,...CARRYB],[0.6,...w],[0.7,...w],[1,...REST]],p);
+    if(p<0.6)R.bas={A:{k:'hands'},B:{k:'pal',i:g.k},u:smooth(0.2,0.6,p),fill:s.carryF};return R;}
+  if(g.type==='confirm'){const m=smooth(0,0.3,p)-smooth(0.78,1,p),side=0.27*m;R.x=at[0];R.z=at[1]+side;  // side step to the green button on the right, press, step back
+    R.j=kf([[0,...REST],[0.3,...REST],[0.48,0.15,0,0.34,0.99,0.06,0.88],[0.6,0.15,0,0.34,0.975,0.06,0.88],[0.75,...REST],[1,...REST]],p);
+    R.legs=0.25*Math.sin(Math.PI*Math.min(1,p/0.3))*(p<0.3?1:0)+0.25*Math.sin(Math.PI*clamp((p-0.78)/0.22,0,1))*(p>0.78?1:0);return R;}
+  if(g.type==='take'){const w=sPose(g.h);R.j=kf([[0,...REST],[0.2,...REST],[0.45,...w],[0.55,...w],[0.8,...CARRYB]],p);
+    if(p>=0.45)R.bas={A:{k:'emp',i:g.e},B:{k:'hands'},u:smooth(0.45,0.8,p),fill:0};return R;}
+  R.j=REST;return R;}
+function poseOp(s,te,rdt){const k=s.rig;
+  const T=opTarget(s,te);
+  if(!s.oj){s.oj={x:T.x,z:T.z,yaw:T.yaw,j:T.j.slice()};}
+  const o=s.oj,kk=1-Math.exp(-rdt*18),kp=1-Math.exp(-rdt*30);
+  o.x+=(T.x-o.x)*kp;o.z+=(T.z-o.z)*kp;o.yaw+=wrapA(T.yaw-o.yaw)*kk;for(let i=0;i<6;i++)o.j[i]+=(T.j[i]-o.j[i])*kk;
+  const lean=o.j[0],c=o.j[1],th=Math.acos(clamp((0.85-c)/0.85,0,1)),fl=T.amp?0.5*T.amp:0;
+  k.g.position.set(o.x,-c,o.z);k.g.rotation.y=o.yaw;k.up.rotation.z=-lean;
+  k.knL.rotation.z=-2*th-(fl?fl*Math.max(0,Math.sin(T.ph+1.3)):0);k.knR.rotation.z=-2*th-(fl?fl*Math.max(0,Math.sin(T.ph+1.3+Math.PI)):0);
+  k.legL.rotation.z=th+T.legs;k.legR.rotation.z=th-T.legs;
+  const aR=opArmIK(lean,c,o.j[2],o.j[3]),aL=opArmIK(lean,c,o.j[4],o.j[5]);k.sR.rotation.z=aR[0];k.eR.rotation.z=aR[1];k.sL.rotation.z=aL[0];k.eL.rotation.z=aL[1];
+  k.item.visible=T.item;
+  if(T.bas){const A=bkSpec(s,T.bas.A);let tr=A;if(T.bas.B){const B=bkSpec(s,T.bas.B),u=T.bas.u;tr={x:A.x+(B.x-A.x)*u,y:A.y+(B.y-A.y)*u,z:A.z+(B.z-A.z)*u,yaw:A.yaw+wrapA(B.yaw-A.yaw)*u,tilt:A.tilt+(B.tilt-A.tilt)*u};}s.basNow={tr,fill:T.bas.fill||0};}
+  else s.basNow=null;}
+let nBK=0,nCT=0;
+function putBk(tr,fill,key){bkO.position.set(tr.x,tr.y,tr.z);bkO.rotation.set(0,tr.yaw,tr.tilt);bkO.updateMatrix();BKI.setMatrixAt(nBK++,bkO.matrix);
+  if(fill>0.01){ctM.makeTranslation(0,0.012,0).scale(new THREE.Vector3(0.5,0.02+fill*0.28,0.32));ctM.premultiply(bkO.matrix);CTI.setMatrixAt(nCT,ctM);CTI.setColorAt(nCT,CTC[key%5]);nCT++;}}
+function placeStations(rdt){nBK=0;nCT=0;
+  {if(!s.bk)initBk(s);const on=!!s.sch,te=on?s.opT:0;
+    for(let q=0;q<10;q++){const lit=on&&s.lit.includes(q)&&te>0.4&&te<s.press[q];ptl.setColorAt(s.i*10+q,lit?BTN_ON:BTN_OFF);ptlD.setColorAt(s.i*10+q,lit?DSP_ON:DSP_OFF);}
+    poseOp(s,te,rdt);
+    for(let q=0;q<10;q++)if(s.bk[q].pres)putBk(slotTr(s,q,0),s.bk[q].fill,s.i*3+q);
+    if(s.pal.x!=null){for(let i=0;i<s.palN;i++)putBk(palTr(s,i),1,s.i+i*2);for(let i=0;i<s.emp;i++)putBk(empTr(s,i),0,0);}
+    if(s.basNow)putBk(s.basNow.tr,s.basNow.fill,s.i*5+1);}
+  BKI.count=nBK;BKI.instanceMatrix.needsUpdate=true;CTI.count=nCT;CTI.instanceMatrix.needsUpdate=true;if(CTI.instanceColor)CTI.instanceColor.needsUpdate=true;
+  ptl.instanceColor.needsUpdate=true;ptlD.instanceColor.needsUpdate=true;
+}
+
+function drawMon(s){const g=s.mc.getContext('2d');g.fillStyle='#0c1f4a';g.fillRect(0,0,320,200);
+  g.fillStyle='#3e7bd8';g.fillRect(0,0,320,34);g.fillStyle='#fff';g.font='700 18px Montserrat, Arial, sans-serif';g.textBaseline='middle';g.fillText('AIRROB · '+s.code,12,18);
+  if(!s.open){g.fillStyle='#9fb3d9';g.font='700 24px Montserrat, Arial, sans-serif';g.fillText('Station closed',12,110);}
+  else if(s.sch&&s.mon){const t=s.mon;g.fillStyle='#9fb3d9';g.font='600 16px Montserrat, Arial, sans-serif';g.fillText('Tote '+t.code+' · FB'+t.fb,12,62);
+    g.fillStyle='#fff';g.font='800 40px Montserrat, Arial, sans-serif';g.fillText('PICK',12,100);g.fillStyle='#7fe08f';g.font='800 30px Montserrat, Arial, sans-serif';g.fillText('Take 1 → basket '+(s.lit[0]+1),12,150);g.fillStyle='#9fb3d9';g.font='600 14px Montserrat, Arial, sans-serif';g.fillText('From '+t.from,12,184);}
+  else{g.fillStyle='#9fb3d9';g.font='700 24px Montserrat, Arial, sans-serif';g.fillText('Waiting for floorbot',12,110);}
+  s.mt.needsUpdate=true;}
+drawMon(s);
+return {s,place:placeStations,step:dt=>stepOp(s,dt),arrive:b=>{s.cur=b;s.served=null;},done:b=>s.rel===b,leave:()=>{s.n++;s.cur=null;s.rel=null;},left:()=>s.sch&&s.relFor?Math.max(0,s.relT-s.opT):0};
+})();
 for(const x of PILLARS){cyl('white',0.05,1.5,x,0.75,ZPL);cyl('black',0.055,0.12,x,1.32,ZPL);cyl('yellow',0.055,0.06,x,1.22,ZPL);cyl('black',0.12,0.02,x,0.01,ZPL);}
 label('Navigation pillars',PILLARS[2],1.75,ZPL,'clab');
 hit({title:'Navigation pillars',rows:[['Units','5'],['Line','down the middle of the corridor']],note:'Markers the floorbots navigate by. They also split the corridor into the lane toward the workstation and the lane back to the racks.'},PILLARS[4]-PILLARS[0]+0.3,1.6,0.3,(PILLARS[0]+PILLARS[4])/2,0.8,ZPL);
@@ -382,17 +642,9 @@ for(let i=0;i<8;i++){const x=6.2+i*1.15;box('t1',0.6,0.008,0.6,x,0.004,ZU);box('
 for(const x of COLX) box('t2',0.6,0.008,0.6,x,0.005,ZU+0.02); box('t2',0.6,0.008,0.6,XE,0.004,ZLW);
 for(const x of COLX) for(const z of [STOPZ[0],AISLE[1],STOPZ[1]]) box('t3',0.6,0.008,0.6,x,0.004,z);
 hit({title:'Magic carpets',rows:[['Type 1','16'],['Type 2','12'],['Type 3','15']],note:'Floor tiles the floorbots read to find their way. The counts are from the drawing; where each one lies here is my layout.'},10.0,0.05,1.4,9.6,0.02,5.75);
-// operator
-const PM={dk:std(0x2a3140,.8),vest:std(0x2f7d55,.6),skin:std(0x9a6a48,.6)};
-const op=new THREE.Group();{const add=(geo,m,x,y,z,sx=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.x=sx;o.castShadow=true;op.add(o);return o;};
-  const lgG=new THREE.CapsuleGeometry(0.075,0.62,4,10),arm=new THREE.CapsuleGeometry(0.05,0.5,4,8);
-  add(lgG,PM.dk,0,0.43,-0.1);add(lgG,PM.dk,0,0.43,0.1);add(KIT.TORSO,PM.vest,0,1.2,0);
-  op.userData.arm=add(arm,PM.dk,0.05,1.17,-0.23);add(arm,PM.dk,0,1.17,0.23);add(KIT.HEAD,PM.skin,0,1.64,0);add(KIT.HAIR,KIT.HAIRM,0,1.64,0);}
-op.position.set(0.62,0,WS.cz); scene.add(op);
-
 /* ---------- merge static geometry ---------- */
 const cutG=new THREE.Group(); scene.add(cutG);
-for(const k in B){const [mat,grp]=k.split('|');const m=new THREE.Mesh(mergeGeometries(B[k]),M[mat]);K.ao(k,m);m.castShadow=!mat.startsWith('t');m.receiveShadow=true;(grp?cutG:scene).add(m);}
+for(const k in B){const [mat,grp]=k.split('|');const m=new THREE.Mesh(mergeGeometries(B[k].some(g=>!g.index)?B[k].map(g=>g.index?g.toNonIndexed():g):B[k]),M[mat]);K.ao(k,m);m.castShadow=!mat.startsWith('t')&&mat!=='acrylic'&&mat!=='led';m.receiveShadow=true;(grp?cutG:scene).add(m);}
 for(const k in B) delete B[k];
 rowMeshes[2].push(cutG);
 
@@ -493,21 +745,21 @@ for(let i=0;i<8;i++){
   const bot={i,name:'Floorbot '+(i+1),g,ledM,el,x:6.2+i*1.0,z:ZLW,yaw:0,rev:false,path:[],state:'drive',why:'Starting',tote:null,col:-1,a:-1,wait:0,pickT:0,onDone:null,blockT:0,trips:0};
   hb.userData.info={kind:'bot',bot}; BOTS.push(bot);
 }
-function placeBot(b){b.g.position.set(b.x,0,b.z);b.g.rotation.y=b.yaw;}
+function placeBot(b){const c=Math.cos(b.yaw)*0.27,s=Math.sin(b.yaw)*0.27;b.g.position.set(b.x,hgt(b.x,b.z),b.z);b.g.rotation.set(0,b.yaw,Math.atan2(hgt(b.x+c,b.z-s)-hgt(b.x-c,b.z+s),0.54));}
 BOTS.forEach(placeBot);
 function giveTote(b,mesh){mesh.position.set(0,YB+TH/2,0);mesh.rotation.set(0,Math.PI/2,0);b.g.add(mesh);b.tote=mesh;}
 
+if(KIT.CAP){for(const b of BOTS)b.g.visible=false;for(const A of AR){A.mast.visible=false;A.u.visible=false;}WSN.s.rig.g.visible=false;}   // moving parts stay out of the baked light
 K.dress(HIDE_OLD); K.unseed();
 /* ---------- simulation ----------
    Floorbot round: the lower corridor lane east → up the east end → the upper lane west → turn up a bay column under the racks to
    the stop of the AIRROB it is assigned to → the AIRROB takes its tote (if any), stores it, fetches the next tote and conveys it onto
-   the floorbot → back down the column → the upper lane → the workstation loop (pick) → the lower lane with the tote for storage.
+   the floorbot → back down the column → the upper lane → up the workstation ramp (pick) → the lower lane with the tote for storage.
+   At the workstation the floorbot climbs the ramp, turns its tote toward the operator and leaves when the operator is back from the put wall.
    Only one floorbot is in a column at a time. Floorbots for AIRROB 1 cross aisle 2 only when AIRROB 2 is clear of their column. */
 let simT=0, playing=true, simSpeed=1, pickTime=10, picked=0, pickLog=[], follow=null, fly=null, selObj=null, shown='';
 const colRes=new Array(COLX.length).fill(null);
 const BV=1.0, BVR=0.6, SAFE=0.72;
-const arc=(t0,t1,n)=>{const p=[];for(let i=1;i<=n;i++){const t=t0+(t1-t0)*i/n;p.push([WS.cx+WS.r*Math.cos(t),WS.cz+WS.r*Math.sin(t)]);}return p;};
-const LOOP_IN=[[WS.cx,WS.laneU],...arc(-Math.PI/2,-Math.PI,4)], loopOut=()=>arc(-Math.PI,-1.5*Math.PI,4);
 function setPath(b,pts,onDone,why){b.path=pts.map(p=>p.slice());b.onDone=onDone;b.state='drive';if(why)b.why=why;}
 function toEast(b){setPath(b,[[XE,ZLW],[XE,ZU]],()=>chooseColumn(b),b.tote?'Bringing '+toteName(b.tote.userData.t)+' back':'Heading to the racks');}
 function chooseColumn(b){
@@ -522,8 +774,8 @@ function leaveColumn(b){
   const ci=b.col;
   setPath(b,[[COLX[ci],ZU]],()=>{colRes[ci]=null;b.col=-1;toStation(b);},'Taking '+toteName(b.tote.userData.t)+' to the workstation');
 }
-function toStation(b){setPath(b,[[5.6,ZU],[5.0,WS.laneU],...LOOP_IN],()=>{b.state='pick';b.pickT=pickTime;b.why='At the pick point';},b.why);}
-function afterPick(b){picked++;pickLog.push(simT);setPath(b,[...loopOut(),[2.4,WS.laneL],[5.0,WS.laneL],[5.6,ZLW]],()=>toEast(b),'Returning '+toteName(b.tote.userData.t)+' for storage');}
+function toStation(b){setPath(b,[[5.6,ZU],[5.25,WS.laneU],[WS.cx,WS.laneU],[WS.cx,WS.cz]],()=>{b.state='pick';b.why='At the pick point';WSN.arrive(b);},b.why);}
+function afterPick(b){WSN.leave();picked++;pickLog.push(simT);setPath(b,[[WS.cx,WS.laneL],[5.25,WS.laneL],[5.6,ZLW]],()=>toEast(b),'Returning '+toteName(b.tote.userData.t)+' for storage');}
 BOTS.forEach(toEast);
 
 // ---- traffic: keep a safe gap to the floorbot ahead; columns are exclusive; lane floorbots have priority over those leaving a column
@@ -543,7 +795,7 @@ function crossBlocked(b,nz){                                         // an AIRRO
   if(b.a!==0)return false; const inZ=z=>z>ZCR0&&z<ZCR1; if(inZ(b.z)||!inZ(nz))return false;
   return A2hits(AR[1].x,AR[1].y,b.x);}
 function stepBot(b,dt){
-  if(b.state==='pick'){b.pickT-=dt;if(b.pickT<=0)afterPick(b);return;}
+  if(b.state==='pick'){if(WSN.done(b))afterPick(b);return;}
   if(b.state==='hold'){chooseColumn(b);return;}
   if(b.state!=='drive')return;
   if(!b.path.length){const f=b.onDone;b.onDone=null;b.state='idle';if(f)f();return;}
@@ -601,6 +853,7 @@ function step(dt){
   simT+=dt;
   for(let i=trays.length-1;i>=0;i--){const t=trays[i];t.t+=dt/CONV;const u=Math.min(1,t.t),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;t.m.position.lerpVectors(t.from,t.to,e);if(u>=1){trays.splice(i,1);t.done();}}
   for(const A of AR) stepAR(A,dt);
+  WSN.step(dt);
   for(const b of BOTS) stepBot(b,dt);
 }
 
@@ -631,7 +884,7 @@ function fit(pos,tgt){const k=visA<0.9?1.4:visA<1.25?Math.pow(1.25/visA,0.85):1;
 const VIEWS={
   overview:()=>visA<0.9?[V(25,18.5,23),V(7.0,3.6,2.4)]:fit(V(4.2,4.8,20.2),V(7.2,3.8,3.0)),
   plan:()=>{const t=Math.tan(10*Math.PI/180);if(visA<0.9){const d=Math.max(9.6/t,4.9/(t*visA));return [V(7.99,d,3.3),V(8.0,0,3.3),20];}const d=Math.max(4.9/t,9.9/(t*visA));return [V(7.6,d,3.31),V(7.6,0,3.3),20];},
-  station:()=>fit(V(5.4,3.4,10.6),V(2.5,0.55,5.8)),
+  station:()=>fit(V(5.3,3.5,9.3),V(1.5,0.95,6.7)),
   under:()=>[V(COLX[2]+0.75,0.42,6.4),V(COLX[2]-0.15,0.34,0.6)],
   section:()=>fit(V(-8.2,4.4,2.6),V(7.0,3.9,2.6))
 };
@@ -706,8 +959,7 @@ function ui(){
   $('#stA1').textContent=fmt(AR[0].moves); $('#stA2').textContent=fmt(AR[1].moves); $('#stOcc').textContent=fmt(occ);
   $('#qs').textContent=`${fmt(picked)} picked · ${rate} totes/h`;
   const atP=BOTS.find(b=>b.state==='pick');
-  drawScreen(atP&&atP.tote?toteName(atP.tote.userData.t):null,atP&&atP.tote?atP.tote.userData.from:'');
-  if(atP&&atP.tote){$('#wTote').textContent=toteName(atP.tote.userData.t);$('#wFrom').textContent=atP.tote.userData.from||'';$('#wBot').textContent=atP.name+' · '+Math.ceil(atP.pickT)+' s left';}
+  if(atP&&atP.tote){$('#wTote').textContent=toteName(atP.tote.userData.t);$('#wFrom').textContent=atP.tote.userData.from||'';$('#wBot').textContent=atP.name+' · '+Math.ceil(WSN.left())+' s left';}
   else {$('#wBot').textContent='–';}
   const nx=BOTS.filter(b=>b.state==='drive'&&b.tote&&b.why.startsWith('Taking')).sort((p,q)=>p.x-q.x)[0]; $('#wNext').textContent=nx?nx.name+' with '+toteName(nx.tote.userData.t):'–';
   for(const A of AR){A.dot.style.background=A.job?'#f3b21b':'#9aa19c';A.txt.textContent=A.why||'Idle';}
@@ -733,7 +985,7 @@ function loop(){
   const rdt=Math.min(clock.getDelta(),0.05);
   if(playing){const dt=rdt*simSpeed,n=Math.ceil(dt/0.02);for(let i=0;i<n;i++)step(dt/n);}
   for(const b of BOTS) placeBot(b);
-  {const p=BOTS.find(b=>b.state==='pick');const arm=op.userData.arm;arm.rotation.z=p?-0.9-0.3*Math.sin(simT*3):0;arm.position.x=p?0.12:0.05;ptl.material.color.set(p?0xffffff:0x37d05a);}
+  WSN.place(rdt);
   if(fly){fly.t+=rdt;const u=Math.min(1,fly.t/fly.dur),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);
     if(fly.f0!==fly.f1){camera.fov=lerp(fly.f0,fly.f1,e);camera.updateProjectionMatrix();}if(u>=1)fly=null;}
   else if(follow) followStep(rdt);

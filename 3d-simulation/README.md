@@ -9,15 +9,15 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
   Each site's `stage` in `src/page.js` is `'project'` or `'presales'`; when a tender is won and the project is
   complete, change its stage and rebuild with `python3 src/build.py`.
 - **A site with a model:** the model fills the screen under the header (camera views, live parcel flow, drawing
-  dimensions). Full screen button. NINSO has two layouts: V22 (current) and the previous V21, switched inside the model.
+  dimensions). Full screen button. NINSO has two layouts: V25 (current) and the previous V21, switched inside the model.
 - **A site without a model:** what is needed to build one (layout drawing, photos, chute list, heights and speeds).
 
 | Site | Model | Opened as |
 |---|---|---|
 | JIFEE wheel sorter, realistic simulator (model, floor light and reflections made in Blender from the layout drawing and site photos; files in `sites/jifee/`) | `sites/jifee.html` | `sites/jifee.html#embed` (portal header shows the title) |
 | JIFEE light version for slower devices (the first model) | `sites/jifee-light.html` | from the link at the bottom of the JIFEE panel |
-| NINSO AirRob + T-sort + seeding, layout V22 | `sites/ninso.html` | as is (keeps its own layout switch) |
-| NINSO previous layout V21 | `sites/ninso-v21.html` | from the V22 model's layout switch |
+| NINSO AirRob + T-sort + seeding, layout V25 | `sites/ninso.html` | as is (keeps its own layout switch) |
+| NINSO previous layout V21 | `sites/ninso-v21.html` | from the current model's layout switch |
 | AD Trends wheel sorter | `sites/ad-trends.html` | `sites/ad-trends.html#embed` |
 | Watsons putwall (72 totes in 5 walls, 2 lanes, 2 robots) | `sites/watsons.html` | `sites/watsons.html#embed` |
 | GDEX putwall (72 crates in 5 walls on rolling trolleys, 2 lanes, 2 lifts, 8 level shuttles; from site photos and video, sizes are estimates) | `sites/gdex.html` | `sites/gdex.html#embed` |
@@ -27,7 +27,7 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 
 ## Realistic look
 
-AD Trends, Elgini, Watsons, GDEX, Jaya Grocer and Ninso (V22, V21) use a shared kit, `sites/real/kit.js`, with a small
+AD Trends, Elgini, Watsons, GDEX, Jaya Grocer and Ninso (V25, V21) use a shared kit, `sites/real/kit.js`, with a small
 folder per site in `sites/real/<id>/`:
 
 - `kit.js` + `parts.glb`: rounded edges, real materials, swivel wheels, parcels, people, and automatic quality steps on slow devices.
