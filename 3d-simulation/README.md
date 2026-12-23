@@ -23,7 +23,7 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 | GDEX putwall (72 crates in 5 walls on rolling trolleys, 2 lanes, 2 lifts, 8 level shuttles; from site photos and video, sizes are estimates) | `sites/gdex.html` | `sites/gdex.html#embed` |
 | Elgini wheel sorter (A01–A04 + ERR, roll cages ≈ 1,750 high; Option 1 planned conveyor, cross belts and packing rows to the Option 1 drawing) | `sites/elgini.html` | `sites/elgini.html#embed` |
 | SNT, one building: wheel sorter (20 chutes + reject), Tsort + 3D sorter (22 m deck, 58 chutes, 4 lifts), AIRROB (3 rack rows × 30,330, 2 AIRROB, 8 floorbots), pallet racking; from the building layout, site photos and a Tsort video (two loading spots per station, edge lanes out, middle lane back, cartons under the chutes), heights are estimates | `sites/snt.html` | `sites/snt.html#embed` |
-| Jaya Grocer AIRROB (drawing P250077-A-V18: 3 rack rows, 1,728 cells, 2 AIRROB, 8 floorbots, 1 workstation) | `sites/jaya-grocer.html` | `sites/jaya-grocer.html#embed` |
+| Jaya Grocer AIRROB (drawing P250077-A-V19 and photos of the empty building: whole building, 3 rack rows, 1,728 cells, 2 AIRROB, 8 floorbots, 1 workstation) | `sites/jaya-grocer.html` | `sites/jaya-grocer.html#embed` |
 
 ## Realistic look
 
@@ -35,6 +35,8 @@ folder per site in `sites/real/<id>/`:
   reflections, contact shading and hall, baked in Blender from that page's own geometry. **If a page's fixed geometry or
   its layout changes, bake these again**; contact shading that no longer fits is skipped, not shown wrong.
 - Ninso uses the kit without per-site baking, because of its size.
+- Jaya Grocer's `hall.glb` is the real building (low bay, high bay, shutters, louvres, cold room, toilet), modelled in Blender from drawing V19
+  and the site photos. Walls, roof and low ceiling open up when the camera stands outside them. Its light version loads the same hall.
 - `sites/<id>-light.html` is the model before this change, linked at the bottom of the panel for slower devices.
 - JIFEE has its own full Blender model in `sites/jifee/`. SNT does not use the kit.
 

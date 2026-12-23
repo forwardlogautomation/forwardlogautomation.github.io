@@ -86,6 +86,16 @@ export function swivel(n,lit){const grp=new THREE.Group(),sets=[];PARTS.wheel.fo
   grp.setMatrixAt=(i,M)=>{for(const s of sets)s.setMatrixAt(i,M);};grp.setColorAt=(i,c)=>strip.setColorAt(i,c.getHex()===lit?on:off);
   grp.instanceMatrix={set needsUpdate(v){for(const s of sets)s.instanceMatrix.needsUpdate=v;}};grp.instanceColor={set needsUpdate(v){if(strip.instanceColor)strip.instanceColor.needsUpdate=v;}};return grp;}
 
+/* ---------- which parts of a hall the camera may see: walls, roof and low ceiling open up when it stands outside them ---------- */
+const part=nm=>{const t=/Wall([NSEWU])__|Roof__|Ceil__/.exec(nm);return t?t[1]||t[0][0]:null;};
+const inSight=(t,c,b)=>t==='R'?c.y<b.h-.4:t==='C'?c.y<b.low&&c.z<b.z1:t==='U'?c.x>0&&c.z<b.z1:t==='N'?c.z>b.z0:t==='S'?c.z<b.z1:t==='W'?c.x>b.x0:c.x<b.x1;
+/* baked floor and hall alone, for the light versions of the pages */
+export function shell(site,scene,gain=1){const base=HERE+site+'/',L=[];let b=null;
+  Promise.all([fetch(base+'meta.json').then(r=>r.json()),new THREE.TextureLoader().loadAsync(base+'floor.jpg'),new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base+'hall.glb')]).then(([meta,t,g])=>{
+    const f=meta.floor;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const m=new THREE.Mesh(new THREE.PlaneGeometry(f.w,f.d),new THREE.MeshBasicMaterial({map:t}));m.material.color.setScalar(f.k*gain);m.rotation.x=-Math.PI/2;m.position.set(f.x,0,f.z);scene.add(m);
+    b=meta.hall;g.scene.traverse(o=>{if(!o.isMesh)return;if(o.material.emissiveMap)o.material=new THREE.MeshBasicMaterial({map:o.material.emissiveMap,color:new THREE.Color().setScalar(o.material.emissiveIntensity*gain)});const q=part(o.name+' '+(o.parent?.name||''));if(q)L.push([o,q]);});scene.add(g.scene);}).catch(e=>console.warn('hall not loaded',e));
+  return {tick(camera){if(b)for(const [o,t] of L)o.visible=inSight(t,camera.position,b);}};}
+
 /* ---------- one site ---------- */
 export async function open(site,{renderer,scene,progress,envi=.8,hall=true,lite=false}){
   ENVI=envi; ANI=renderer.capabilities.getMaxAnisotropy(); const base=HERE+site+'/', tl=new THREE.TextureLoader(), gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -107,9 +117,9 @@ export async function open(site,{renderer,scene,progress,envi=.8,hall=true,lite=
     dress(hide=[]){hide.forEach(o=>{if(o)o.visible=false;});scene.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial&&o.material.envMapIntensity===1)o.material.envMapIntensity=envi;});
       if(CAP){window.__cap={scene,AO,THREE};return;} if(lite) return;
       const f=meta.floor;floor.colorSpace=THREE.SRGBColorSpace;floor.anisotropy=ANI;const m=new THREE.Mesh(new THREE.PlaneGeometry(f.w,f.d),new THREE.MeshStandardMaterial({color:0,emissive:0xffffff,emissiveMap:floor,emissiveIntensity:f.k,roughness:f.rough,envMapIntensity:f.env??.55}));m.rotation.x=-Math.PI/2;m.position.set(f.x,f.y||0,f.z);scene.add(m);K.floor=m;
-      if(hg){hg.scene.traverse(o=>{if(!o.isMesh)return;const nm=o.name+' '+(o.parent?.name||'');o.material.envMapIntensity=envi;if(o.material.map)o.material.map.anisotropy=ANI;const t=/Wall([NSEW])__|Roof__/.exec(nm);if(t)shell.push([o,t[1]||'R']);});scene.add(hg.scene);}},
+      if(hg){hg.scene.traverse(o=>{if(!o.isMesh)return;const nm=o.name+' '+(o.parent?.name||'');o.material.envMapIntensity=envi;if(o.material.map)o.material.map.anisotropy=ANI;const t=part(nm);if(t)shell.push([o,t]);});scene.add(hg.scene);}},
     dressOnce(){if(K.done)return;K.done=1;K.dress();},
-    tick(camera,dt){const c=camera.position,b=meta?.hall;if(b)for(const [o,t] of shell)o.visible=t==='R'?c.y<b.h-.4:t==='N'?c.z>b.z0:t==='S'?c.z<b.z1:t==='W'?c.x>b.x0:c.x<b.x1;
+    tick(camera,dt){const c=camera.position,b=meta?.hall;if(b)for(const [o,t] of shell)o.visible=inSight(t,c,b);
       /* keep it smooth: lower resolution, then shadows off, when the device cannot hold 24 frames a second */
       if(document.hidden||pfS>2)return;pfT+=dt;pfN++;if(pfT<3)return;const f=pfN/pfT;pfT=pfN=0;if(f<24){pfS++;if(pfS===1)renderer.setPixelRatio(Math.min(devicePixelRatio,1));else if(pfS===2)scene.traverse(o=>{if(o.isDirectionalLight)o.castShadow=false;});else renderer.setPixelRatio(.75);}}
   };

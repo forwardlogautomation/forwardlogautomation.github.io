@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 /* VOICE: a plant engineer's walk-through: calm, exact, honest about which details are assumed
-   IDEA: drawing P250077-A-V18 lifted into a working AIRROB cell
+   IDEA: drawing P250077-A-V19 lifted into a working AIRROB cell
    PICTURE: three 8 m rack rows, two yellow AIRROBs riding their masts, floorbots slipping under the racks to the workstation
    COLOUR and TYPE: Forwardlog green #5F7A61 on white panels over warehouse concrete; Montserrat
    LAYOUT: scene fills the screen; title and view chips top left, control panel right (bottom sheet on phones) */
@@ -64,10 +64,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
 <header class="top">
   <div class="ttl">
     <h1>Jaya Grocer AIRROB</h1>
-    <p>Forwardlog · 3D model from drawing P250077-A-V18 · 1,728 cells · 2 AIRROB · 8 floorbots</p>
+    <p>Forwardlog · 3D model from drawing P250077-A-V19 · site photos · 1,728 cells · 2 AIRROB · 8 floorbots</p>
   </div>
   <nav class="views" id="views" aria-label="Camera views">
     <button data-v="overview" class="on" aria-pressed="true">Overview</button>
+    <button data-v="building" aria-pressed="false">Whole building</button>
+    <button data-v="inside" aria-pressed="false">From the low bay</button>
+    <button data-v="high" aria-pressed="false">Inside the high bay</button>
     <button data-v="plan" aria-pressed="false">Plan</button>
     <button data-v="station" aria-pressed="false">Workstation</button>
     <button data-v="aisle1" aria-pressed="false">Aisle 1</button>
@@ -176,7 +179,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
         <label class="wide"><input type="checkbox" id="cCut">Cut away the bottom row (see into aisle 2)</label>
       </div>
     </section>
-    <p class="note">From drawing P250077-A-V18: AIRROB area 15,200 × 6,600 mm; rack rows 13,920 mm long and 8,125 mm high, 600 / 850 / 1,200 / 850 / 600 mm across; 16 levels at 450 mm from 671 mm; bays 1,950 mm clear (one 1,500 mm per row); totes 580 × 450 × 370 mm; 2 AIRROB, 8 floorbots, 1 charging station, 1 workstation, 43 magic carpets, 5 navigation pillars, 85,044 mm of track. Assumed: the floorbot routes, where each robot hands over, robot speeds, the position of the roller shutter, the height of the top beam, and the put-to-light wall with its three pallets beside the workstation (same unit as at NINSO; the drawing does not show the wall). The floorbot leaves the workstation when the operator is back from the put wall.</p>
+    <p class="note">From drawing P250077-A-V19: building 30,950 × 12,125 mm, low bay 3,330 mm and high bay 9,300 falling to 8,300 mm; AIRROB area 15,200 × 6,600 mm; rack rows 13,890 mm long and 8,125 mm high, 600 / 850 / 1,200 / 850 / 600 mm across; 16 levels at 450 mm from 723 mm; bays 1,950 mm clear (one 1,470 mm per row); totes 580 × 450 × 370 mm; 2 AIRROB, 8 floorbots, 1 charging station, 1 workstation, 43 magic carpets, 5 navigation pillars, 85,044 mm of track. From the site photos: walls, floor, roof, shutters, louvres, windows and beams. Assumed: the floorbot routes, where each robot hands over, robot speeds, the put wall and its pallets, the heights of the main shutter, cold room, toilet and windows, and where each magic carpet lies.</p>
   </div>
 </aside>
 <div id="load">Loading 3D model…</div>
@@ -194,25 +197,25 @@ const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0], ler
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 
-/* ---------- layout from drawing P250077-A-V18 (metres; x along the rows from the left wall, z from the back wall toward the corridor, y up) ----------
-   AIRROB area 15,200 × 6,600. Racks start 580 from the left wall and run 13,920: 6 bays of 1,950 clear + 1 of 1,500, uprights 90.
+/* ---------- layout from drawing P250077-A-V19 (metres; x along the rows from the line between low bay and high bay, z from the back wall toward the corridor, y up) ----------
+   AIRROB area 15,200 × 6,600. Racks start 580 from the low-bay line and run 13,890: 6 bays of 1,950 clear + 1 of 1,470, uprights 90; 730 to the right wall.
    Across: 450 to the back wall, top row 600, aisle 850, middle row 1,200 (two tote depths), aisle 850, bottom row 600, then the corridor. */
-const AREA_W=15.2, AREA_D=6.6, XL=0.58, XRK=XL+13.92, UPR=0.09, PITCH=2.04, NB=7;
-const BAYW=b=>b<6?1.95:1.5, BAYX0=b=>XL+UPR+b*PITCH, BAYC=b=>BAYX0(b)+BAYW(b)/2, NTB=b=>b<6?4:3, UPX=k=>k<7?XL+UPR/2+k*PITCH:XRK-UPR/2;
-const RH=8.125, NL=16, Y1=0.671, LP=0.45, LY=L=>Y1+L*LP;          // level L (0 = 1F) deck height; 1F at 671, 450 pitch, 16 levels to 8,125
+const AREA_W=15.2, AREA_D=6.6, XL=0.58, XRK=XL+13.89, UPR=0.09, PITCH=2.04, NB=7;
+const BAYW=b=>b<6?1.95:1.47, BAYX0=b=>XL+UPR+b*PITCH, BAYC=b=>BAYX0(b)+BAYW(b)/2, NTB=b=>b<6?4:3, UPX=k=>k<7?XL+UPR/2+k*PITCH:XRK-UPR/2;
+const RH=8.125, NL=16, Y1=0.723, LP=0.45, LY=L=>Y1+L*LP;          // level L (0 = 1F) deck height; 1F at 723, 450 pitch, 16 levels to 8,125
 const TW=0.45, TH=0.37, TD=0.58;                                     // tote 580 (deep) × 450 (wide) × 370
 const ROWS=[{name:'Top row',z0:0.45,z1:1.05,dbl:0},{name:'Middle row',z0:1.90,z1:3.10,dbl:1},{name:'Bottom row',z0:3.95,z1:4.55,dbl:0}];
 const AISLE=[1.475,3.525], AW=0.85;
 const FACES=[{z:0.75,a:0,side:-1,row:0,name:'top row'},{z:2.20,a:0,side:1,row:1,name:'middle row, aisle-1 side'},{z:2.80,a:1,side:-1,row:1,name:'middle row, aisle-2 side'},{z:4.25,a:1,side:1,row:2,name:'bottom row'}];
-const RAILY=[0,7,14].map(L=>LY(L)-0.03);                            // three tracks per AIRROB: drawn at about 0.87 / 3.98 / 7.16 m, set here just under the 1F, 8F and 15F decks so totes slide over them
+const RAILY=[0,8,15].map(L=>LY(L)-0.03);                            // three tracks per AIRROB, at the 1F, 9F and 16F decks as on the rack elevation
 const YB=0.216;                                                      // floorbot deck (216 mm): hand-off height
-const COLB=[2,3,4,5,6], COLX=COLB.map(BAYC);                         // bay columns the floorbots drive up (clear of the workstation)
+const COLB=[2,3,4,5], COLX=COLB.map(BAYC);                         // bay columns the floorbots drive up (clear of the workstation and of the pedestrian aisle)
 const STOPZ=[2.22,4.27];                                 // floorbot waits under the middle row (AIRROB 1) or under the bottom row (AIRROB 2)
-const ZU=5.2, ZLW=6.3, XE=14.85, ZCR0=2.75, ZCR1=4.3;                // corridor lanes, east connector, aisle-2 crossing zone
-const PILLARS=[5.74,6.78,8.82,10.88,12.93], ZPL=5.76;
+const ZU=5.2, ZLW=6.62, XE=12.5, ZCR0=2.75, ZCR1=4.3;                // corridor lanes, east connector, aisle-2 crossing zone
+const PILLARS=[5.72,6.75,8.79,10.82,12.86], ZPL=6.12, PED={x0:12.86,x1:15.17,z0:4.56,z1:6.15};   // PED: pedestrian aisle from the right-hand shutter
 // workstation: pick point and ramp foot from the drawing; the ramp has the NINSO station's slope (200 mm over 1.7 m)
-const WS={cx:1.32,cz:5.9,laneU:5.55,laneL:6.25,ramp0:5.02,ramp1:3.32,h:0.2};
-const hgt=(x,z)=>x>WS.ramp0||z<5.2||z>6.65?0:x>WS.ramp1?WS.h*(WS.ramp0-x)/(WS.ramp0-WS.ramp1):WS.h;
+const WS={cx:1.32,cz:6.14,laneU:5.79,laneL:6.49,ramp0:5.02,ramp1:3.32,h:0.2};
+const hgt=(x,z)=>x>WS.ramp0||z<5.44||z>6.9?0:x>WS.ramp1?WS.h*(WS.ramp0-x)/(WS.ramp0-WS.ramp1):WS.h;
 
 /* ---------- renderer, scene, camera ---------- */
 const stage=$('#stage');
@@ -239,6 +242,7 @@ sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.03;
 const ANI=renderer.capabilities.getMaxAnisotropy();
 function ctex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);}return t;}
 function speckle(g,w,h,n,a){for(let i=0;i<n;i++){g.fillStyle=`rgba(0,0,0,${Math.random()*a})`;g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2);}}
+const HIDE_OLD=[], SHELL=KIT.shell('jaya-grocer',scene,0.62);
 const floorTex=ctex(512,512,(g,w,h)=>{g.fillStyle='#a9aaa5';g.fillRect(0,0,w,h);
   for(let i=0;i<18;i++){const x=Math.random()*w,y=Math.random()*h,r=40+Math.random()*120,gr=g.createRadialGradient(x,y,0,x,y,r),d=Math.random()<.6;gr.addColorStop(0,d?'rgba(70,70,66,.14)':'rgba(255,255,250,.12)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
   speckle(g,w,h,7000,.11);g.strokeStyle='rgba(55,55,52,.3)';g.lineWidth=2;g.strokeRect(1,1,w-2,h-2);},10,8);
@@ -271,21 +275,24 @@ function hit(info,sx,sy,sz,x,y,z,par=scene){const m=new THREE.Mesh(new THREE.Box
 const OCC=[];
 function label(text,x,y,z,cls='lab',parent=scene){const el=document.createElement('div');el.className=cls;el.textContent=text;const o=new CSS2DObject(el);o.position.set(x,y,z);parent.add(o);OCC.push(o);return el;}
 
-/* ---------- building: high-bay AIRROB area (roof 9,300 falling to 8,300), shown cut away on the open sides ---------- */
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,44),new THREE.MeshStandardMaterial({map:floorTex,roughness:.92}));
-floor.rotation.x=-Math.PI/2; floor.position.set(AREA_W/2,0,4); floor.receiveShadow=true; scene.add(floor);
-const wallM=new THREE.MeshStandardMaterial({map:wallTex,roughness:.85});
-function wallPoly(pts){const sh=new THREE.Shape();sh.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))sh.lineTo(p[0],p[1]);return new THREE.ShapeGeometry(sh);}
-{const g=wallPoly([[0,0],[AREA_W,0],[AREA_W,8.3],[0,9.3]]);const m=new THREE.Mesh(g,wallM);m.receiveShadow=true;scene.add(m);}                 // back wall (faces +z)
-{const g=wallPoly([[-AREA_D,0],[0,0],[0,9.3],[-AREA_D,9.3]]);const m=new THREE.Mesh(g,wallM);m.rotation.y=Math.PI/2;m.position.x=0;m.receiveShadow=true;scene.add(m);} // left wall (faces +x)
-{const g=wallPoly([[0,0],[AREA_D,0],[AREA_D,8.3],[0,8.3]]);const m=new THREE.Mesh(g,wallM);m.rotation.y=-Math.PI/2;m.position.set(AREA_W,0,0);m.receiveShadow=true;scene.add(m);} // right wall (faces -x)
+/* ---------- building ----------
+   The whole building of the plan (low bay 15,748 × 12,125 at 3,330 high, high bay 15,200 × 12,125 at 9,300 falling to 8,300) is a Blender model
+   with baked light, real/jaya-grocer/hall.glb: sizes from the plan and the A-A section, looks from the site photos. */
+const LOWX=-15.748, DEEP=12.125, ROOFY=x=>9.3-x/15.2;
 box('yellow',AREA_W,0.004,0.06,AREA_W/2,0.003,AREA_D); box('yellow',0.06,0.004,AREA_D,0.03,0.003,AREA_D/2);
-// roller shutter in the right wall (position along the wall assumed), with its 200 mm cover box
-{const s=new THREE.Mesh(new THREE.BoxGeometry(0.06,2.6,1.8),M.shut);s.position.set(AREA_W-0.02,1.3,5.6);s.receiveShadow=true;scene.add(s);
- box('grey',0.25,0.25,1.95,AREA_W-0.12,2.75,5.6); for(const z of [4.68,6.52]) box('grey',0.08,2.6,0.06,AREA_W-0.04,1.3,z);}
-// top beam across the front of the area (shown at 4 m; its height is not on the drawing)
-const TBY=7.6; box('beamS',AREA_W,0.32,0.012,AREA_W/2,TBY,6.0); for(const y of [TBY-0.15,TBY+0.15]) box('beamS',AREA_W,0.016,0.16,AREA_W/2,y,6.0);
-hit({title:'Top beam',rows:[['Position','across the front of the AIRROB area'],['Height','not on the drawing (shown at 7.6 m)']],note:'Marked "Top Beam" on the plan, running over the workstation and the corridor. Check its real height on site.'},AREA_W,0.4,0.3,AREA_W/2,TBY,6.0);
+const HOUSE=new THREE.Group(); scene.add(HOUSE); const bh=(i,...a)=>hit(i,...a,HOUSE);
+bh({title:'Top beam',rows:[['Position','5,900 mm from the back wall'],['Runs','over the workstation and the corridor, wall to wall']],note:'The steel roof rafter in the site photos. The plan gives its line; its height is read from the photos.'},AREA_W,1.3,0.3,AREA_W/2,8.4,5.965);
+bh({title:'Main roller shutter',rows:[['Width','6,216 mm'],['Behind','the top rack row (450 mm off the wall)']],note:'Position and width from the plan, look from the site photos. Its height (3.4 m) is judged from the photos. The racks stand in front of it, so it stays closed.'},6.3,3.85,0.3,3.69,1.92,0.15);
+bh({title:'Right-hand shutter',rows:[['Width','1,970 mm'],['Height','2,300 mm (from the section)'],['Cover to rack','230 mm']],note:'The pedestrian aisle leads from this door past the end of the racks.'},0.5,2.6,2.0,AREA_W-0.25,1.3,4.935);
+bh({title:'Small shutter',rows:[['Width','about 1,800 mm'],['Leads to','the low bay']],note:'From the plan and the site photos.'},1.85,2.65,0.3,-5.69,1.32,0.15);
+bh({title:'Cold room',rows:[['Size','10,360 × 4,015 mm'],['Doors','2, facing the back wall'],['To the workstation','1,772 mm']],note:'On the plan, not yet on site when the photos were taken. Its height (2.75 m) and panel look are assumed.'},10.36,2.75,4.0,-5.18,1.375,10.12);
+bh({title:'Toilet',rows:[['Size','3,600 × 2,625 mm'],['To the shutter','4,030 mm']],note:'Block in the front corner, as in the site photos. Its height (2.45 m) is judged from the photos.'},3.6,2.45,2.6,13.4,1.22,10.81);
+label('Cold room',-5.2,3.0,8.3,'clab'); label('Toilet',13.4,2.65,9.6,'clab'); label('Main shutter',3.7,4.1,0.2,'clab'); label('Top beam',9.5,8.2,5.97,'clab');
+// pedestrian aisle: green walkway with white hatching, from the right-hand shutter
+{const t=ctex(512,352,(g,w,h)=>{g.fillStyle='#2f8f57';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=5;for(let x=-h;x<w;x+=44){g.beginPath();g.moveTo(x,h);g.lineTo(x+h,0);g.stroke();}g.strokeStyle='#f4f4f0';g.lineWidth=14;g.strokeRect(7,7,w-14,h-14);
+  g.fillStyle='rgba(30,30,28,.18)';for(let i=0;i<160;i++)g.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*26,1+Math.random()*3);});
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(PED.x1-PED.x0,PED.z1-PED.z0),new THREE.MeshStandardMaterial({map:t,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2}));m.rotation.x=-Math.PI/2;m.position.set((PED.x0+PED.x1)/2,0.006,(PED.z0+PED.z1)/2);m.receiveShadow=true;scene.add(m);
+ label('Pedestrian aisle',(PED.x0+PED.x1)/2,0.12,5.6,'clab');bh({title:'Pedestrian aisle',rows:[['Size','2,300 × 1,590 mm']],note:'Green area on the plan. The floorbots turn before it: their east lane is at 12.5 m.'},PED.x1-PED.x0,0.05,PED.z1-PED.z0,(PED.x0+PED.x1)/2,0.03,(PED.z0+PED.z1)/2);}
 
 /* ---------- racks: blue uprights, X-braced end frames, orange beams, galvanised decks ---------- */
 ROWS.forEach((r,ri)=>{
@@ -311,7 +318,7 @@ ROWS.forEach((r,ri)=>{const bm=new THREE.InstancedMesh(beamG,beamM,BEAMS[ri].len
   label(r.name,XL+0.3+ri*1.7,RH+0.35,(r.z0+r.z1)/2);});
 label('1F',XRK+0.2,LY(0)+0.2,4.6,'clab'); label('16F',XRK+0.2,LY(15)+0.2,4.6,'clab');
 // AIRROB tracks: three rails along each AIRROB's rack face, with yellow brackets at every upright
-for(let a=0;a<2;a++){const zr=AISLE[a]-AW/2+0.0125;for(const y of RAILY){box('steel',XRK-XL,0.06,0.025,(XL+XRK)/2,y,zr);for(const x of [XL+0.02,XRK-0.02])box('yellow',0.04,0.08,0.05,x,y,zr+0.02);}
+for(let a=0;a<2;a++){const zr=AISLE[a]-AW/2+0.0125;for(const y of RAILY){box('steel',14.174,0.06,0.025,(XL+XRK)/2,y,zr);for(const x of [XL-0.15,XRK+0.15])box('yellow',0.05,0.08,0.05,x,y,zr+0.02);}
   box('steel',XRK-XL,0.05,0.05,(XL+XRK)/2,RH-0.12,AISLE[a]-AW/2+0.06);}
 
 /* ---------- totes in the racks: 1,728 cells, 1,640 totes (88 left empty) ---------- */
@@ -351,17 +358,19 @@ const toteName=t=>'T'+String(t+1).padStart(4,'0'), cellName=c=>`A${FACES[c.f].a+
 let occ=1640;
 
 /* ---------- control panels, charging station, workstation, pillars, magic carpets ---------- */
-for(const [z,n] of [[0.75,1],[2.8,2]]){box('cab',0.42,1.9,0.56,0.28,0.95,z);box('dark',0.004,1.6,0.004,0.071,0.95,z);box('dark',0.004,0.02,0.4,0.069,1.45,z);box('red',0.02,0.06,0.06,0.06,1.0,z+0.18);
-  label('Control panel · AIRROB '+n,0.28,2.15,z,'clab');hit({title:'Control panel, AIRROB '+n,rows:[['Position','left end of the '+(n===1?'top row':'middle row')]],note:'Cabinet at the start of the AIRROB\'s track, as on the drawing.'},0.45,1.95,0.6,0.28,0.95,z);}
-box('chg',0.53,0.012,0.56,0.3,0.006,2.2); box('cab',0.16,0.42,0.3,0.1,0.21,2.2); box('yellow',0.02,0.1,0.16,0.185,0.3,2.2);
-label('Charging station',0.3,0.75,2.2,'clab');
-hit({title:'Charging station',rows:[['Units','1'],['Position','left end of the middle row (aisle-1 side)']],note:'Floorbot charger, as on the drawing. In the simulation the floorbots do not stop to charge.'},0.6,0.5,0.6,0.3,0.25,2.2);
+for(const [z,n] of [[0.75,1],[2.81,2]]){box('cab',0.17,0.9,0.47,0.495,1.45,z);box('dark',0.004,0.8,0.41,0.408,1.45,z);box('cab',0.004,0.76,0.38,0.405,1.45,z);box('red',0.03,0.05,0.05,0.395,1.68,z+0.12);box('green',0.02,0.03,0.03,0.4,1.68,z+0.03);box('yellow',0.004,0.07,0.08,0.402,1.45,z-0.1);
+  for(const e of [-0.12,0.12])box('dark',0.03,1.0,0.03,0.5,0.5,z+e);
+  label('Control panel · AIRROB '+n,0.45,2.15,z,'clab');hit({title:'Control panel, AIRROB '+n,rows:[['Position','left end of the '+(n===1?'top row':'middle row')]],note:'Cabinet on the rack end, at the start of the AIRROB\'s track, as on the drawing.'},0.3,1.95,0.55,0.48,0.98,z);}
+{const x=0.08,z=2.815;box('chg',0.57,0.35,0.55,x,0.175,z);box('chg',0.59,0.02,0.59,x,0.36,z);box('chg',0.42,0.17,0.46,x,0.455,z);for(const e of [-1,1])for(let c=0;c<3;c++)for(let q=0;q<4;q++)box('black',0.006,0.014,0.1,x+e*0.288,0.1+q*0.05,z-0.16+c*0.16);
+ for(let q=0;q<3;q++)box('redc',0.045,0.06,0.04,x-0.07+q*0.07,0.46,z+0.24);box('wsDark',0.12,0.28,0.012,x,0.2,z-0.28);box('steel',0.12,0.03,0.02,x,0.1,z-0.292);box('dark',0.56,0.006,0.6,x,0.003,2.2);box('yellow',0.6,0.003,0.64,x,0.0015,2.2);}
+label('Charging station',0.08,0.8,2.6,'clab');
+hit({title:'Charging station',rows:[['Units','1'],['Position','left end of the middle row, on the low-bay line']],note:'Floorbot charger, as on the drawing. In the simulation the floorbots do not stop to charge.'},0.6,0.6,1.3,0.08,0.3,2.5);
 for(const z of [WS.laneU,WS.laneL]) for(const x of [1.75,2.4,3.05]) box('t2',0.56,0.008,0.56,x,WS.h+0.005,z);
 /* workstation: the same unit as in the NINSO model (ramp, arch, cabinet, monitor, put-to-light wall, pallets, animated operator),
-   turned to the left wall. Drawing P250077 fixes the ramp foot and the pick point; the put wall and its pallets are placed by me. */
+   turned to the left wall. Drawing P250077 fixes the ramp foot and the pick point; the put wall and its pallets stand beside the cold room, clear of the 1,772 walkway: my assumption. */
 const WSN=(()=>{
 const X0=7.37, RAMPH=WS.h, RAMP0=X0-WS.ramp0, RAMP1=X0-WS.ramp1, RTOP=6.3, SZ=0;           // station frame: z runs up the ramp toward the operator
-const HOME=[X0-6.92,WS.cz], GAP=[0.62,6.95], PZ0=7.45, PLZ=[8.05,9.35,10.65], PWY=[0.38,1.08];   // operator spot, way round the cabinet, put wall, pallets
+const HOME=[X0-6.92,WS.cz], GAP=[0.62,7.2], PZ0=8.3, PLZ=[8.85,10.1,11.35], PWY=[0.38,1.08];   // operator spot, way round the cabinet, put wall, pallets
 const stG=new THREE.Group(); stG.position.set(X0,0,WS.cz); stG.rotation.y=-Math.PI/2; scene.add(stG); stG.updateMatrix();
 const s={i:0,sx:0,m:-1,code:'WS 01',open:true,n:0,busy:0,cur:null,qty:0,pw:{cx:0.42,f:1},pal:{x:2.95,g:1}};
 const rampTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#2a2c2f';g.fillRect(0,0,w,h);speckle(g,w,h,900,.18);
@@ -453,7 +462,7 @@ function ptlSet(i,m,lit){for(const im of [ptl,ptlH,ptlD,ptlB])im.setMatrixAt(i,m
       const [x,y]=Rt(f*0.41,-0.035,yc);tmpM.makeRotationZ(ph).multiply(_pY.makeRotationY(f>0?0:Math.PI)).setPosition(x,y,z);ptlSet(s.i*10+lv*5+j,tmpM,false);}}
   label('Put wall',cx,2.1,zc,'clab');
   for(const z of PLZ){const x=s.pal.x;box('wood',1.1,0.03,1.1,x,0.135,z);for(const e of [-0.45,0,0.45])box('wood',1.1,0.1,0.12,x,0.07,z+e);box('wood',1.1,0.025,1.1,x,0.0125,z);}
-  hit({title:'Put-to-light wall',rows:[['Baskets','10 (2 levels × 5)'],['Pallets','1 for empty baskets, 2 for full baskets']],note:'Same put wall as the NINSO workstations. The light under a basket shows where the item goes. Its place beside the station is assumed: it is not on drawing P250077.'},0.8,1.85,L,cx,0.92,zc);
+  hit({title:'Put-to-light wall',rows:[['Baskets','10 (2 levels × 5)'],['Pallets','1 for empty baskets, 2 for full baskets']],note:'Same put wall as the NINSO workstations. The light under a basket shows where the item goes. Its place against the cold-room side is assumed: it is not on drawing P250077.'},0.8,1.85,L,cx,0.92,zc);
 }
 for(const im of [ptl,ptlH,ptlD,ptlB]){im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.frustumCulled=false;scene.add(im);}ptlH.castShadow=true;
 label('Workstation',1.5,2.75,WS.cz);
@@ -634,9 +643,9 @@ for(const x of PILLARS){cyl('white',0.05,1.5,x,0.75,ZPL);cyl('black',0.055,0.12,
 label('Navigation pillars',PILLARS[2],1.75,ZPL,'clab');
 hit({title:'Navigation pillars',rows:[['Units','5'],['Line','down the middle of the corridor']],note:'Markers the floorbots navigate by. They also split the corridor into the lane toward the workstation and the lane back to the racks.'},PILLARS[4]-PILLARS[0]+0.3,1.6,0.3,(PILLARS[0]+PILLARS[4])/2,0.8,ZPL);
 // magic carpets (43 as drawn: type 1 × 16 in the corridor, type 2 × 12 at the workstation and junctions, type 3 × 15 under the racks; placement is mine)
-for(let i=0;i<8;i++){const x=6.2+i*1.15;box('t1',0.6,0.008,0.6,x,0.004,ZU);box('t1',0.6,0.008,0.6,x,0.004,ZLW);}
-for(const x of COLX) box('t2',0.6,0.008,0.6,x,0.005,ZU+0.02); box('t2',0.6,0.008,0.6,XE,0.004,ZLW);
-for(const x of COLX) for(const z of [STOPZ[0],AISLE[1],STOPZ[1]]) box('t3',0.6,0.008,0.6,x,0.004,z);
+for(let i=0;i<8;i++){const x=6.2+i*0.88;box('t1',0.6,0.008,0.6,x,0.004,ZU);box('t1',0.6,0.008,0.6,x,0.004,ZLW);}
+for(const x of COLX) box('t2',0.6,0.008,0.6,x,0.005,ZU+0.02); for(const z of [ZU,ZLW])box('t2',0.6,0.008,0.6,XE,0.0045,z);
+for(const x of [...COLX,BAYC(1)]) for(const z of [STOPZ[0],AISLE[1],STOPZ[1]]) box('t3',0.6,0.008,0.6,x,0.004,z);
 hit({title:'Magic carpets',rows:[['Type 1','16'],['Type 2','12'],['Type 3','15']],note:'Floor tiles the floorbots read to find their way. The counts are from the drawing; where each one lies here is my layout.'},10.0,0.05,1.4,9.6,0.02,5.75);
 /* ---------- merge static geometry ---------- */
 const cutG=new THREE.Group(); scene.add(cutG);
@@ -738,7 +747,7 @@ for(let i=0;i<8;i++){
   const ledM=new THREE.MeshBasicMaterial({color:LEDC.idle}); for(const e of [-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.02,0.28),ledM);l.position.set(e*0.29,0.12,0);g.add(l);}
   const hb=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.4,0.55),HIDE); hb.position.y=0.2; g.add(hb); hits.push(hb);
   const el=document.createElement('div'); el.className='tag'; el.textContent='FB'+(i+1); const tag=new CSS2DObject(el); tag.position.set(0,0.75,0); g.add(tag); OCC.push(tag);
-  const bot={i,name:'Floorbot '+(i+1),g,ledM,el,x:6.2+i*1.0,z:ZLW,yaw:0,rev:false,path:[],state:'drive',why:'Starting',tote:null,col:-1,a:-1,wait:0,pickT:0,onDone:null,blockT:0,trips:0};
+  const bot={i,name:'Floorbot '+(i+1),g,ledM,el,x:6.2+i*0.82,z:ZLW,yaw:0,rev:false,path:[],state:'drive',why:'Starting',tote:null,col:-1,a:-1,wait:0,pickT:0,onDone:null,blockT:0,trips:0};
   hb.userData.info={kind:'bot',bot}; BOTS.push(bot);
 }
 function placeBot(b){const c=Math.cos(b.yaw)*0.27,s=Math.sin(b.yaw)*0.27;b.g.position.set(b.x,hgt(b.x,b.z),b.z);b.g.rotation.set(0,b.yaw,Math.atan2(hgt(b.x+c,b.z-s)-hgt(b.x-c,b.z+s),0.54));}
@@ -860,15 +869,18 @@ function dim(a,b,text){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ux=dx
   for(const [p,sg] of [[a,-1],[b,1]]){const cn=new THREE.Mesh(ARW,DM);cn.position.set(p[0]-sg*ux*0.1,y,p[1]-sg*uz*0.1);cn.rotation.y=ang+(sg<0?Math.PI:0);dimG.add(cn);
     const tk=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.004,0.4),DM);tk.position.set(p[0],y,p[1]);tk.rotation.y=ang;dimG.add(tk);}
   dimLabel(text,(a[0]+b[0])/2,0.06,(a[1]+b[1])/2);}
-function dimV(x,z,y0,y1,text,ry=0){const ln=new THREE.Mesh(new THREE.BoxGeometry(0.025,y1-y0-0.12,0.004),DM);ln.position.set(x,(y0+y1)/2,z);ln.rotation.y=ry;dimG.add(ln);
+const upG=new THREE.Group(), UPL=[]; dimG.add(upG);
+function dimV(x,z,y0,y1,text,ry=0){const n0=dimG.children.length;dimV0(x,z,y0,y1,text,ry);for(const o of dimG.children.slice(n0)){if(o.isCSS2DObject)UPL.push(o);else upG.add(o);}}
+function dimV0(x,z,y0,y1,text,ry=0){const ln=new THREE.Mesh(new THREE.BoxGeometry(0.025,y1-y0-0.12,0.004),DM);ln.position.set(x,(y0+y1)/2,z);ln.rotation.y=ry;dimG.add(ln);
   const up=new THREE.Mesh(ARV,DM);up.position.set(x,y1-0.1,z);dimG.add(up);const dn=new THREE.Mesh(ARV,DM);dn.position.set(x,y0+0.1,z);dn.rotation.x=Math.PI;dimG.add(dn);
   for(const y of [y0,y1]){const tk=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.02,0.004),DM);tk.position.set(x,y,z);tk.rotation.y=ry;dimG.add(tk);}
   dimLabel(text,x,(y0+y1)/2,z);}
-dim([0,7.3],[AREA_W,7.3],'15200'); dim([XL,0.22],[XRK,0.22],'13920'); dim([0,0.22],[XL,0.22],'580'); dim([XRK,0.22],[AREA_W,0.22],'700');
-dim([-0.7,0],[-0.7,AREA_D],'6600'); dim([-1.4,0.45],[-1.4,4.55],'4100'); dim([-1.4,0],[-1.4,0.45],'450');
+dim([0,7.45],[AREA_W,7.45],'15200'); dim([XL,0.22],[XRK,0.22],'13890'); dim([0,0.22],[XL,0.22],'585'); dim([XRK,0.22],[AREA_W,0.22],'730');
+dim([-5.2,0],[-5.2,AREA_D],'6600'); dim([-1.4,0.45],[-1.4,4.55],'4100'); dim([-1.4,0],[-1.4,0.45],'450'); dim([-3.3,0],[-3.3,5.9],'5900');
+dim([LOWX,7.45],[0,7.45],'15748'); dim([LOWX+0.6,0],[LOWX+0.6,DEEP],'12125'); dim([AREA_W-0.3,5.92],[AREA_W-0.3,9.5],'4030'); dim([AREA_W-0.62,3.95],[AREA_W-0.62,5.92],'1970'); dim([0.02,8.09],[1.35,6.92],'1772');
 [[0.45,1.05,'600'],[1.05,1.9,'850'],[1.9,3.1,'1200'],[3.1,3.95,'850'],[3.95,4.55,'600']].forEach(([a,b,t])=>dim([XRK+0.36,a],[XRK+0.36,b],t));
 dim([BAYX0(0),4.9],[BAYX0(0)+1.95,4.9],'1950'); dim([UPX(0)-0.045,5.35],[UPX(1)+0.045,5.35],'2130');
-dimV(XL-0.35,4.75,0,RH,'8125',Math.PI/2); dimV(XL-0.35,4.75,0,Y1,'671',Math.PI/2); dimV(0.12,0.12,0,9.3,'9300'); dimV(AREA_W-0.12,0.12,0,8.3,'8300');
+dimV(XL-0.35,4.75,0,RH,'8125',Math.PI/2); dimV(XL-0.35,4.75,0,Y1,'723',Math.PI/2); dimV(0.35,0.3,0,9.3,'9300'); dimV(-1.0,7.9,0,3.33,'3330'); dimV(AREA_W-0.12,0.12,0,8.3,'8300');
 dimV(XRK+0.3,4.75,LY(0),LY(1),'450',Math.PI/2);
 dimLabel('Tote 580 × 450 × 370',BAYC(5),RH+0.5,2.5);
 
@@ -876,21 +888,24 @@ dimLabel('Tote 580 × 450 × 370',BAYC(5),RH+0.5,2.5);
 let visA=1, autoDim=false;
 function fit(pos,tgt){const k=visA<0.9?1.4:visA<1.25?Math.pow(1.25/visA,0.85):1;return [tgt.clone().add(pos.clone().sub(tgt).multiplyScalar(k)),tgt];}
 const VIEWS={
-  overview:()=>visA<0.9?[V(25,18.5,23),V(7.0,3.6,2.4)]:fit(V(-6.4,10.8,19.0),V(7.4,3.1,3.0)),
-  plan:()=>{const t=Math.tan(10*Math.PI/180);if(visA<0.9){const d=Math.max(9.6/t,4.9/(t*visA));return [V(7.99,d,3.3),V(8.0,0,3.3),20];}const d=Math.max(4.9/t,9.9/(t*visA));return [V(7.6,d,3.31),V(7.6,0,3.3),20];},
-  station:()=>fit(V(5.3,3.5,9.3),V(1.5,0.95,6.7)),
+  overview:()=>visA<0.9?[V(30,17,27),V(7.0,3.2,4.4)]:fit(V(2.4,9.4,23.6),V(6.9,3.0,3.9)),
+  building:()=>visA<0.9?[V(39,27,33),V(2.2,1.2,5.6)]:fit(V(-1.2,20,31),V(1.7,2.0,5.0)),
+  inside:()=>[V(-3.1,1.75,7.3),V(6.2,2.75,2.7),62],
+  high:()=>[V(3.4,1.7,11.7),V(10.4,4.7,2.6),visA<0.9?80:72],
+  plan:()=>{const t=Math.tan(10*Math.PI/180);if(visA<0.9){const d=Math.max(16.6/t,7.0/(t*visA));return [V(-0.21,d,6.06),V(-0.2,0,6.06),20];}const d=Math.max(7.0/t,17.4/(t*visA));return [V(-0.2,d,6.07),V(-0.2,0,6.06),20];},
+  station:()=>fit(V(5.4,3.3,10.3),V(1.35,0.95,7.3)),
   under:()=>[V(COLX[2]+0.75,0.42,6.4),V(COLX[2]-0.15,0.34,0.6)],
-  section:()=>fit(V(-8.2,4.4,2.6),V(7.0,3.9,2.6))
+  section:()=>fit(V(-10.6,5.0,2.8),V(6.6,3.9,2.7))
 };
 function flyTo(pos,tgt,dur=1.1,fov=45){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos.clone(),t1:tgt.clone(),f0:camera.fov,f1:fov,t:0,dur};}
 controls.addEventListener('start',()=>{fly=null;});
 function clearChips(){document.querySelectorAll('#views button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');});}
 function setFollow(b){for(const o of BOTS)o.el.classList.remove('focus');for(const A of AR)A.tag.element.classList.remove('focus');follow=b;if(b){(b.el||b.tag.element).classList.add('focus');}}
 function followPos(f){return f.g?f.g.position.clone().setY(0.4):V(f.x,f.y+0.4,AISLE[f.a]);}
-function flyNear(f){const P=followPos(f);if(f.g)flyTo(V(P.x+2.2,P.y+2.0,P.z+3.0),P,0.9);else flyTo(V(P.x+2.6,P.y+0.7,P.z+0.04),P,1.0);}   // an AIRROB is followed from inside its aisle
+function flyNear(f){const P=followPos(f);if(f.g)flyTo(V(P.x-1.1,P.y+2.1,P.z+2.7),P,0.9);else flyTo(V(P.x+2.6,P.y+0.7,P.z+0.04),P,1.0);}   // an AIRROB is followed from inside its aisle
 function setView(v){
   clearChips(); const b=document.querySelector(`#views button[data-v="${v}"]`); b.classList.add('on'); b.setAttribute('aria-pressed','true');
-  setFollow(null);
+  setFollow(null); upG.visible=v!=='plan'; for(const o of UPL)o.visible=v!=='plan';
   if(autoDim&&v!=='plan'){$('#cDim').checked=false;applyDims();autoDim=false;}
   if(v==='plan'&&!$('#cDim').checked){$('#cDim').checked=true;applyDims();autoDim=true;}
   if(v==='follow'){const bot=BOTS.find(o=>o.state==='drive'&&o.tote)||BOTS[0];setFollow(bot);flyNear(bot);return;}
@@ -907,8 +922,8 @@ function select(o){selObj=o;shown='';if(!o){selBox.visible=false;infoEl.hidden=t
   if(innerWidth<=760){panel.classList.add('open');$('#more').setAttribute('aria-expanded','true');} panel.querySelector('.pb').scrollTop=0;}
 function renderInfo(){
   if(!selObj) return; const i=selObj.userData.info; let title,rows,note,key;
-  if(i.kind==='row'){const r=ROWS[i.ri],cells=CELLS.filter(c=>FACES[c.f].row===i.ri);title=r.name;rows=[['Type',r.dbl?'Double: 2130 × 1200 × 8125 (and one 1680 bay)':'Single: 2130 × 600 × 8125 (and one 1680 bay)'],['Bays','7 (6 × 1,950 clear + 1 × 1,500)'],['Levels','16 at 450 mm, opening 400 mm'],['Cells',fmt(cells.length)],['Totes now',fmt(cells.filter(c=>c.tote>=0).length)],['Served by',r.dbl?'AIRROB 1 (back half) and AIRROB 2 (front half)':i.ri===0?'AIRROB 1':'AIRROB 2']];
-    note='Totes stand 580 deep with their labelled ends facing the aisle. The bottom 671 mm stays clear so floorbots can drive under the racks.';key='row'+i.ri+cells.filter(c=>c.tote>=0).length;}
+  if(i.kind==='row'){const r=ROWS[i.ri],cells=CELLS.filter(c=>FACES[c.f].row===i.ri);title=r.name;rows=[['Type',r.dbl?'Double: 2130 × 1200 × 8125 (and one 1650 bay)':'Single: 2130 × 600 × 8125 (and one 1650 bay)'],['Bays','7 (6 × 1,950 clear + 1 × 1,470)'],['Levels','16 at 450 mm, opening 400 mm'],['Cells',fmt(cells.length)],['Totes now',fmt(cells.filter(c=>c.tote>=0).length)],['Served by',r.dbl?'AIRROB 1 (back half) and AIRROB 2 (front half)':i.ri===0?'AIRROB 1':'AIRROB 2']];
+    note='Totes stand 580 deep with their labelled ends facing the aisle. The bottom 723 mm stays clear so floorbots can drive under the racks.';key='row'+i.ri+cells.filter(c=>c.tote>=0).length;}
   else if(i.kind==='ar'){const A=i.A;title=A.name;rows=[['Aisle',String(A.a+1)],['Serves','the '+FACES[A.a*2].name+' and the '+FACES[A.a*2+1].name+' (864 cells)'],['Tracks','3 rails along the rack face'],['Now',A.why||'Idle'],['Moves',fmt(A.moves)],['Floorbots waiting',String(A.jobs.length)],['Speed (est.)',VX+' m/s along, '+VY+' m/s up']];
     note='The AIRROB runs its mast along three rails on the rack face and lifts its tray to any level. The tray conveys a tote sideways into a cell or onto a floorbot under the rack.';key=A.name+A.why+A.moves+A.jobs.length;}
   else if(i.kind==='bot'){const b=i.bot;title=b.name;rows=[['Now',b.waiting?'Waiting for the way to clear':b.why],['Carrying',b.tote?toteName(b.tote.userData.t):'nothing'],['Round trips',String(b.trips)],['Size','588 × 507 × 216 mm']];
@@ -984,7 +999,7 @@ function loop(){
     if(fly.f0!==fly.f1){camera.fov=lerp(fly.f0,fly.f1,e);camera.updateProjectionMatrix();}if(u>=1)fly=null;}
   else if(follow) followStep(rdt);
   if(selObj&&selBox.visible) selBox.setFromObject(selObj);
-  controls.update();
+  controls.update(); SHELL.tick(camera);
   {const ppm=innerHeight/(2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));LC.toggle('far',ppm<28);LC.toggle('vfar',ppm<10);}
   renderer.render(scene,camera); labelR.render(scene,camera);
   uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();occlude();}
