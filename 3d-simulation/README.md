@@ -9,7 +9,7 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
   Each site's `stage` in `src/page.js` is `'project'` or `'presales'`; when a tender is won and the project is
   complete, change its stage and rebuild with `python3 src/build.py`.
 - **A site with a model:** the model fills the screen under the header (camera views, live parcel flow, drawing
-  dimensions). Full screen button. NINSO has two layouts: V22 (current) and the previous V21, switched inside the model.
+  dimensions). Full screen button. NINSO has two layouts: V25 (current) and the previous V21, switched inside the model.
 - **A site without a model:** what is needed to build one (layout drawing, photos, chute list, heights and speeds).
 
 | Site | Model | Opened as |
@@ -27,7 +27,7 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 
 ## Realistic look
 
-AD Trends, Elgini, Watsons, GDEX, Jaya Grocer, SNT and Ninso (V22, V21) use a shared kit, `sites/real/kit.js`, with a small
+AD Trends, Elgini, Watsons, GDEX, Jaya Grocer, SNT and Ninso (V25, V21) use a shared kit, `sites/real/kit.js`, with a small
 folder per site in `sites/real/<id>/`:
 
 - `kit.js` + `parts.glb`: rounded edges, real materials, swivel wheels, parcels, people, and automatic quality steps on slow devices.
@@ -35,7 +35,7 @@ folder per site in `sites/real/<id>/`:
   reflections, contact shading and hall, baked in Blender from that page's own geometry. **If a page's fixed geometry or
   its layout changes, bake these again**; contact shading that no longer fits is skipped, not shown wrong.
 - **SNT:** floor, hall (walls, roof, trusses, columns: light per point in `ao.bin`, keys starting with `H`) and reflections are baked.
-- **Ninso V22:** sky light on the floor and the yard is baked; the sun is live, so moving robots and people throw shadows.
+- **Ninso V25:** sky light on the floor and the yard is baked; the sun is live, so moving robots and people throw shadows.
   V21 (the previous layout) uses the kit without baking.
 - **Bake again** (SNT, Ninso): in `tools/`, `python3 cap.py <id> <work>` (reads the page's geometry, needs Playwright and
   three@0.160.0), `python3 bake.py <id> <work> <work>/out 0.7 floor,hall,ao,env` (`yard,floor` for Ninso; `pip install bpy`, 10 to 20 minutes),
