@@ -657,6 +657,18 @@ document.addEventListener('click', function (e) {
   e.preventDefault(); openShare(a.getAttribute('data-share'));
 });
 
+/* ---------- embedded (?embed=1): the Projects page shows this page inside a project, without the header.
+   The outer page renews the sign-in; a new sign-in reaches this page through the storage event. ---------- */
+if (/[?&]embed=1\b/.test(location.search)) {
+  document.documentElement.classList.add('embed');
+  scheduleRenew = function () { };
+  window.addEventListener('storage', function (e) {
+    var a = e.key === AUTH_KEY && readAuth(); if (!a) return;
+    _auth = a; var w = $('#wall'); if (w) w.remove();
+    var q = _waiters; _waiters = []; q.forEach(function (f) { f(a); });
+  });
+}
+
 /* ---------- start ---------- */
 (function start() {
   $('#logoHome').addEventListener('click', function (e) { e.preventDefault(); location.hash = ''; window.scrollTo(0, 0); });

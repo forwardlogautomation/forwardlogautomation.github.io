@@ -133,3 +133,6 @@ td a{color:var(--brand);font-weight:800;text-decoration:none;margin-right:10px}
 .pvtable table{font-size:12px;white-space:nowrap}.pvtable th{position:sticky;top:0;background:#F3F6F3;z-index:1}
 .pvtable td,.pvtable th{padding:5px 8px}
 @media (max-width:640px){.pvbox{max-height:68vh;padding:8px}}
+
+/* embedded in the Projects page: that page has the header */
+.embed header.top,.embed #fl-splash,.embed footer.tag{display:none!important}
