@@ -22,7 +22,7 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 | Watsons putwall (72 totes in 5 walls, 2 lanes, 2 robots) | `sites/watsons.html` | `sites/watsons.html#embed` |
 | GDEX putwall (72 crates in 5 walls on rolling trolleys, 2 lanes, 2 lifts, 8 level shuttles; from site photos and video, sizes are estimates) | `sites/gdex.html` | `sites/gdex.html#embed` |
 | Elgini wheel sorter (A01–A04 + ERR, roll cages ≈ 1,750 high; Option 1 planned conveyor, cross belts and packing rows to the Option 1 drawing) | `sites/elgini.html` | `sites/elgini.html#embed` |
-| SNT, one building: wheel sorter (20 chutes + reject), Tsort + 3D sorter (22 m deck, 58 chutes, 4 lifts), AIRROB (3 rack rows × 30,330, 2 AIRROB, 8 floorbots), pallet racking; from the building layout, site photos and a Tsort video (two loading spots per station, edge lanes out, middle lane back, cartons under the chutes), heights are estimates | `sites/snt.html` | `sites/snt.html#embed` |
+| SNT, one building: wheel sorter (20 chutes + reject), Tsort + 3D sorter (22 m deck, 58 chutes, 4 lifts), AIRROB (drawing P240094-A-V13: 3 rack rows × 5,760, 322 cells, 2 AIRROB, 5 floorbots), pallet racking; from the building layout, site photos and a Tsort video (two loading spots per station, edge lanes out, middle lane back, cartons under the chutes), heights are estimates | `sites/snt.html` | `sites/snt.html#embed` |
 | Jaya Grocer AIRROB (drawing P250077-A-V19 and photos of the empty building: whole building, 3 rack rows, 1,728 cells, 2 AIRROB, 8 floorbots, 1 workstation) | `sites/jaya-grocer.html` | `sites/jaya-grocer.html#embed` |
 
 ## Realistic look

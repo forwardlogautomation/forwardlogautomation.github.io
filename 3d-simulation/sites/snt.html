@@ -174,7 +174,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
       </div>
       <dl class="kv"><dt>At the workstation</dt><dd id="wTote">–</dd><dt>Floorbot</dt><dd id="wBot">–</dd></dl>
       <ul class="rl" id="rlist" style="margin-top:8px"></ul>
-      <p class="note">Tap an AIRROB or floorbot to follow it. A move is one tote stored or fetched.</p>
+      <p class="note">Tap an AIRROB or floorbot to follow it. A move is one tote stored or fetched. Drawing figure: 100 totes/h.</p>
     </section>
     <section class="sec">
       <h2>Show</h2>
@@ -186,7 +186,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
         <label class="wide"><input type="checkbox" id="cRack" checked>Pallet racking</label>
       </div>
     </section>
-    <p class="note">From the SNT layout: Tsort deck 22,000 × 2,200 mm, 7,000 mm from the pallet racking, with chutes along both sides and the 3D sorter on its south-east side (5,728 mm deep in all); wheel sorter 5,000 mm east of the Tsort, 5 chute positions, infeed 5,209 mm from the 12,500 mm door; AIRROB racks 30,330 mm long, 8,800 mm from the south wall and 10,000 mm from staircase 3, with its workstation and 6 navigation pillars at the east end. Estimated from the photos: heights, the number of robots, robot speeds and routes, AIRROB rack levels and tote size.</p>
+    <p class="note">From the SNT layout: Tsort deck 22,000 × 2,200 mm, 7,000 mm from the pallet racking, with chutes along both sides and the 3D sorter on its south-east side (5,728 mm deep in all); wheel sorter 5,000 mm east of the Tsort, 5 chute positions, infeed 5,209 mm from the 12,500 mm door; AIRROB cell 8,800 mm from the south wall and 10,000 mm from staircase 3. From drawing P240094-A-V13: AIRROB racks 5,760 mm long and 3,900 mm high, 7 levels, 322 cells and 304 totes of 580 × 415 × 260 mm, 2 AIRROB, 5 floorbots, 1 charging station, 1 workstation, 6 navigation pillars. Estimated from the photos: other heights, the number of Tsort robots, robot speeds and floorbot routes.</p>
     <p class="note">Slow on this device? <a href="snt-light.html#embed" style="color:var(--g);font-weight:700">Open the light version</a></p>
   </div>
 </aside>
@@ -213,7 +213,7 @@ const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
    south edge); the 3D sorter sits on the deck's south-east side (5,728 mm overall), B2B spots 3,000 mm further south.
    Wheel sorter: its west cages start 5,000 mm east of the deck; spine 640 wide, 5 chute positions 3,300 mm apart, each with two
    chutes a side; then induction, scanner, a 5 m infeed belt between pallets, 5,209 mm from the 12,500 mm door in the south wall.
-   AIRROB: 3 rack rows 30,330 long, the bottom row 8,800 mm from the south wall, its west end 10,000 mm from staircase 3. */
+   AIRROB: drawing P240094-A-V13, 3 rack rows 5,760 long; the bottom row 8,800 mm from the south wall, its west end 10,000 mm from staircase 3. */
 const WALLZ=31.0, WALLH=11.5, NWALLZ=-35.5, BX0=-66, BX1=42;
 const TS={x0:0,x1:22,z0:8.0,z1:10.2,h:0.75};
 const WX=29.6, WSW=0.64, WSH=1.15, WZ0=0.64, WZ1=16.74, IZ1=21.1, CZ1=26.2, SCZ=19.1;
@@ -356,7 +356,7 @@ function lineRect(x0,z0,x1,z1,w=0.08){box('lineY',x1-x0,0.004,w,(x0+x1)/2,0.003,
 lineRect(-0.05,6.95,22.05,12.73);                                          // Tsort + 3D sorter zone (5,728 deep)
 for(const [x0,x1] of [[6.1,7.7],[8.9,10.5],[11.6,13.2],[14.3,15.9]]) lineRect(x0,15.73,x1,16.58,0.06);  // B2B spots
 box('lineY',0.1,0.004,WALLZ-8.44,37.33,0.003,(8.44+WALLZ)/2); box('lineY',BX1-37.33,0.004,0.1,(37.33+BX1)/2,0.003,8.44);
-lineRect(AX0-0.6,AZ0-0.7,AX0+35.0,AZ0+6.5);                                // AIRROB cell
+lineRect(AX0-0.505,AZ0-0.4,AX0+9.495,AZ0+4.6,0.05);                          // AIRROB area, 10,000 × 5,000
 label('Tsort + 3D sorter',11,3.4,9.1);
 label('B2B',11,1.2,16.15,'clab');
 hit({title:'B2B spots',rows:[['Spots','4 on the floor, 3,000 mm south of the Tsort zone'],['Size (est.)','about 1.6 × 0.85 m each']],note:'Marked B2B on the layout: pallets for the business-to-business orders.'},9.8,0.3,0.9,11,0.15,16.15);
@@ -726,36 +726,35 @@ function stepWS(dt){
 }
 
 /* ---------- AIRROB cell (everything below is in the cell's own frame: x east from the racks' west end, z south from the top row's north face) ----------
-   From the AIRROB drawing: 3 rows 30,330 long in 16 bays, 600 / 850 / 1,200 / 850 / 600 across; the AIRROB rails (yellow on the
-   drawing) and the floorbot hand-over points run from bay 5 to bay 16; workstation, control panels and 6 navigation pillars at
-   the east end (1,700 / 1,400 / 930 / 1,140 / 1,448 / 1,760). Levels, rack height and tote size are estimated from the photos. */
-const XRK=30.33, NB=16, PITCH=XRK/NB, UPRW=0.075, BAYCL=PITCH-UPRW;
-const BAYX0=b=>b*PITCH+UPRW/2, BAYC=b=>b*PITCH+PITCH/2, UPX=k=>clamp(k*PITCH,UPRW/2,XRK-UPRW/2);
-const NTB=4, TW=0.40, TD=0.60, TH=0.28, TGAP=(BAYCL-NTB*TW)/(NTB+1);
-const RH=4.6, NL=9, Y1=0.67, LP=0.43, LY=L=>Y1+L*LP;
+   From drawing P240094-A-V13: 3 rows 5,760 long in 3 bays (1,800 clear), 600 / 850 / 1,200 / 850 / 600 across, 3,900 high; 7 levels at 375 mm,
+   the first at 721; totes 580 × 415 × 260; 322 cells, 304 totes; two rails of 6,014 mm per AIRROB; 6 hand-over mats, charger, 6 pillars and workstation
+   as drawn. The looks and the floorbot grid (they drive in the aisles) follow the site photos. */
+const XRK=5.76, NB=3, UPRW=0.09, BAYCL=1.8, PITCH=BAYCL+UPRW;
+const BAYX0=b=>b*PITCH+UPRW, BAYC=b=>BAYX0(b)+BAYCL/2, UPX=k=>k*PITCH+UPRW/2;
+const NTB=4, TW=0.415, TD=0.58, TH=0.26, TGAP=(BAYCL-NTB*TW)/(NTB+1);
+const RH=3.9, NL=7, Y1=0.721, LP=0.375, LY=L=>Y1+L*LP;
 const ROWS=[{name:'Top row',z0:0,z1:0.6,dbl:0},{name:'Middle row',z0:1.45,z1:2.65,dbl:1},{name:'Bottom row',z0:3.5,z1:4.1,dbl:0}];
 const AISLE=[1.025,3.075], AW=0.85;
-const FACES=[{z:0.3,a:0,row:0,name:'top row'},{z:1.75,a:0,row:1,name:'middle row, aisle-1 side'},{z:2.35,a:1,row:1,name:'middle row, aisle-2 side'},{z:3.8,a:1,row:2,name:'bottom row'}];
-const TRK0=4*PITCH;                                                      // rails start at bay 5
-const RAILY=[0,4,8].map(L=>LY(L)-0.03);
-const YB=0.216;
-const COLB=[4,6,8,10,12,14], COLX=COLB.map(b=>BAYX0(b)+0.3);             // hand-over points in bays 5, 7, … 15 (green on the drawing)
-const STOPZ=[1.77,3.82];
-const ZU=4.75, ZLW=5.85, XW=6.7, ZCR0=2.3, ZCR1=3.85, YL=4.11;            // corridor lanes south of the racks, west connector, aisle-2 crossing zone
-const PP={x:32.85,z:ZU}, XT=33.9;                                       // pick point and turn on the lane east of the racks
-const PILL=[[32.03,0.56],[33.43,0.56],[32.03,1.48],[33.43,1.48],[32.03,2.63],[32.03,4.06]];
+const FACES=[{z:0.3,a:0,row:0,name:'top row',last:3},{z:1.75,a:0,row:1,name:'middle row, aisle-1 side',last:3},{z:2.35,a:1,row:1,name:'middle row, aisle-2 side',last:4},{z:3.8,a:1,row:2,name:'bottom row',last:4}];   // last: totes in bay 3
+const RAILY=[0,5].map(L=>LY(L)-0.03);                                    // two rails per AIRROB, at the 1F and 6F decks
+const YB=0.216, YH=1.0;                                                  // floorbot deck; height at which the tray clears a loaded floorbot
+// hand-over mats: two on the north side and one on the south side of each aisle
+const SPOTS=[[0,0.485,0.3],[0,4.26,0.3],[1,0.485,2.35],[1,4.26,2.35],[0,2.374,1.75],[1,2.374,3.8]].map(([a,x,z],i)=>({a,x,z,key:'S'+i,q:z>AISLE[a]?1:-1,south:z>AISLE[a]}));
+const ALZ=[0.965,3.015];                                                  // floorbot line in each aisle, 60 mm off centre to stay clear of the AIRROB's masts
+const XT=7.0, WPX=7.98, WPZ=3.78, XO=6.2, ZO=4.38;                       // way past the charger, pick point, waiting place south-east of the racks
+const PARK=[{key:'P0',x:8.16,z:2.06},{key:'P1',x:8.16,z:1.02}];           // waiting places between the pillars
+const PILL=[[7.455,0.569],[8.857,0.569],[7.455,1.476],[8.857,1.498],[7.455,2.615],[7.455,4.07]];
 const W2=(x,z,y=0)=>V(AX0+x,y,AZ0+z);                                    // cell frame to world
 BG='air';
-// racks: galvanised uprights, X-braced end frames, orange beams, galvanised decks
+// racks: galvanised uprights, braced end frames, orange beams, galvanised decks
 ROWS.forEach(r=>{const dd=r.z1-r.z0-0.07, zc=(r.z0+r.z1)/2;
   for(let k=0;k<=NB;k++){const x=UPX(k);
-    for(const z of [r.z0+0.035,r.z1-0.035]){box('galv',UPRW,RH,0.07,x,RH/2,z);box('black',0.14,0.012,0.12,x,0.006,z);}
-    const step=r.dbl?1.2:0.8; for(let y=0.62,j=0;y<RH-step;y+=step,j++){const a=[x,y,j%2?r.z0+0.035:r.z1-0.035],b=[x,y+step,j%2?r.z1-0.035:r.z0+0.035];bar('brace',a,b,0.03,0.03);}
-    box('brace',0.03,0.05,dd,x,RH-0.05,zc); box('brace',0.03,0.05,dd,x,0.62,zc);}});
-for(let k=0;k<=NB;k+=2) for(const [z0,z1] of [[0.6,1.45],[2.65,3.5]]) box('brace',0.05,0.05,z1-z0,UPX(k),RH-0.03,(z0+z1)/2);
+    for(const z of [r.z0+0.035,r.z1-0.035]){box('galv',UPRW,RH,0.07,x,RH/2,z);box('black',0.15,0.012,0.12,x,0.006,z);}
+    const step=0.6; for(let y=0.26,j=0;y<RH-step;y+=step,j++){const a=[x,y,j%2?r.z0+0.035:r.z1-0.035],b=[x,y+step,j%2?r.z1-0.035:r.z0+0.035];bar('brace',a,b,0.03,0.03);}
+    box('brace',0.03,0.05,dd,x,RH-0.05,zc); box('brace',0.03,0.05,dd,x,0.26,zc);}});
+for(const k of [0,NB]) for(const [z0,z1] of [[0.6,1.45],[2.65,3.5]]) box('galv',0.05,0.07,z1-z0,UPX(k),RH-0.035,(z0+z1)/2);
 for(let a=0;a<2;a++){const zr=AISLE[a]+AW/2-0.0125;
-  for(const y of RAILY){box('steel',XRK-TRK0+0.3,0.06,0.025,(TRK0+XRK)/2,y,zr);for(const x of [TRK0-0.15,XRK+0.15])box('yellow',0.04,0.08,0.05,x,y,zr-0.02);}
-  box('steel',XRK-TRK0,0.05,0.05,(TRK0+XRK)/2,RH-0.12,AISLE[a]+AW/2-0.06);}
+  for(const y of RAILY){box('steel',6.014,0.06,0.025,2.895,y,zr);for(const x of [-0.105,5.895])box('yellow',0.04,0.08,0.05,x,y,zr-0.02);}}
 BG='';
 const beamM=std(0xf4661f,.45,.08), beamG=new THREE.BoxGeometry(1,0.06,0.05);
 const deckTx=ctex(128,64,(g,w,h)=>{g.fillStyle='#c3c8cb';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=16){g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x,0,2,h);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x+2,0,2,h);}speckle(g,w,h,300,.12);},3,1);
@@ -764,10 +763,10 @@ const deckM=new THREE.MeshStandardMaterial({map:deckTx,roughness:.45,metalness:.
   for(const z of [r.z0+0.03,r.z1-0.03]) BE.push([xc,y-0.03,z]); DE.push([xc,y-0.006,(r.z0+r.z1)/2,r.z1-r.z0-0.06]);}});
  const bm=new THREE.InstancedMesh(beamG,beamM,BE.length);BE.forEach(([x,y,z],i)=>bm.setMatrixAt(i,tmpM.compose(tmpP.set(x,y,z),tmpQ.identity(),V(BAYCL,1,1))));bm.castShadow=bm.receiveShadow=true;AG.add(bm);
  const dm=new THREE.InstancedMesh(deckG,deckM,DE.length);DE.forEach(([x,y,z,d],i)=>dm.setMatrixAt(i,tmpM.compose(tmpP.set(x,y,z),tmpQ.identity(),V(BAYCL,1,d))));dm.receiveShadow=true;AG.add(dm);}
-const ROWHIT=ROWS.map((r,ri)=>hit({kind:'row',ri},XRK,RH-0.62,r.z1-r.z0,XRK/2,(RH+0.62)/2,(r.z0+r.z1)/2,AG));
-ROWS.forEach((r,ri)=>label(r.name,11+ri*2.2,RH+0.35,(r.z0+r.z1)/2,'clab',AG));
+const ROWHIT=ROWS.map((r,ri)=>hit({kind:'row',ri},XRK,RH-0.68,r.z1-r.z0,XRK/2,(RH+0.68)/2,(r.z0+r.z1)/2,AG));
+ROWS.forEach((r,ri)=>label(r.name,0.9+ri*1.5,RH+0.3,(r.z0+r.z1)/2,'clab',AG));
 
-/* ---------- totes: blue, 4 to a bay, 9 levels ---------- */
+/* ---------- totes: blue, 4 to a bay, 7 levels; two faces have no fourth tote in bay 3, as drawn ---------- */
 function ribH(g,x0,x1,y){g.fillStyle='rgba(255,255,255,.55)';g.fillRect(x0,y,x1-x0,2);g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x0,y+2,x1-x0,2);}
 function ribV(g,x,y0,y1){g.fillStyle='rgba(255,255,255,.5)';g.fillRect(x,y0,2,y1-y0);g.fillStyle='rgba(0,0,0,.2)';g.fillRect(x+2,y0,2,y1-y0);}
 function toteFace(g,w,h,cols,end){g.fillStyle='#d9dcde';g.fillRect(0,0,w,h);
@@ -794,10 +793,10 @@ const toteMats=[toteMk(toteSideT),toteMk(toteSideT),toteMk(toteTopT),toteMk(tote
 const TOTEG=new THREE.BoxGeometry(TW,TH,TD);
 const TCOL=[0x6f9ee8,0x6596e2,0x79a6ec].map(c=>new THREE.Color(c));
 const CELLS=[], FACEIM=[];
-FACES.forEach((f,fi)=>{const list=[];for(let b=0;b<NB;b++)for(let L=0;L<NL;L++)for(let j=0;j<NTB;j++){
+FACES.forEach((f,fi)=>{const list=[];for(let b=0;b<NB;b++)for(let L=0;L<NL;L++)for(let j=0;j<(b===NB-1?f.last:NTB);j++){
     const c={i:CELLS.length,f:fi,a:f.a,b,L,j,x:BAYX0(b)+TGAP+j*(TW+TGAP)+TW/2,y:LY(L)+TH/2,z:f.z,tote:-1,res:false,ii:list.length};CELLS.push(c);list.push(c);}
   const im=new THREE.InstancedMesh(TOTEG,toteMats,list.length);im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;AG.add(im);FACEIM.push({im,list});});
-const NTOT=Math.round(CELLS.length*0.92), TOTES=[];
+const NTOT=304, TOTES=[];
 {const order=[...CELLS.keys()].sort(()=>Math.random()-0.5);for(let t=0;t<NTOT;t++){const c=CELLS[order[t]];c.tote=t;TOTES.push({id:t,cell:c.i,col:pick(TCOL)});}}
 const TSH=new THREE.Color();
 function drawCell(c){const F=FACEIM[c.f];if(c.tote>=0){tmpM.makeTranslation(c.x,c.y,c.z);F.im.setColorAt(c.ii,TSH.copy(TOTES[c.tote].col).multiplyScalar((.62+.38*c.L/(NL-1))*(c.f===3?1:.82)));}else tmpM.makeScale(0,0,0);F.im.setMatrixAt(c.ii,tmpM);F.im.instanceMatrix.needsUpdate=true;if(F.im.instanceColor)F.im.instanceColor.needsUpdate=true;}
@@ -805,46 +804,68 @@ CELLS.forEach(drawCell);
 const toteName=t=>'T'+String(t+1).padStart(4,'0'), cellName=c=>`A${FACES[c.f].a+1} · ${FACES[c.f].name} · bay ${c.b+1} · L${c.L+1}`;
 let occ=NTOT;
 
-/* ---------- east end: control panels, sign, workstation, pillars, charger, safety posts ---------- */
+/* ---------- east end: control boxes, sign, workstation, pillars, charger, safety posts ---------- */
 BG='air';
-for(const [z,n] of [[1.75,1],[2.35,2]]){box('cab',0.26,0.8,0.5,XRK+0.17,1.4,z);box('green',0.004,0.06,0.3,XRK+0.302,1.62,z);box('red',0.02,0.05,0.05,XRK+0.31,1.3,z+0.15);}
-box('galv',0.06,RH+1.3,0.06,XRK-0.04,(RH+1.3)/2,1.5); box('galv',0.06,RH+1.3,0.06,XRK-0.04,(RH+1.3)/2,2.6);
-box('black',0.5,0.06,0.03,XRK+0.27,0.1,3.8);
-for(const [x,z] of PILL){cyl('white',0.05,1.1,x,0.55,z);cyl('black',0.055,0.1,x,1.0,z);cyl('yellow',0.055,0.05,x,0.9,z);cyl('black',0.12,0.02,x,0.01,z);}
-box('black',1.27,0.95,0.66,33.15,0.475,3.1); box('dark',1.2,0.02,0.6,33.15,0.96,3.1); box('black',0.06,0.4,0.06,33.15,1.15,3.25); box('black',0.55,0.34,0.04,33.15,1.42,3.3);
-box('chg',0.6,0.36,0.45,31.25,0.18,0.3); box('cab',0.3,0.3,0.2,31.25,0.5,0.15);
-for(const z of [2.7,3.35,4.0]){box('yellow',0.09,1.1,0.09,34.35,0.55,z);} box('cab',0.2,0.28,0.16,34.35,0.95,3.35); box('cab',0.2,0.28,0.16,34.35,0.95,2.7);
-plane('wire',0.6,0.9,34.35,0.6,3.025,0,Math.PI/2); plane('wire',0.6,0.9,34.35,0.6,3.675,0,Math.PI/2);
+for(const [z,h,w] of [[1.673,0.53,0.46],[2.32,0.65,0.46],[3.73,0.53,0.46]]){const x=XRK+0.075;box('cab',0.15,h,w,x,1.5,z);plane('fl',0.32,0.09,x+0.077,1.5-h/2+0.1,z,0,Math.PI/2);
+  if(h<0.6){box('red',0.03,0.05,0.05,x+0.09,1.64,z-0.14);box('green',0.004,0.06,0.1,x+0.077,1.62,z);}else box('yellow',0.004,0.07,0.07,x+0.077,1.68,z);
+  for(const e of [-0.1,0.1])box('black',0.03,0.9,0.03,x-0.03,0.78,z+e);}
+for(const [x,z] of PILL){cyl('white',0.03,0.4,x,0.2,z);cyl('black',0.05,0.012,x,0.006,z);}
+for(const s of SPOTS){box('black',0.58,0.006,0.59,s.x,0.003,s.z);box('dark',0.09,0.008,0.59,s.x+0.335,0.004,s.z);}
+// charger and its mat, just east of the middle row
+{const x=6.256,z=1.71;box('chg',0.58,0.35,0.55,x,0.175,z);box('chg',0.6,0.02,0.58,x,0.36,z);box('chg',0.4,0.17,0.42,x,0.455,z);
+ for(const e of [-1,1])for(let c=0;c<3;c++)for(let q=0;q<4;q++)box('black',0.006,0.014,0.1,x+e*0.292,0.1+q*0.05,z-0.16+c*0.16);
+ box('red',0.16,0.06,0.04,x,0.46,z-0.22);box('dark',0.12,0.28,0.012,x,0.2,z+0.28);box('steel',0.12,0.03,0.02,x,0.1,z+0.292);box('black',0.58,0.006,0.66,x,0.003,2.345);}
+// workstation: white table with a raised shelf, monitor on an arm, side panel and chair
+{const x0=7.965,x1=9.217,z0=2.795,z1=3.417,xc=(x0+x1)/2,zc=(z0+z1)/2;
+ box('white',x1-x0,0.03,z1-z0,xc,0.76,zc);
+ for(const x of [x0+0.04,x1-0.04]){for(const z of [z0+0.04,z1-0.04])box('alu',0.035,0.74,0.035,x,0.37,z);box('alu',0.03,0.03,z1-z0-0.1,x,0.15,zc);}
+ box('alu',x1-x0-0.1,0.03,0.03,xc,0.15,z0+0.04); box('alu',x1-x0-0.1,0.03,0.03,xc,0.7,z0+0.04);
+ for(const x of [x0+0.05,x0+0.33])box('alu',0.03,0.28,0.03,x,0.915,z0+0.12); box('white',0.36,0.025,0.3,x0+0.19,1.06,z0+0.17);
+ cyl('black',0.02,0.4,8.62,0.97,z0+0.1); bar('black',[8.62,1.16,z0+0.1],[8.6,1.2,z0+0.28],0.035,0.035); box('black',0.54,0.33,0.035,8.6,1.2,z0+0.3);
+ cyl('green',0.03,0.03,8.98,0.79,z1-0.12); box('black',0.1,0.05,0.16,8.8,0.8,z1-0.14);
+ box('cab',0.012,0.4,0.52,8.685,0.48,3.735); for(const z of [3.45,4.02])box('alu',0.03,0.72,0.03,8.685,0.36,z); for(const y of [0.27,0.7])box('alu',0.03,0.03,0.57,8.685,y,3.735);
+ const cx=9.2,cz=4.28; box('grey',0.42,0.05,0.42,cx,0.46,cz); box('grey',0.4,0.3,0.03,cx,0.78,cz+0.2); for(const e of [-0.18,0.18])for(const f of [-0.18,0.18])box('alu',0.025,f>0?0.92:0.44,0.025,cx+e,f>0?0.46:0.22,cz+f);}
+box('steel',0.25,0.006,0.25,8.525,0.003,1.645);                           // power and data box in the floor
+for(const z of [2.7,3.35,4.0]){box('yellow',0.09,1.1,0.09,9.78,0.55,z);} box('cab',0.2,0.28,0.16,9.78,0.95,3.35); box('cab',0.2,0.28,0.16,9.78,0.95,2.7);
+plane('wire',0.6,0.9,9.78,0.6,3.025,0,Math.PI/2); plane('wire',0.6,0.9,9.78,0.6,3.675,0,Math.PI/2);
+// server cabinet on castors, its screen on a pole
+box('black',0.6,0.93,0.7,10.0,0.545,4.75); box('dark',0.62,0.02,0.72,10.0,1.02,4.75); box('dark',0.012,0.8,0.56,10.304,0.55,4.75); box('steel',0.02,0.14,0.02,10.316,0.6,4.52);
+for(const e of [-0.22,0.22])for(const f of [-0.27,0.27])cyl('black',0.035,0.05,10+e,0.04,4.75+f);
+box('black',0.04,0.42,0.04,9.98,1.24,4.75); box('black',0.03,0.33,0.54,10.02,1.46,4.75);
 BG='';
-const asTex=ctex(512,256,(g,w,h)=>{g.fillStyle='#fdfdfb';g.fillRect(0,0,w,h);g.fillStyle='#2f6b3c';g.font='800 72px Montserrat,sans-serif';g.textAlign='center';g.fillText('AIRROB',w/2,82);
-  g.fillStyle='#555';g.font='600 22px Montserrat,sans-serif';g.fillText('Robotic tote handling',w/2,116);const bands=['#6b9a3a','#4f7f2f','#6b9a3a','#4f7f2f'];bands.forEach((c,i)=>{g.fillStyle=c;g.fillRect(40,136+i*28,w-80,24);});});
-{const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.0,0.5),new THREE.MeshStandardMaterial({map:asTex,roughness:.6}));sg.position.set(XRK+0.01,RH+0.95,2.05);sg.rotation.y=Math.PI/2;AG.add(sg);}
+const asTex=ctex(512,720,(g,w,h)=>{g.fillStyle='#fdfdfb';g.fillRect(0,0,w,h);g.fillStyle='#2f6b3c';g.font='800 84px Montserrat,sans-serif';g.textAlign='center';g.fillText('AIRROB',w/2,112);
+  g.fillStyle='#555';g.font='600 25px Montserrat,sans-serif';g.fillText('Robotic tote handling system',w/2,154);
+  ['Two-sided picking','Narrow 850 mm aisle','High storage capacity','Efficient, low cost','Easy to extend'].forEach((t,i)=>{g.fillStyle=i%2?'#4f7f2f':'#6b9a3a';g.fillRect(28,190+i*102,w-56,94);g.fillStyle='#fff';g.font='700 32px Montserrat,sans-serif';g.fillText(t,w/2,248+i*102);});});
+{const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.4),new THREE.MeshStandardMaterial({map:asTex,roughness:.6}));sg.position.set(XRK+0.03,3.12,2.05);sg.rotation.y=Math.PI/2;AG.add(sg);}
+{const t=ctex(256,156,(g,w,h)=>{g.fillStyle='#14283a';g.fillRect(0,0,w,h);g.fillStyle='#5F7A61';g.fillRect(0,0,w,22);g.fillStyle='#cfe0ef';for(let i=0;i<3;i++)g.fillRect(24,42+i*36,150,20);g.fillStyle='#37d05a';for(let i=0;i<5;i++)g.fillRect([40,120,196,206,218][i],[62,98,54,82,118][i],10,8);});
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.29),new THREE.MeshBasicMaterial({map:t}));m.position.set(10.037,1.46,4.75);m.rotation.y=Math.PI/2;AG.add(m);}
 const scrC=document.createElement('canvas'); scrC.width=320; scrC.height=192; const scrT=new THREE.CanvasTexture(scrC); scrT.colorSpace=THREE.SRGBColorSpace;
-{const s=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.3),new THREE.MeshBasicMaterial({map:scrT}));s.position.set(33.15,1.42,3.322);AG.add(s);}
+{const s=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.3),new THREE.MeshBasicMaterial({map:scrT}));s.position.set(8.6,1.2,3.114);AG.add(s);}
 let scrKey=null;
 function drawScreen(tote,from){const k=tote||'';if(k===scrKey)return;scrKey=k;const g=scrC.getContext('2d');g.fillStyle='#1f3b57';g.fillRect(0,0,320,192);
   g.fillStyle='#5F7A61';g.fillRect(0,0,320,40);g.fillStyle='#fff';g.font='700 22px Montserrat,sans-serif';g.fillText(tote?'PICK':'WAITING FOR TOTE',14,28);
-  if(tote){g.font='800 50px Montserrat,sans-serif';g.fillText(tote,14,104);g.font='600 17px Montserrat,sans-serif';g.fillStyle='#cfe0ef';g.fillText((from||'').replace(/ · /g,'  '),14,140);
+  if(tote){g.font='800 50px Montserrat,sans-serif';g.fillText(tote,14,104);g.font='600 17px Montserrat,sans-serif';g.fillStyle='#cfe0ef';g.fillText((from||'').replace(/ · /g,'  '),14,140,292);
     g.fillStyle='#37d05a';g.fillRect(14,156,120,26);g.fillStyle='#10261a';g.font='800 16px Montserrat,sans-serif';g.fillText('QTY  1',30,175);}
   scrT.needsUpdate=true;}
 drawScreen(null);
-const aop=person(33.12,4.12,Math.atan2(-(PP.z-4.12),PP.x-33.12),true,AG);
-label('AIRROB',15,RH+1.2,2.05,'lab',AG);
-label('Workstation',33.15,2.1,3.1,'clab',AG); label('Control panels',XRK+0.3,2.3,2.05,'clab',AG); label('Charging station',31.25,0.9,0.3,'clab',AG);
-label('Navigation pillars',32.73,1.5,1.0,'clab',AG);
-hit({title:'Workstation',rows:[['Position','east of the racks, 9,431 mm from the south wall'],['Pick point','tote presented on the floorbot'],['Power','plug and LAN point beside it']],note:'Floorbots come along the corridor lane, stop beside the operator for the pick, then loop back west along the outer lane to take the tote back for storage.'},1.4,1.5,0.8,33.15,0.75,3.1,AG);
-hit({title:'Control panels',rows:[['Units','2, one per AIRROB'],['Position','east end of the middle row']],note:'Cabinets on the end frame of the middle row, as on the drawing and the site photos.'},0.4,1.0,1.2,XRK+0.17,1.4,2.05,AG);
-hit({title:'Navigation pillars',rows:[['Units','6'],['Spacing','1,700 from the racks, 1,400 apart; 930 / 1,140 / 1,448 down the line']],note:'White posts the floorbots navigate by, placed as on the drawing.'},1.6,1.2,3.8,32.73,0.6,2.3,AG);
-hit({title:'Charging station',rows:[['Position','east end of the top row (assumed)']],note:'Floorbot charger, as in the site photos. In the simulation the floorbots do not stop to charge.'},0.7,0.6,0.6,31.25,0.3,0.3,AG);
+const aop=person(8.93,3.72,Math.atan2(-(WPZ-3.72),WPX-8.93),true,AG);
+label('AIRROB',XRK/2,RH+1.6,2.05,'lab',AG);
+label('Workstation',8.6,1.75,3.1,'clab',AG); label('Control boxes',XRK+0.25,2.05,2.6,'clab',AG); label('Charging station',6.256,0.85,1.71,'clab',AG);
+label('Navigation pillars',8.16,0.75,0.57,'clab',AG);
+hit({title:'Workstation',rows:[['Table','1,250 × 620 mm'],['Position','3,460 mm from the racks to its far edge'],['Pick point','the floorbot stops beside the operator, on the other side of a low panel']],note:'White table with a monitor arm, as on drawing V13 and in the site photos.'},1.4,1.4,1.3,8.6,0.7,3.4,AG);
+hit({title:'Control boxes',rows:[['AIRROB boxes','2, on the middle and the bottom row'],['Distribution box','1, on the middle row'],['Height','centre 1,500 mm above the floor']],note:'On the east end frames, as on the drawing and the site photos.'},0.25,0.75,2.7,XRK+0.1,1.5,2.7,AG);
+hit({title:'Navigation pillars',rows:[['Units','6'],['Spacing','1,700 from the racks, 1,400 apart; 930 / 1,140 / 1,448 down the line']],note:'Short white posts the floorbots navigate by, placed as on the drawing.'},1.6,0.5,3.7,8.16,0.25,2.32,AG);
+hit({title:'Charging station',rows:[['Units','1'],['Position','east of the middle row']],note:'Floorbot charger and its mat, as on the drawing. In the simulation the floorbots do not stop to charge.'},0.6,0.6,1.3,6.256,0.3,2.05,AG);
+hit({title:'Hand-over mats',rows:[['Mats','6: three for each AIRROB']],note:'A floorbot stops here under the rack, and the AIRROB takes or gives its tote from the aisle.'},4.4,0.03,3.9,2.4,0.015,2.05,AG);
 
 /* ---------- AIRROB (standard unit, not the PRO) ----------
    Sizes from the AIRROB elevations on Forwardlog's drawings, look from the installation photo of 30 June: two aluminium masts 725 mm apart that
-   run together on the three rails, a white control cabinet beside one mast, and an open yellow and black tray, 750 mm deep, with two narrow belts.
+   run together on the two rails, a white control cabinet beside one mast, and an open yellow and black tray, 750 mm deep, with two narrow belts.
    A small arm slides on a rail between the belts: it pulls a tote onto the belts and pushes it off again on either side. */
 const MAST=new THREE.MeshStandardMaterial({roughness:.34,metalness:.7,map:ctex(32,64,(g,w,h)=>{g.fillStyle='#d3d6d8';g.fillRect(0,0,w,h);g.fillStyle='#17181a';g.fillRect(w/2-4,0,8,h);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(3,0,2,h);g.fillRect(w-5,0,2,h);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(8,0,1,h);g.fillRect(w-9,0,1,h);},1,1)});
 const RY=std(0xf5b10f,.34,.06), RB=M.black, GRN=std(0x2c5a49,.7), SIL=std(0xd9dde0,.3,.7), WHT=std(0xf3f3f0,.45), CAB=std(0xe4e2dc,.5,.05);
 function mkMesh(geo,m,x,y,z,par){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o;}
-const MX=0.3625, MZ=-0.304, MH=LY(NL-1)+0.33, ARMX=-0.055, ARMO=TD/2+0.05, CHY=2.3, CHL=2.2;        // mast offset along the aisle and across it, mast top, arm line, arm to tote centre, cable chain
+const MX=0.3625, MZ=-0.304, MH=LY(NL-1)+0.36, ARMX=-0.055, ARMO=TD/2+0.05, CHY=1.9, CHL=1.7;        // mast offset along the aisle and across it, mast top, arm line, arm to tote centre, cable chain
 function partSet(build){const P={},add=(m,g,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{tmpE.set(rx,ry,rz);tmpQ.setFromEuler(tmpE);tmpM.compose(tmpP.set(x,y,z),tmpQ,ONE);g.applyMatrix4(tmpM);(P[m]||=[]).push(g.index?g.toNonIndexed():g);};
   build(add,(m,sx,sy,sz,x,y,z,rx,ry,rz)=>add(m,new THREE.BoxGeometry(sx,sy,sz),x,y,z,rx,ry,rz),(m,r,l,x,y,z,rx,ry,rz)=>add(m,new THREE.CylinderGeometry(r,r,l,20),x,y,z,rx,ry,rz));
   const out={};for(const k in P)out[k]=mergeGeometries(P[k]);return out;}
@@ -886,7 +907,7 @@ const addSet=(S,par)=>{for(const k in S){const m=mkMesh(S[k],AMAT[k],0,0,0,par);
 // here the rails are on the south face of each aisle, so the unit (drawn with its masts to the north) is turned round
 const VX=1.2, VY=0.6, CONV=2.5, VARM=1.2, TARM=0.3;                       // AIRROB travel, climb (m/s), one belt transfer (s), arm slide (m/s) and arm raise or lower (s); estimates
 const AR=[0,1].map(a=>{
-  const A={a,x:BAYC(8+a*3),y:2.0,tx:0,ty:0,jobs:[],job:null,step:'',t:0,tote:null,moves:0,name:'AIRROB '+(a+1),arm:{q:1,z:-ARMO,up:1},need:1};
+  const A={a,x:[2.0,3.8][a],y:1.6,low:false,phase:0,tx:0,ty:0,jobs:[],job:null,step:'',t:0,tote:null,moves:0,name:'AIRROB '+(a+1),arm:{q:1,z:-ARMO,up:1},need:1};
   const mast=new THREE.Group(); AG.add(mast); A.mast=mast; mast.rotation.y=Math.PI; addSet(MASTG,mast);
   const cg=new THREE.BoxGeometry(0.022,1,0.03); A.ch=[-MX-0.034,-MX-0.062].map(x=>mkMesh(cg,RB,x,1,MZ-0.02,mast)); A.loop=mkMesh(new THREE.TorusGeometry(0.014,0.011,8,14,Math.PI),RB,-MX-0.048,1,MZ-0.02,mast); A.loop.rotation.z=Math.PI;
   const u=new THREE.Group(); AG.add(u); A.u=u; u.rotation.y=Math.PI; addSet(TRAYG,u);
@@ -903,7 +924,7 @@ function stepArm(A,dt,q,z){const m=A.arm,go=()=>{const d=z-m.z;m.z+=Math.sign(d)
   if(m.q!==q){m.up=Math.max(0,m.up-dt/TARM);if(m.up<=0&&go())m.q=q;return false;}
   m.up=Math.min(1,m.up+dt/TARM);return go()&&m.up>=1;}
 AR.forEach(placeAR);
-label('Aisle 1',BAYC(6),0.05,AISLE[0],'clab',AG); label('Aisle 2',BAYC(6),0.05,AISLE[1],'clab',AG);
+label('Aisle 1',BAYC(1),0.05,AISLE[0],'clab',AG); label('Aisle 2',BAYC(1),0.05,AISLE[1],'clab',AG);
 
 /* ---------- floorbots (from the NINSO model, sized to 588 × 507 × 216 mm) ---------- */
 const FB=(()=>{const rr=(w,d,r)=>{const sh=new THREE.Shape();sh.moveTo(-w/2+r,-d/2);sh.lineTo(w/2-r,-d/2);sh.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);sh.lineTo(w/2,d/2-r);sh.quadraticCurveTo(w/2,d/2,w/2-r,d/2);sh.lineTo(-w/2+r,d/2);sh.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);sh.lineTo(-w/2,-d/2+r);sh.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);return sh;};
@@ -933,13 +954,13 @@ const LEDC={drive:0x37d05a,wait:0xf1a51c,load:0x2fb6ff,pick:0xffffff,idle:0x7f8a
 const BOTS=[];
 const moveMats=toteMats.map(m=>{const c=m.clone();c.color.set(0x6f9ee8);return c;});
 function mkTote(t){const m=new THREE.Mesh(TOTEG,moveMats);m.castShadow=true;m.userData.t=t;return m;}
-for(let i=0;i<8;i++){
+for(let i=0;i<5;i++){
   const g=new THREE.Group(); AG.add(g); const body=new THREE.Group(); body.scale.copy(FBS); g.add(body);
   for(const k in FB){const m=new THREE.Mesh(FB[k],FBM[k]);m.castShadow=true;m.receiveShadow=true;body.add(m);}
   const ledM=new THREE.MeshBasicMaterial({color:LEDC.idle}); for(const e of [-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.02,0.28),ledM);l.position.set(e*0.29,0.12,0);g.add(l);}
   const hb=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.4,0.55),HIDE); hb.position.y=0.2; g.add(hb); hits.push(hb);
   const el=document.createElement('div'); el.className='tag'; el.textContent='FB'+(i+1); const tag=new CSS2DObject(el); tag.position.set(0,0.75,0); g.add(tag); OCC.push(tag);
-  const bot={i,name:'Floorbot '+(i+1),g,ledM,el,x:27-i*1.3,z:ZLW,yaw:Math.PI,rev:false,path:[],state:'drive',why:'Starting',tote:null,col:-1,a:-1,wait:0,pickT:0,onDone:null,blockT:0,trips:0};
+  const bot={i,name:'Floorbot '+(i+1),g,ledM,el,x:0,z:0,yaw:0,rev:false,path:[],state:'hold',why:'Starting',tote:null,spot:null,park:null,qT:0,pickT:0,onDone:null,waiting:false,trips:0};
   hb.userData.info={kind:'bot',bot}; BOTS.push(bot);
 }
 function placeBot(b){b.g.position.set(b.x,0,b.z);b.g.rotation.y=b.yaw;}
@@ -947,90 +968,107 @@ BOTS.forEach(placeBot);
 function giveTote(b,mesh){mesh.position.set(0,YB+TH/2,0);mesh.rotation.set(0,Math.PI/2,0);b.g.add(mesh);b.tote=mesh;}
 
 /* ---------- AIRROB simulation ----------
-   Floorbot round: west along the outer corridor lane → up the west connector → east along the inner lane → turn up a bay
-   column under the racks to the stop of its AIRROB → the AIRROB takes its tote (if any), stores it, fetches the next tote and
-   conveys it onto the floorbot → back down the column → east along the inner lane to the pick point beside the operator →
-   on round to the outer lane with the tote for storage. One floorbot per column at a time. Floorbots for AIRROB 1 cross
-   aisle 2 only when AIRROB 2 is clear of their column. */
+   Floorbot round: hand-over mat under the racks (the AIRROB takes the tote it brought back, stores it, fetches the next one and gives it) →
+   along the aisle, past the charger → the pick point, or a waiting place between the pillars if it is taken → round the south-east corner →
+   back into an aisle to a free mat. As on site, one floorbot at a time has each narrow stretch: every zone below belongs to one floorbot, and a
+   floorbot only sets off when it has all the zones up to its next stop. The AIRROB keeps its tray above loaded floorbots and only comes down
+   when nobody is passing underneath.
+   Zones: L0, L1 the aisles; TH the way past the charger; WP the pick point; H the waiting place at the corner; P0, P1 between the pillars; S0 to S5 the mats. */
 let pickTime=10, picked=0, pickLog=[];
-const colRes=new Array(COLX.length).fill(null);
-const BV=1.0, BVR=0.6, SAFE=0.72;
-function setPath(b,pts,onDone,why){b.path=pts.map(p=>p.slice());b.onDone=onDone;b.state='drive';if(why)b.why=why;}
-function toWest(b){setPath(b,[[XW,ZLW],[XW,ZU]],()=>chooseColumn(b),b.tote?'Bringing '+toteName(b.tote.userData.t)+' back':'Heading to the racks');}
-function chooseColumn(b){
-  const free=COLX.map((x,i)=>i).filter(i=>colRes[i]===null);
-  if(!free.length){b.state='hold';b.why='Waiting for a free bay column';return;}
-  const a=AR[0].jobs.length+(AR[0].job?1:0)<=AR[1].jobs.length+(AR[1].job?1:0)?0:1;
-  const ci=pick(free); colRes[ci]=b; b.col=ci; b.a=a;
-  const job={bot:b,x:COLX[ci],inTote:!!b.tote}; AR[a].jobs.push(job); b.job=job;
-  setPath(b,[[COLX[ci],ZU],[COLX[ci],STOPZ[a]]],()=>{b.state='atStop';b.why='Waiting for '+AR[a].name;},'To bay '+(COLB[ci]+1)+' for '+AR[a].name);
-}
-function leaveColumn(b){const ci=b.col;
-  setPath(b,[[COLX[ci],ZU]],()=>{colRes[ci]=null;b.col=-1;toStation(b);},'Taking '+toteName(b.tote.userData.t)+' to the workstation');}
-function toStation(b){setPath(b,[[PP.x,PP.z]],()=>{b.state='pick';b.pickT=pickTime;b.why='At the pick point';},b.why);}
-function afterPick(b){picked++;pickLog.push(simT);setPath(b,[[XT,ZU],[XT,ZLW]],()=>toWest(b),'Returning '+toteName(b.tote.userData.t)+' for storage');}
-function inColumn(b){return b.z<ZU-0.15&&b.x>XW+0.3&&b.x<XRK+0.2;}
-function mergeBlocked(b,uz,nz){if(b.col<0||uz<=0||b.z>YL+1e-6||nz<=YL)return null;
-  for(const o of BOTS){if(o===b||inColumn(o)||o.state==='hold'||(o.waiting&&o.x<XW+0.1))continue;const rx=o.x-b.x;if(Math.abs(o.z-ZU)<0.45&&rx<0.62&&rx>-1.5)return o;}return null;}
-function blocked(b,dx,dz){
-  for(const o of BOTS){if(o===b)continue;const rx=o.x-b.x,rz=o.z-b.z,d=Math.hypot(rx,rz);if(d>1.3)continue;
-    if(!inColumn(b)&&inColumn(o)&&o.z<YL)continue;
-    const ahead=(rx*dx+rz*dz)/(d||1);if(d<SAFE&&ahead>0.25)return o;}
-  return null;}
-const A2hits=(ax,ay,x)=>Math.abs(ax-x)<0.78;                         // one of AIRROB 2's two masts, or its tray, is in the column
-function crossBlocked(b,nz){if(b.a!==0)return false;const inZ=z=>z>ZCR0&&z<ZCR1;if(inZ(b.z)||!inZ(nz))return false;return A2hits(AR[1].x,AR[1].y,b.x);}
+const BV=0.8, BVL=0.5, BVR=0.25;                                          // floorbot speeds (estimates): open floor, in an aisle, onto a mat
+const LK={}, sent=[0,0];
+const take=(b,ks)=>{if(ks.some(k=>LK[k]&&LK[k]!==b))return false;for(const k of ks)LK[k]=b;return true;};
+const drop=(b,ks)=>{for(const k of ks)if(LK[k]===b)LK[k]=null;};
+function drive(b,pts,onDone,why){b.path=pts.map(p=>({x:p[0],z:p[1],rel:p[2]||[],gate:p[3]||null}));b.onDone=onDone;b.state='drive';b.why=why;}
+const loadOf=a=>AR[a].jobs.length+(AR[a].job?1:0);
+const roomIn=a=>CELLS.filter(c=>c.a===a&&c.tote<0&&!c.res).length-AR[a].jobs.filter(j=>j.inTote).length-(AR[a].job&&AR[a].job.inTote&&AR[a].phase<3?1:0);
+function addJob(b,s){const j={bot:b,x:s.x,q:s.q,south:s.south,inTote:!!b.tote};AR[s.a].jobs.push(j);b.job=j;b.spot=s;return j;}
+function atMat(b){b.state='atStop';b.why='Waiting for '+AR[b.spot.a].name;}
+function toRacks(b){                                                      // from the corner to a free mat
+  const first=loadOf(0)-loadOf(1)||sent[0]-sent[1]; if(!b.hT)b.hT=simT;          // the AIRROB with less waiting; after 12 s any that can be reached
+  for(const a of first>0?[1,0]:[0,1]){if(b.tote&&roomIn(a)<1)continue;
+    const free=SPOTS.filter(s=>s.a===a&&!LK[s.key]&&(!s.south||loadOf(a)===0));if(!free.length)continue;
+    const s=pick(free);if(!take(b,a?['L1',s.key]:['TH','L0',s.key])){if(simT-b.hT<12)break;continue;}
+    b.hT=0;sent[a]++;
+    const j=addJob(b,s),A=AR[a],gate=s.south?()=>A.job===j&&A.phase===1&&A.step==='wait':null;                     // a south mat lies behind the masts: go in once they stand still
+    drive(b,a?[[XO,3.5,['H']],[XO,ALZ[1]],[s.x,ALZ[1]],[s.x,s.z,['L1'],gate]]:[[XT,ZO],[XT,3.3,['H']],[XT,ALZ[0]],[6.2,ALZ[0],['TH']],[s.x,ALZ[0]],[s.x,s.z,['L0'],gate]],
+      ()=>atMat(b),(b.tote?'Bringing '+toteName(b.tote.userData.t)+' back':'Heading')+' to '+A.name);return;}
+  b.why='Waiting for a free mat under the racks';}
+function fromMat(b){                                                      // with a fetched tote to the pick point, or to a waiting place
+  const a=b.spot.a,z=ALZ[a],wait=PARK.some(p=>LK[p.key]),dest=!wait&&!LK.WP?'WP':(PARK.find(p=>!LK[p.key])||{}).key;
+  if(!dest||!take(b,['L'+a,'TH',dest])){b.why='Waiting for the way out of the aisle';return;}
+  const s=b.spot,t=toteName(b.tote.userData.t),out=[[s.x,z],[XT,z,['L'+a,s.key]]];
+  if(dest==='WP')drive(b,[...out,[XT,WPZ],[WPX,WPZ,['TH']]],()=>startPick(b),'Taking '+t+' to the workstation');
+  else{const p=PARK.find(p=>p.key===dest);drive(b,[...out,[XT,p.z],[p.x,p.z,['TH']]],()=>{b.state='queue';b.park=p;b.qT=simT;b.why='Next in line for the workstation';},'Taking '+t+' to the workstation');}}
+function fromPark(b){if(BOTS.some(o=>o.state==='queue'&&o.qT<b.qT)||!take(b,['TH','WP']))return;
+  drive(b,[[XT,b.park.z,[b.park.key]],[XT,WPZ],[WPX,WPZ,['TH']]],()=>startPick(b),'Taking '+toteName(b.tote.userData.t)+' to the workstation');}
+function startPick(b){b.state='pick';b.pickT=pickTime;b.why='At the pick point';}
+function fromPick(b){if(!take(b,['H'])){b.why='Waiting to leave the workstation';return;}
+  drive(b,[[WPX,ZO,['WP']],[XO,ZO]],()=>{b.state='hold';},'Returning '+toteName(b.tote.userData.t)+' for storage');}
+// a low tray closes its part of the aisle
+function underLow(b,nx,nz){for(let a=0;a<2;a++){const A=AR[a];if(!A.low||Math.abs(nz-ALZ[a])>0.72||Math.abs(nx-A.x)>0.8)continue;if(Math.abs(nx-A.x)<Math.abs(b.x-A.x)-1e-9||Math.abs(nz-b.z)>1e-9)return true;}return false;}
+const aisleClear=(a,x)=>!BOTS.some(b=>Math.abs(b.z-ALZ[a])<0.66&&Math.abs(b.x-x)<0.85);
 function stepBot(b,dt){
-  if(b.state==='pick'){b.pickT-=dt;if(b.pickT<=0)afterPick(b);return;}
-  if(b.state==='hold'){chooseColumn(b);return;}
+  b.waiting=false;
+  if(b.state==='pick'){b.pickT-=dt;if(b.pickT<=0){picked++;pickLog.push(simT);b.trips++;b.state='done';}return;}
+  if(b.state==='done'){fromPick(b);return;}
+  if(b.state==='hold'){toRacks(b);return;}
+  if(b.state==='queue'){fromPark(b);return;}
+  if(b.state==='full'){fromMat(b);return;}
   if(b.state!=='drive')return;
-  if(!b.path.length){const f=b.onDone;b.onDone=null;b.state='idle';if(f)f();return;}
-  const [tx,tz]=b.path[0], dx=tx-b.x, dz=tz-b.z, d=Math.hypot(dx,dz);
-  if(d<1e-3){b.path.shift();return;}
+  const p=b.path[0]; if(!p){const f=b.onDone;b.onDone=null;b.state='idle';if(f)f();return;}
+  if(p.gate){if(!p.gate()){b.waiting=true;return;}p.gate=null;}
+  const dx=p.x-b.x, dz=p.z-b.z, d=Math.hypot(dx,dz);
+  if(d<1e-3){drop(b,p.rel);b.path.shift();return;}
   const ux=dx/d, uz=dz/d, want=Math.atan2(-uz,ux);
   let diff=((want-b.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
-  if(Math.abs(Math.abs(diff)-Math.PI)<0.2&&(inColumn(b)||b.z<ZU+0.05))b.rev=true; else if(Math.abs(diff)>0.02)b.rev=false;
-  if(!b.rev&&Math.abs(diff)>0.02){const s=Math.sign(diff)*Math.min(Math.abs(diff),dt*3.2);b.yaw+=s;if(Math.abs(diff)>0.5)return;}
-  const v=(b.z<4.15&&b.x<XRK+0.3?BVR:BV), stepL=Math.min(d,v*dt), nz=b.z+uz*stepL;
-  if(crossBlocked(b,nz)){b.waiting=true;b.blockBy=null;return;}
-  const o=blocked(b,ux,uz)||mergeBlocked(b,uz,nz);
-  if(o&&!(o.blockBy===b&&o.waiting&&b.i<o.i&&(b.blockT+=dt)>1)){if(b.blockBy!==o)b.blockT=0;b.blockBy=o;b.waiting=true;return;}
-  b.blockBy=null; b.blockT=0; b.waiting=false;
-  b.x+=ux*stepL; b.z=nz; if(stepL>=d)b.path.shift();
+  if(Math.abs(diff)>Math.PI-0.2){b.rev=true;}else if(Math.abs(diff)>0.02){b.rev=false;const s=Math.sign(diff)*Math.min(Math.abs(diff),dt*3.2);b.yaw+=s;if(Math.abs(diff)>0.3)return;}
+  const v=b.x<5.9?(Math.abs(uz)>0.5?BVR:BVL):BV, l=Math.min(d,v*dt), nx=b.x+ux*l, nz=b.z+uz*l;
+  if(underLow(b,nx,nz)){b.waiting=true;return;}
+  b.x=nx;b.z=nz;if(l>=d-1e-9){drop(b,p.rel);b.path.shift();}
 }
-BOTS.forEach(toWest);
-const inReach=c=>c.x>=TRK0+0.55&&c.x<=XRK-0.3;
-function freeCell(A){const c=CELLS.filter(c=>c.a===A.a&&inReach(c)&&c.tote<0&&!c.res);let best=null,bs=1e9;for(let k=0;k<8&&c.length;k++){const x=pick(c),s=Math.abs(x.x-A.x)/VX+Math.abs(x.y-A.y)/VY;if(s<bs){bs=s;best=x;}}return best;}
-function fullCell(A){for(let k=0;k<600;k++){const c=CELLS[Math.random()*CELLS.length|0];if(c.a===A.a&&inReach(c)&&c.tote>=0&&!c.res)return c;}return null;}
-function goAR(A,x,y){A.tx=clamp(x,TRK0+0.25,XRK-0.3);A.ty=y;A.step='move';}
+{const start=[0,1,2,3];BOTS.forEach((b,i)=>{if(i<4){const s=SPOTS[start[i]];LK[s.key]=b;b.x=s.x;b.z=s.z;b.yaw=Math.PI/2;addJob(b,s);atMat(b);}else{LK.H=b;b.x=XO;b.z=ZO;b.yaw=Math.PI;b.state='hold';}});}
+function freeCell(A){const c=CELLS.filter(c=>c.a===A.a&&c.tote<0&&!c.res);let best=null,bs=1e9;for(let k=0;k<8&&c.length;k++){const x=pick(c),s=Math.abs(x.x-A.x)/VX+Math.abs(x.y-A.y)/VY;if(s<bs){bs=s;best=x;}}return best;}
+function fullCell(A){for(let k=0;k<600;k++){const c=CELLS[Math.random()*CELLS.length|0];if(c.a===A.a&&c.tote>=0&&!c.res)return c;}return CELLS.find(c=>c.a===A.a&&c.tote>=0&&!c.res);}
+function goAR(A,x,y){A.tx=clamp(x,0.28,XRK-0.25);A.ty=y;A.step='move';}
 const trays=[];
 function convey(A,q,pull,m,from,to,done){m.position.copy(from);m.rotation.set(0,0,0);if(m.parent!==AG)AG.add(m);trays.push({A,q,pull,m,from:from.clone(),to:to.clone(),t:0,done});}
 const side=(A,c)=>c.z>AISLE[A.a]?1:-1;                                 // which rack face a cell is on: +1 toward the corridor
 function trayPos(A){return V(A.x,A.y+TH/2,AISLE[A.a]);}
+function hold(A,why){A.step='wait';A.why=why;}
 function nextStep(A){
-  const j=A.job;
+  const j=A.job, b=j.bot;
   switch(A.phase){
-    case 0: A.phase=1; A.need=1; goAR(A,j.x,YB); break;
-    case 1: if(j.bot.state!=='atStop'){A.step='wait';A.why='Waiting for '+j.bot.name;return;} A.phase=2;
-      if(j.inTote&&j.bot.tote){const m=j.bot.tote;j.bot.tote=null;const w=AG.worldToLocal(m.getWorldPosition(V(0,0,0)));j.bot.g.remove(m);A.step='conv';A.why='Taking '+toteName(m.userData.t)+' from '+j.bot.name;
-        convey(A,1,true,m,w,trayPos(A),()=>{A.tote=m;nextStep(A);});return;} nextStep(A);return;
-    case 2: A.phase=3; if(A.tote){const c=freeCell(A);c.res=true;A.dest=c;A.need=side(A,c);A.why='Storing '+toteName(A.tote.userData.t);goAR(A,c.x,c.y-TH/2);} else nextStep(A); break;
-    case 3: A.phase=4; if(A.tote){const c=A.dest,m=A.tote;A.tote=null;A.step='conv';convey(A,side(A,c),false,m,trayPos(A),V(c.x,c.y,c.z),()=>{c.tote=m.userData.t;c.res=false;TOTES[c.tote].cell=c.i;AG.remove(m);drawCell(c);occ++;A.moves++;nextStep(A);});return;} nextStep(A);return;
-    case 4: {A.phase=5; const c=fullCell(A); c.res=true; A.src=c; A.need=side(A,c); A.why='Fetching '+toteName(c.tote)+' from '+cellName(c); goAR(A,c.x,c.y-TH/2); break;}
-    case 5: {A.phase=6; const c=A.src, m=mkTote(c.tote); c.tote=-1; drawCell(c); occ--; A.step='conv';
+    case 0: A.phase=1; A.need=j.q; goAR(A,j.x,YH); A.why='Going to '+b.name; return;                       // above the floorbot's mat, tray high
+    case 1: if(b.state!=='atStop'){hold(A,'Waiting for '+b.name);return;}
+      if(!j.inTote){A.phase=5;nextStep(A);return;}
+      if(!aisleClear(A.a,j.x)){hold(A,'Waiting for the aisle below');return;}
+      A.low=true; A.phase=2; A.why='Coming down to '+b.name; goAR(A,j.x,YB); return;
+    case 2: {A.phase=3; const m=b.tote; b.tote=null; const w=AG.worldToLocal(m.getWorldPosition(V(0,0,0))); b.g.remove(m); A.step='conv'; A.why='Taking '+toteName(m.userData.t)+' from '+b.name;
+      convey(A,j.q,true,m,w,trayPos(A),()=>{A.tote=m;nextStep(A);}); return;}
+    case 3: {A.phase=4; const c=freeCell(A); c.res=true; A.dest=c; A.need=side(A,c); A.why='Storing '+toteName(A.tote.userData.t); goAR(A,c.x,c.y-TH/2); return;}
+    case 4: {A.phase=5; const c=A.dest, m=A.tote; A.tote=null; A.step='conv';
+      convey(A,side(A,c),false,m,trayPos(A),V(c.x,c.y,c.z),()=>{c.tote=m.userData.t;c.res=false;TOTES[c.tote].cell=c.i;AG.remove(m);drawCell(c);occ++;A.moves++;nextStep(A);}); return;}
+    case 5: {A.phase=6; const c=fullCell(A); c.res=true; A.src=c; A.need=side(A,c); A.why='Fetching '+toteName(c.tote)+' from '+cellName(c); goAR(A,c.x,c.y-TH/2); return;}
+    case 6: {A.phase=7; const c=A.src, m=mkTote(c.tote); c.tote=-1; drawCell(c); occ--; A.step='conv';
       convey(A,side(A,c),true,m,V(c.x,c.y,c.z),trayPos(A),()=>{c.res=false;A.tote=m;m.userData.from=cellName(c);A.moves++;nextStep(A);}); return;}
-    case 6: A.phase=7; A.need=1; A.why='Bringing '+toteName(A.tote.userData.t)+' to '+j.bot.name; goAR(A,j.x,YB); break;
-    case 7: {A.phase=8; const m=A.tote; A.tote=null; A.step='conv'; const b=j.bot; const to=V(b.x,YB+TH/2,b.z);
-      convey(A,1,false,m,trayPos(A),to,()=>{giveTote(b,m);b.job=null;b.trips++;leaveColumn(b);A.job=null;A.step='';nextStep(A);}); return;}
-    default: A.job=null; A.step='';
+    case 7: A.phase=8; A.need=j.q; A.why='Bringing '+toteName(A.tote.userData.t)+' to '+b.name; goAR(A,j.x,YH); return;
+    case 8: if(!aisleClear(A.a,j.x)){hold(A,'Waiting for the aisle below');return;} A.low=true; A.phase=9; goAR(A,j.x,YB); return;
+    case 9: {A.phase=10; const m=A.tote; A.tote=null; A.step='conv';
+      convey(A,j.q,false,m,trayPos(A),V(b.x,YB+TH/2,b.z),()=>{giveTote(b,m);b.job=null;b.state='full';nextStep(A);}); return;}
+    case 10: A.phase=11; A.why='Rising clear of the aisle'; goAR(A,j.x,YH); return;
+    case 11: if(j.south&&b.z>ALZ[A.a]+0.02&&b.spot&&b.x<b.spot.x+0.02){hold(A,'Standing still while '+b.name+' drives out');return;}   // its masts stand either side of a south mat
+      A.job=null; A.step=''; return;
   }
 }
 function stepAR(A,dt){
-  if(!A.job){if(A.jobs.length){A.job=A.jobs.shift();A.phase=0;nextStep(A);} else {A.why='Idle';if(A.a===1){const b=BOTS.find(b=>b.a===0&&b.waiting&&!b.blockBy&&A2hits(A.x,A.y,b.x));if(b){A.why='Making way for '+b.name;A.tx=clamp(b.x+(b.x>XRK*0.8?-1.1:1.1),TRK0+0.6,XRK-0.6);A.x+=Math.sign(A.tx-A.x)*Math.min(Math.abs(A.tx-A.x),VX*dt);placeAR(A);}}return;}}
-  if(A.step==='wait'){nextStep(A);return;}
+  if(!A.job){if(A.jobs.length){A.job=A.jobs.shift();A.phase=0;nextStep(A);} else {A.why='Idle';return;}}
+  if(A.step==='wait')nextStep(A);
   if(A.step==='move'){ stepArm(A,dt,A.need,A.tote?-A.need*ARMO:A.need*0.33);
-    const dx=A.tx-A.x, dy=A.ty-A.y; let nx=A.x+Math.sign(dx)*Math.min(Math.abs(dx),VX*dt), ny=A.y+Math.sign(dy)*Math.min(Math.abs(dy),VY*dt);
-    if(A.a===1){for(const b of BOTS){if(b.a===0&&b.z>ZCR0&&b.z<ZCR1&&A2hits(nx,ny,b.x)&&!A2hits(A.x,A.y,b.x)){nx=A.x;ny=A.y;A.why='Waiting for '+b.name+' to cross the aisle';}}}
-    A.x=nx;A.y=ny; if(Math.abs(A.tx-A.x)<1e-4&&Math.abs(A.ty-A.y)<1e-4){A.step='';nextStep(A);}
+    const up=A.y<0.70&&A.ty>A.y, dn=A.ty<0.70&&Math.abs(A.tx-A.x)>1e-4, ty=dn?Math.max(A.y,YH):A.ty, dx=up?0:A.tx-A.x, dy=ty-A.y;      // straight up out of the aisle first, sideways after; the other way round coming down
+    A.x+=Math.sign(dx)*Math.min(Math.abs(dx),VX*dt); A.y+=Math.sign(dy)*Math.min(Math.abs(dy),VY*dt);
+    if(A.low&&A.ty>=0.70&&A.y>=0.70)A.low=false;
+    if(Math.abs(A.tx-A.x)<1e-4&&Math.abs(A.ty-A.y)<1e-4){A.step='';nextStep(A);}
   }
   placeAR(A);
 }
@@ -1063,21 +1101,20 @@ dim([0,6.3],[22,6.3],'22000'); dim([-1.3,8.0],[-1.3,10.2],'2200'); dim([23.0,7.0
 dim([22,6.9],[27.02,6.9],'5000'); dim([11.0,12.73],[11.0,15.73],'3000');
 dim([32.18,13.6],[37.33,13.6],'5150'); dim([38.2,8.44],[38.2,26.04],'17600'); dim([38.2,26.04],[38.2,WALLZ],'4922'); dim([DOOR.x0,30.3],[DOOR.x1,30.3],'12500'); dim([32.4,WALLZ-5.209],[32.4,WALLZ],'5209');
 dim([WX+2.58,4.3],[WX+0.32,4.3],'2260'); dim([25.4,CHP[0]],[25.4,CHP[1]],'3300');
-aD(0,-0.7,XRK,-0.7,'30330'); aD(20.5,4.1,20.5,WALLZ-AZ0,'8800'); aD(2.5,4.1,2.5,28.4-AZ0,'6210'); aD(-10,-1.6,0,-1.6,'10000');
-aD(XRK,-0.35,32.03,-0.35,'1700'); aD(32.03,-0.35,33.43,-0.35,'1400'); aD(34.0,0.56,34.0,1.48,'930'); aD(34.0,1.48,34.0,2.63,'1140'); aD(34.8,2.63,34.8,4.06,'1448');
-aD(35.6,3.43,35.6,WALLZ-AZ0,'9431');
+aD(0,-0.75,XRK,-0.75,'5760'); aD(3.0,4.7,3.0,WALLZ-AZ0,'8800'); aD(4.4,4.7,4.4,28.4-AZ0,'6210'); aD(-10,-1.6,0,-1.6,'10000');
+aD(-0.505,5.1,9.495,5.1,'10000'); aD(10.6,-0.4,10.6,4.6,'5000'); aD(XRK,-0.75,7.455,-0.75,'1700'); aD(7.455,0.2,8.857,0.2,'1400'); aD(9.35,0.569,9.35,1.498,'930'); aD(7.2,1.476,7.2,2.615,'1140'); aD(7.2,2.615,7.2,4.07,'1448');
 [[0,0.6,'600'],[0.6,1.45,'850'],[1.45,2.65,'1200'],[2.65,3.5,'850'],[3.5,4.1,'600']].forEach(([a,b,t])=>aD(-0.6,a,-0.6,b,t));
 
 /* ---------- camera views, fly, follow ---------- */
 let visA=1, autoDim=false, fly=null, follow=null, selObj=null, shown='';
 function fit(pos,tgt){const k=visA<0.9?1.45:visA<1.25?Math.pow(1.25/visA,0.85):1;return [tgt.clone().add(pos.clone().sub(tgt).multiplyScalar(k)),tgt];}
 const VIEWS={
-  overview:()=>visA<0.9?[V(68,90,26),V(-1,0,15)]:[V(39.6,8.6,29.4),V(9.5,0.2,8.6)],
+  overview:()=>visA<0.9?[V(68,90,26),V(-1,0,15)]:[V(39.6,8.6,29.4),V(7.5,0.2,9.3),50],
   plan:()=>{const t=Math.tan(15*Math.PI/180);if(visA<0.9){const d=Math.max(52/t,19/(t*visA));return [V(-10.99,d,13),V(-11,0,13),30];}const d=Math.max(19/t,52/(t*visA));return [V(-11,d,13.01),V(-11,0,13),30];},
   wsort:()=>fit(V(37.8,7.6,28.5),V(29.4,0.7,12.5)),
   tsort:()=>fit(V(7.5,7.6,21.5),V(11.2,0.7,9.4)),
   d3:()=>fit(V(19.0,3.9,5.6),V(16.4,1.0,10.6)),
-  airrob:()=>fit(W2(38.5,12.5,8.6),W2(24,2.2,1.2))
+  airrob:()=>fit(W2(12.6,9.4,7.4),W2(5.0,1.7,1.35))
 };
 function flyTo(pos,tgt,dur=1.1,fov=45){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos.clone(),t1:tgt.clone(),f0:camera.fov,f1:fov,t:0,dur};}
 controls.addEventListener('start',()=>{fly=null;});
@@ -1107,12 +1144,12 @@ function select(o){selObj=o;shown='';if(!o){selBox.visible=false;infoEl.hidden=t
 function renderInfo(){
   if(!selObj) return; const i=selObj.userData.info; let title,rows,note,key;
   if(i.kind==='row'){const r=ROWS[i.ri],cells=CELLS.filter(c=>FACES[c.f].row===i.ri),n=cells.filter(c=>c.tote>=0).length;title='AIRROB · '+r.name;
-    rows=[['Type',r.dbl?'Double, 1,200 deep':'Single, 600 deep'],['Length','30,330 mm, 16 bays'],['Levels (est.)','9, from 670 mm, about 4.6 m high'],['Cells',fmt(cells.length)],['Totes now',fmt(n)],['Served by',r.dbl?'AIRROB 1 (north half) and AIRROB 2 (south half)':i.ri===0?'AIRROB 1':'AIRROB 2']];
-    note='The AIRROB rails cover bays 5 to 16; bays 1 to 4 sit outside their reach, as on the drawing. The bottom 670 mm stays clear so floorbots can drive under the racks.';key='row'+i.ri+n;}
-  else if(i.kind==='ar'){const A=i.A;title=A.name;rows=[['Aisle',String(A.a+1)],['Serves','the '+FACES[A.a*2].name+' and the '+FACES[A.a*2+1].name+', bays 5 to 16'],['Rails','3 on the rack face south of the aisle'],['Now',A.why||'Idle'],['Moves',fmt(A.moves)],['Floorbots waiting',String(A.jobs.length)],['Speed (est.)',VX+' m/s along, '+VY+' m/s up']];
-    note='Standard AIRROB: two masts run together on three rails along the rack face and carry the tray to any level. A small arm between the two belts pulls a tote onto the tray and pushes it into a cell or onto a floorbot waiting under the rack.';key=A.name+A.why+A.moves+A.jobs.length;}
+    rows=[['Type',r.dbl?'Double, 1,200 deep':'Single, 600 deep'],['Length','5,760 mm, 3 bays of 1,800 clear'],['Levels','7 at 375 mm, the first at 721 mm; 3,900 mm high'],['Cells',fmt(cells.length)],['Totes now',fmt(n)],['Served by',r.dbl?'AIRROB 1 (north half) and AIRROB 2 (south half)':i.ri===0?'AIRROB 1':'AIRROB 2']];
+    note='Totes of 580 × 415 × 260 mm, four to a bay. The bottom 671 mm stays clear so floorbots can drive onto the mats under the racks.';key='row'+i.ri+n;}
+  else if(i.kind==='ar'){const A=i.A;title=A.name;rows=[['Aisle',String(A.a+1)],['Serves','the '+FACES[A.a*2].name+' and the '+FACES[A.a*2+1].name],['Rails','2 on the rack face south of the aisle'],['Now',A.why||'Idle'],['Moves',fmt(A.moves)],['Floorbots waiting',String(A.jobs.length)],['Speed (est.)',VX+' m/s along, '+VY+' m/s up']];
+    note='Standard AIRROB: two masts run together on two rails along the rack face and carry the tray to any level. A small arm between the two belts pulls a tote onto the tray and pushes it into a cell or onto a floorbot waiting under the rack.';key=A.name+A.why+A.moves+A.jobs.length;}
   else if(i.kind==='bot'){const b=i.bot;title=b.name;rows=[['Now',b.waiting?'Waiting for the way to clear':b.why],['Carrying',b.tote?toteName(b.tote.userData.t):'nothing'],['Round trips',String(b.trips)],['Size','588 × 507 × 216 mm']];
-    note='The floorbot drives under the racks to its AIRROB and out to the workstation. Its belt deck takes the tote from the AIRROB tray. The number of floorbots and their routes are assumed.';key=b.name+b.why+b.waiting+(b.tote?1:0)+b.trips;}
+    note='The floorbot drives along the aisle to a mat under the racks, where the AIRROB takes and gives its tote, and on to the workstation. The way it goes follows the grid on the control screen on site; the order in which floorbots wait for each other is assumed.';key=b.name+b.why+b.waiting+(b.tote?1:0)+b.trips;}
   else if(i.kind==='tsr'){const r=i.r;title=r.name;rows=[['Now',r.state==='drop'?'Tipping its parcel':r.why],['Carrying',r.parcel?parcelName(r.parcel):'nothing'],['Parcels delivered',String(r.done)],['Size (est.)','460 × 360 mm']];
     note='The robot carries one parcel at a time from an induction station to its chute or to a 3D sorter tower, then tips its tray sideways to drop it, and goes back down the middle lane for the next one.';key=r.name+r.why+r.state+r.done;}
   else if(i.kind==='lift'){const L=i.L,cr=CRATES.filter(c=>c.lift===L.i);title=L.name;rows=[['Crates','8 (4 tiers, one each side of the lift)'],['Parcels in crates',String(cr.reduce((a,c)=>a+c.n,0))],['Full crates',String(cr.filter(c=>c.full).length)],['Lift',{idle:'Waiting at deck level',recv:'Taking a parcel',up:'Rising',tip:'Tipping into a crate',down:'Coming down'}[L.state]]];
@@ -1157,7 +1194,7 @@ $('#feed').addEventListener('input',e=>{feed=+e.target.value;$('#feedV').textCon
 $('#load2').addEventListener('input',e=>{loadTime=+e.target.value;$('#loadV').textContent=loadTime.toFixed(1)+' s';});
 $('#more').addEventListener('click',()=>{const o=panel.classList.toggle('open');$('#more').setAttribute('aria-expanded',String(o));$('#more').textContent=o?'Less':'More';});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(document.activeElement?.tagName||'')){e.preventDefault();setPlay(!playing);}});
-function botColor(b){return b.state==='pick'?LEDC.pick:b.state==='atStop'?LEDC.load:(b.waiting||b.state==='hold')?LEDC.wait:b.state==='drive'?LEDC.drive:LEDC.idle;}
+function botColor(b){return b.state==='pick'?LEDC.pick:b.state==='atStop'?LEDC.load:(b.waiting||['hold','queue','full','done'].includes(b.state))?LEDC.wait:b.state==='drive'?LEDC.drive:LEDC.idle;}
 function rate(log){while(log.length&&log[0]<simT-600)log.shift();const w=Math.min(600,simT);return w>60?fmt(log.length/w*3600):'–';}
 function ui(){
   const r1=rate(wsLog), r2=rate(tsLog), r3=rate(pickLog);
@@ -1187,7 +1224,7 @@ function step(dt){simT+=dt;stepFly(dt);stepTS(dt);stepWS(dt);stepAirrob(dt);}
 function resize(){const w=innerWidth,h=innerHeight,off=w>760?344:0;renderer.setSize(w,h);labelR.setSize(w,h);visA=(w-off)/h;camera.aspect=(w+off)/h;
   if(off)camera.setViewOffset(w+off,h,off,0,w,h);else camera.clearViewOffset();camera.updateProjectionMatrix();}
 addEventListener('resize',resize); resize();
-{const [p,t]=VIEWS.overview();camera.position.copy(p);controls.target.copy(t);controls.update();}
+{const [p,t,f]=VIEWS.overview();camera.position.copy(p);controls.target.copy(t);camera.fov=f||45;camera.updateProjectionMatrix();controls.update();}
 if(innerWidth<=760) setTimeout(()=>$('#hint').classList.add('fade'),9000);
 function visuals(rdt){
   placeTS(rdt); for(const b of BOTS) placeBot(b);
