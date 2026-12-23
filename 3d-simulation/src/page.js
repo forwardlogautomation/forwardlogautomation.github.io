@@ -102,7 +102,7 @@ var SITES = [
   { id: 'jifee', stage: 'project', client: 'JIFEE', system: 'Wheel sorter', type: 'wheel', status: 'ready', model: 'sites/jifee.html#embed', img: 'img/jifee.jpg',
     facts: [['Overall length', '25,405 mm'], ['Chutes', '24 + reject'], ['Infeed', 'Induction, 3 spacers, scan + checkweigher']] },
   { id: 'ninso', stage: 'presales', client: 'Ninso', system: 'AirRob + T-sort + seeding', type: 'tsort', status: 'ready', model: 'sites/ninso.html', img: 'img/ninso.jpg',
-    facts: [['Stage', 'Tender · layout V22'], ['Building', '146 × 156 m'], ['AirRob', '30 (20 PRO + 10 PLUS)'], ['T-sort', '77 robots · 40 chutes']] },
+    facts: [['Stage', 'Tender · layout V25'], ['Building', '146 × 156 m'], ['AirRob', '30 (20 PRO + 10 PLUS)'], ['T-sort', '77 robots · 40 chutes']] },
   { id: 'ad-trends', stage: 'project', client: 'AD Trends', system: 'Wheel sorter', type: 'wheel', status: 'ready', model: 'sites/ad-trends.html#embed', img: 'img/ad-trends.jpg',
     facts: [['Line length', '15,729 mm'], ['Totes', '26 + reject'], ['Infeed', 'Induction, 2 incline belts, scan tunnel'], ['Building', 'Under a mezzanine']] },
   { id: 'elgini', stage: 'project', client: 'Elgini', system: 'Wheel sorter', type: 'sorter', status: 'ready', model: 'sites/elgini.html#embed', img: 'img/elgini.jpg',
@@ -247,7 +247,7 @@ function route() {
     $('#main').innerHTML = '<section class="card todo"><div class="tpic">' + pict(s.type) + '</div><div><div class="nm">' + badge(s.client) + '<h3>' + esc(s.client) + '</h3></div><p class="sys">' + esc(s.system) + '</p><p>' + stageChip(s) + ' ' + chip(s) + '</p>' + factsHtml(s.facts) +
       '<p>' + (s.systems ? 'This site has ' + s.systems + ' systems and no 3D model yet. Once their layouts and photos are in, all ' + s.systems + ' go into one walk-through model of the site, like the JIFEE and Elgini models.' : 'This site has no 3D model yet. Once its layout and photos are in, it gets the same walk-through model as JIFEE.') + '</p></div></section>' +
       '<section class="card"><h2>Needed to build the 3D model</h2><ol class="need">' + NEED.map(function (p) { return '<li><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></li>'; }).join('') + '</ol>' +
-      '<p class="note">The JIFEE, AD Trends, Watsons and Elgini models were each built from one layout drawing plus site photos or a short video; SNT from its building layout and site photos of all three systems; Jaya Grocer from its layout drawing alone, and GDEX from photos and a video alone.</p></section>';
+      '<p class="note">The JIFEE, AD Trends, Watsons and Elgini models were each built from one layout drawing plus site photos or a short video; SNT from its building layout and site photos of all three systems; Jaya Grocer from its layout drawing and photos of the empty building, and GDEX from photos and a video alone.</p></section>';
   }
   if (!s) drawHome();
   window.scrollTo(0, 0);

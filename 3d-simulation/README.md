@@ -16,14 +16,14 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 |---|---|---|
 | JIFEE wheel sorter, realistic simulator (model, floor light and reflections made in Blender from the layout drawing and site photos; files in `sites/jifee/`) | `sites/jifee.html` | `sites/jifee.html#embed` (portal header shows the title) |
 | JIFEE light version for slower devices (the first model) | `sites/jifee-light.html` | from the link at the bottom of the JIFEE panel |
-| NINSO AirRob + T-sort + seeding, layout V22 | `sites/ninso.html` | as is (keeps its own layout switch) |
-| NINSO previous layout V21 | `sites/ninso-v21.html` | from the V22 model's layout switch |
+| NINSO AirRob + T-sort + seeding, layout V25 | `sites/ninso.html` | as is (keeps its own layout switch) |
+| NINSO previous layout V21 | `sites/ninso-v21.html` | from the current model's layout switch |
 | AD Trends wheel sorter | `sites/ad-trends.html` | `sites/ad-trends.html#embed` |
 | Watsons putwall (72 totes in 5 walls, 2 lanes, 2 robots) | `sites/watsons.html` | `sites/watsons.html#embed` |
 | GDEX putwall (72 crates in 5 walls on rolling trolleys, 2 lanes, 2 lifts, 8 level shuttles; from site photos and video, sizes are estimates) | `sites/gdex.html` | `sites/gdex.html#embed` |
 | Elgini wheel sorter (A01–A04 + ERR, roll cages ≈ 1,750 high; Option 1 planned conveyor, cross belts and packing rows to the Option 1 drawing) | `sites/elgini.html` | `sites/elgini.html#embed` |
 | SNT, one building: wheel sorter (20 chutes + reject), Tsort + 3D sorter (22 m deck, 58 chutes, 4 lifts), AIRROB (3 rack rows × 30,330, 2 AIRROB, 8 floorbots), pallet racking; from the building layout, site photos and a Tsort video (two loading spots per station, edge lanes out, middle lane back, cartons under the chutes), heights are estimates | `sites/snt.html` | `sites/snt.html#embed` |
-| Jaya Grocer AIRROB (drawing P250077-A-V18: 3 rack rows, 1,728 cells, 2 AIRROB, 8 floorbots, 1 workstation) | `sites/jaya-grocer.html` | `sites/jaya-grocer.html#embed` |
+| Jaya Grocer AIRROB (drawing P250077-A-V19 and photos of the empty building: whole building, 3 rack rows, 1,728 cells, 2 AIRROB, 8 floorbots, 1 workstation) | `sites/jaya-grocer.html` | `sites/jaya-grocer.html#embed` |
 
 ## Realistic look
 

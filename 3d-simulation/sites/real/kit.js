@@ -86,6 +86,16 @@ export function swivel(n,lit){const grp=new THREE.Group(),sets=[];PARTS.wheel.fo
   grp.setMatrixAt=(i,M)=>{for(const s of sets)s.setMatrixAt(i,M);};grp.setColorAt=(i,c)=>strip.setColorAt(i,c.getHex()===lit?on:off);
   grp.instanceMatrix={set needsUpdate(v){for(const s of sets)s.instanceMatrix.needsUpdate=v;}};grp.instanceColor={set needsUpdate(v){if(strip.instanceColor)strip.instanceColor.needsUpdate=v;}};return grp;}
 
+/* ---------- which parts of a hall the camera may see: walls, roof and low ceiling open up when it stands outside them ---------- */
+const part=nm=>{const t=/Wall([NSEWU])__|Roof__|Ceil__/.exec(nm);return t?t[1]||t[0][0]:null;};
+const inSight=(t,c,b)=>t==='R'?c.y<b.h-.4:t==='C'?c.y<b.low&&c.z<b.z1:t==='U'?c.x>0&&c.z<b.z1:t==='N'?c.z>b.z0:t==='S'?c.z<b.z1:t==='W'?c.x>b.x0:c.x<b.x1;
+/* baked floor and hall alone, for the light versions of the pages */
+export function shell(site,scene,gain=1){const base=HERE+site+'/',L=[];let b=null;
+  Promise.all([fetch(base+'meta.json').then(r=>r.json()),new THREE.TextureLoader().loadAsync(base+'floor.jpg'),new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base+'hall.glb')]).then(([meta,t,g])=>{
+    const f=meta.floor;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const m=new THREE.Mesh(new THREE.PlaneGeometry(f.w,f.d),new THREE.MeshBasicMaterial({map:t}));m.material.color.setScalar(f.k*gain);m.rotation.x=-Math.PI/2;m.position.set(f.x,0,f.z);scene.add(m);
+    b=meta.hall;g.scene.traverse(o=>{if(!o.isMesh)return;if(o.material.emissiveMap)o.material=new THREE.MeshBasicMaterial({map:o.material.emissiveMap,color:new THREE.Color().setScalar(o.material.emissiveIntensity*gain)});const q=part(o.name+' '+(o.parent?.name||''));if(q)L.push([o,q]);});scene.add(g.scene);}).catch(e=>console.warn('hall not loaded',e));
+  return {tick(camera){if(b)for(const [o,t] of L)o.visible=inSight(t,camera.position,b);}};}
+
 /* ---------- one site ---------- */
 export async function open(site,{renderer,scene,progress,envi=.8,hall=true,lite=false}){
   ENVI=envi; ANI=renderer.capabilities.getMaxAnisotropy(); const base=HERE+site+'/', tl=new THREE.TextureLoader(), gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -112,7 +122,7 @@ export async function open(site,{renderer,scene,progress,envi=.8,hall=true,lite=
     detail(rx,ry){const m=K.floor?.material;if(!m)return;const c=concrete(1024);c.map.colorSpace=THREE.NoColorSpace;c.rough.repeat.set(rx/2,ry/2);m.roughnessMap=c.rough;m.roughness=1.15*m.roughness/.45;
       m.onBeforeCompile=s=>{s.uniforms.dMap={value:c.map};s.uniforms.dRep={value:new THREE.Vector2(rx,ry)};s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D dMap;uniform vec2 dRep;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=mix(1.,texture2D(dMap,vEmissiveMapUv*dRep).g/.62,.8);');};m.needsUpdate=true;},
     dressOnce(){if(K.done)return;K.done=1;K.dress();},
-    tick(camera,dt){const c=camera.position,b=meta?.hall;if(b)for(const [o,t] of shell)o.visible=t==='R'?c.y<b.h-.4:t==='N'?c.z>b.z0:t==='S'?c.z<b.z1:t==='W'?c.x>b.x0:c.x<b.x1;
+    tick(camera,dt){const c=camera.position,b=meta?.hall;if(b)for(const [o,t] of shell)o.visible=inSight(t,c,b);
       /* keep it smooth: lower resolution, then shadows off, when the device cannot hold 24 frames a second */
       if(document.hidden||pfS>2)return;pfT+=dt;pfN++;if(pfT<3)return;const f=pfN/pfT;pfT=pfN=0;if(f<24){pfS++;if(pfS===1)renderer.setPixelRatio(Math.min(devicePixelRatio,1));else if(pfS===2)scene.traverse(o=>{if(o.isDirectionalLight)o.castShadow=false;});else renderer.setPixelRatio(.75);}}
   };
