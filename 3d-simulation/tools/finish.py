@@ -12,7 +12,7 @@ def noise(m):     # smooth noise with features of about m metres
 def warp(a,k):
     X,Y=np.meshgrid(np.arange(W,dtype=np.float32),np.arange(H,dtype=np.float32));s=W/F['w'];return cv2.remap(a,X+(noise(3.2)+.5*noise(1.3))*k*s,Y+(noise(3.7)+.5*noise(1.1))*k*s,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
 A=np.full((H,W),CFG.get('albedo',.36),np.float32)
-st=warp(noise(6)+.7*noise(2.6)+.45*noise(1.1),.9);A*=1-.17*np.clip(st-.35,0,1.6)+.05*np.clip(-st-.2,0,1.5)
+st=warp(noise(6)+.7*noise(2.6)+.45*noise(1.1),.9);sk=CFG.get('stain',1);A*=1-.17*sk*np.clip(st-.35,0,1.6)+.05*sk*np.clip(-st-.2,0,1.5)
 A*=1+.05*noise(12)+.02*noise(.35)+.015*rng.standard_normal((H,W)).astype(np.float32)
 for i in range(int(F['w']*F['d']/45)):     # tyre and drag marks
     x,y=rng.uniform(0,W),rng.uniform(0,H);a=rng.choice([0,np.pi/2])+rng.normal(0,.25);l=rng.uniform(1,7)*W/F['w'];q=np.array([[x,y],[x+np.cos(a)*l/2+rng.normal(0,8),y+np.sin(a)*l/2+rng.normal(0,8)],[x+np.cos(a)*l,y+np.sin(a)*l]]);t=np.linspace(0,1,24)[:,None];c=(1-t)**2*q[0]+2*t*(1-t)*q[1]+t*t*q[2]
@@ -45,7 +45,7 @@ if 'skyL' in CFG:
 hk=[D[n] for n in D if n[:2]=='h_' and 'lampc' not in n];buf=b''
 hallK=float(np.percentile(np.concatenate([h.max(1) for h in hk]),99.5)) if hk else 1;meta['hallK']=round(hallK,4)
 for n in D:
-    if n[:2]=='h_':b=(np.clip(D[n].mean(1)/hallK,0,1)*255).astype(np.uint8)
+    if n[:2]=='h_':b=(np.clip(D[n].mean(1)/hallK+CFG.get('hallAmb',0),0,1)*255).astype(np.uint8)
     elif n[:2]=='a_':b=(111+144*np.clip(D[n],0,1)).astype(np.uint8)
     else:continue
     meta['ao'][n[2:]]=[len(buf),len(b)];buf+=b.tobytes()

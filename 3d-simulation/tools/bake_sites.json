@@ -61,5 +61,38 @@
   "floorEnv": 0.45,
   "albedo": 0.4,
   "joint": 6
+ },
+ "elgini": {
+  "sky": [
+   1,
+   1,
+   1
+  ],
+  "skyK": 0.6,
+  "emit": {
+   "lamp": 95,
+   "day": 9,
+   "glow": 3
+  },
+  "floor": {
+   "x": 2.5,
+   "z": -2.775,
+   "w": 43,
+   "d": 10.85
+  },
+  "env": [
+   2.6,
+   2.3,
+   -2.6
+  ],
+  "envW": 768,
+  "rough": 0.42,
+  "floorEnv": 0.45,
+  "albedo": 0.4,
+  "joint": 4,
+  "aoDist": 0.7,
+  "hallAmb": 0.03,
+  "stain": 0.55,
+  "extra": "xs=np.linspace(F['x']-F['w']/2,F['x']+F['w']/2,W)[None,:];zs=np.linspace(F['z']-F['d']/2,F['z']+F['d']/2,H)[:,None];n1=warp(noise(1.6)+.6*noise(.7),.5);dk=1/(1+np.exp(-(xs-9.3+.12*n1)*9));rgb=rgb*(1-.5*dk)[:,:,None];y=np.clip(warp(noise(2.2)+.8*noise(.9),.7)-.7,0,1.4)*(1-dk)*(xs>-4);rgb=rgb*np.stack([1-.08*y,1-.11*y,1-.24*y],2)"
  }
 }
