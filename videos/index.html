@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System Videos · Forwardlog Automation</title>
+<meta name="description" content="Short introduction videos of our automation systems: wheel sorter, automatic putwall, T-Sort + 3D Sorter and AIRROB.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#5F7A61">
+<meta property="og:title" content="Forwardlog Automation · System Videos">
+<meta property="og:description" content="Wheel sorter, automatic putwall, T-Sort + 3D Sorter and AIRROB: how each one works and its specifications.">
+<meta property="og:image" content="https://forwardlogautomation.github.io/videos/all-systems.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{--brand:#5F7A61;--brand-dk:#475C4A;--brand-lt:#E9F0E9;--bg:#F3F5F2;--ink:#262A27;--grey:#6B6B6B;--muted:#667067;--line:#E2E7E2;--radius:14px;--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(40,60,45,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:3px solid var(--brand);padding:8px 24px;display:flex;align-items:center;gap:18px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+header.top a{line-height:0;border-radius:6px}header.top img{height:58px;width:auto;margin:-4px 0;display:block}
+header.top span{font-size:12px;font-weight:800;letter-spacing:1.6px;color:var(--brand);text-transform:uppercase;border-left:1px solid var(--line);padding-left:18px;line-height:1.4}
+main{padding:24px;display:grid;gap:24px}
+.hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);background:linear-gradient(135deg,var(--brand),var(--brand-dk));color:#fff;border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.hero .txt{padding:36px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px}
+.hero h1{font-size:clamp(27px,3vw,44px);line-height:1.12;font-weight:800;margin:0;text-wrap:balance}
+.hero p{margin:0;color:rgba(255,255,255,.92);max-width:46ch}
+.pic{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;background:#26342A;cursor:pointer;overflow:hidden;font:inherit;color:#fff}
+.pic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease}
+.pic:hover img{transform:scale(1.03)}
+.pic i{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.pic i::after{content:"";position:absolute;left:29px;top:22px;border-left:26px solid var(--brand);border-top:16px solid transparent;border-bottom:16px solid transparent}
+.pic b{position:absolute;right:12px;bottom:12px;background:rgba(20,28,22,.82);border-radius:7px;padding:2px 9px;font-size:13px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr;gap:20px;align-items:start}@media (min-width:700px){.grid{grid-template-columns:1fr 1fr}}@media (min-width:1280px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.card .btn{padding:10px 12px;font-size:14px}}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.card .in{padding:18px 20px 20px}
+.card h2{font-size:21px;font-weight:800;margin:0 0 4px;color:var(--brand-dk)}
+.card p{margin:0 0 14px;color:var(--grey);font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:0;border-radius:11px;padding:10px 16px;font:inherit;font-size:14.5px;font-weight:700;background:var(--brand);color:#fff;cursor:pointer;text-decoration:none}
+.btn:active{transform:scale(.97)}.btn.sec{background:var(--brand-lt);color:var(--brand-dk)}
+.hero .btn{background:#fff;color:var(--brand-dk)}.hero .btn.sec{background:rgba(255,255,255,.16);color:#fff}
+.btn small{font-weight:600;font-size:12px;opacity:.8}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}
+summary{cursor:pointer;font-weight:700;color:var(--brand-dk);min-height:44px;display:flex;align-items:center;list-style:none;font-size:15px}
+summary::-webkit-details-marker{display:none}summary::after{content:"+";margin-left:auto;font-size:22px;font-weight:600}details[open] summary::after{content:"\2013"}
+dl{margin:0;display:grid;grid-template-columns:minmax(110px,auto) 1fr;font-size:14.5px}
+dt,dd{margin:0;padding:8px 0;border-top:1px solid var(--line)}dt{color:var(--muted);padding-right:16px}dd{font-weight:700}
+.note{color:var(--muted);font-size:13px;margin:12px 0 0}
+.card p.note{margin:12px 0 0;font-size:13px}
+footer{padding:4px 24px 34px;color:var(--muted);font-size:14px}footer a{color:var(--brand-dk);font-weight:700}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #9DB9A0;outline-offset:2px}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#0d120f;color:#fff}
+dialog::backdrop{background:#0d120f}
+.pl{height:100%;display:flex;flex-direction:column}
+.pl .bar{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.pl .bar strong{margin-right:auto;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .btn{background:rgba(255,255,255,.14)}.pl video{flex:1;min-height:0;width:100%;background:#0d120f}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-weight:600;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
+@media (max-width:900px){.hero{grid-template-columns:1fr}.hero .txt{padding:22px 20px 26px}}
+@media (max-width:560px){main{padding:14px 12px;gap:16px}header.top{padding:8px 12px;gap:12px}header.top img{height:46px}header.top span{padding-left:12px;font-size:11px}.pl .bar .hide{display:none}footer{padding:0 14px 28px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><a href="./" aria-label="System videos, top of the page"><img src="/logo.png" alt="Forwardlog, Endless Flexibility In Automation" width="232" height="58"></a><span>System videos</span></header>
+<main id="main"></main>
+<footer>Questions, or a layout for your warehouse? <a href="mailto:sales@forwardlogauto.com">sales@forwardlogauto.com</a> · <a href="tel:+60327401988">+603 2740 1988</a> · <a href="https://www.forwardlogauto.com">www.forwardlogauto.com</a></footer>
+<dialog id="dlg" aria-label="Video player"><div class="pl"><div class="bar"><strong id="ttl"></strong><a class="btn hide" id="dl" download>Download</a><button class="btn hide" id="fs" type="button">Full screen</button><button class="btn" id="cl" type="button">Close</button></div><video id="v" controls playsinline preload="auto"></video></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+var V=[{"id": "all", "name": "All systems", "sub": "Four systems in one video: how each one works, its specifications and where it fits.", "file": "all-systems", "len": "2:55", "size": "47 MB"}, {"id": "wheel", "name": "Wheel Sorter", "sub": "Sends each carton or parcel to the right chute, automatically.", "specs": [["Capacity", "3,000 – 6,000 pieces / hour"], ["Item size", "100 × 100 mm to 800 × 600 mm"], ["Item weight", "Up to 30 kg"], ["Chutes", "4 to 40, plus a reject chute"], ["Wheels", "TPU, for boxes and soft bags"], ["Power use", "0.1 – 0.15 kWh per sorter unit"], ["Software", "Connects to your WMS, with sorting reports"]], "file": "wheel-sorter", "len": "0:45", "size": "15 MB"}, {"id": "putwall", "name": "Automatic Putwall", "sub": "Sorts single items into many orders at the same time.", "specs": [["Orders at the same time", "72 totes in 5 walls"], ["Tote size", "600 × 400 × 230 mm"], ["Infeed", "1 station with 2 lanes"], ["Inside", "2 lifts, up to 8 level shuttles"], ["Machine size", "About 7.5 × 2.7 m, 2.3 m high"], ["Working height", "915 mm"], ["Software", "Connects to your WMS, with sorting reports"]], "file": "automatic-putwall", "len": "0:45", "size": "10 MB"}, {"id": "tsort", "name": "T-Sort + 3D Sorter", "sub": "Small robots carry each parcel to its destination.", "specs": [["Capacity", "About 950 to 3,200 parcels / hour"], ["Robot speed", "Up to 2.0 m/s"], ["Robot load", "5 kg tray robot, 30 kg cross-belt robot"], ["Sorting accuracy", "99.99%"], ["Destinations", "Up to 10,000"], ["Deck size", "For example 22 × 2.2 m"], ["Installation", "2 weeks to 2 months"]], "file": "t-sort-3d-sorter", "len": "0:46", "size": "11 MB"}, {"id": "airrob", "name": "AIRROB", "sub": "Robots climb the racks and bring every tote to the operator.", "specs": [["Rack height", "Up to 10 m (AIRROB PRO: up to 12 m)"], ["Aisle width", "From 850 mm"], ["Rate", "Up to 120 totes / hour for each AIRROB"], ["Tote load", "Up to 50 kg (AIRROB PRO: 25 kg)"], ["Workstation", "Up to 600 totes in and 600 out / hour"], ["Temperature", "−20 °C to 50 °C (AIRROB PRO: 0 °C to 55 °C)"], ["Floorbot charging", "4 minutes for 3 hours of work"]], "file": "airrob", "len": "0:46", "size": "10 MB"}];
+var $=function(q){return document.querySelector(q);},esc=function(s){return s.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+function pic(v){return '<button class="pic" type="button" data-play="'+v.id+'" aria-label="Play '+esc(v.name)+', '+v.len+'"><img src="'+v.file+'.jpg" alt="" width="1280" height="720"'+(v.id==='all'?'':' loading="lazy"')+'><i></i><b>'+v.len+'</b></button>';}
+function acts(v){return '<div class="acts"><button class="btn" type="button" data-play="'+v.id+'">Play</button><a class="btn sec" href="'+v.file+'.mp4" download="Forwardlog '+esc(v.name.replace(/[^A-Za-z0-9 ]+/g,'').replace(/ +/g,' '))+'.mp4">Download <small>'+v.size+'</small></a><button class="btn sec" type="button" data-copy="'+v.id+'">Copy link</button></div>';}
+var A=V[0];
+$('#main').innerHTML='<section class="hero">'+pic(A)+'<div class="txt"><h1>Our automation systems</h1><p>'+esc(A.sub)+'</p>'+acts(A)+'</div></section><section class="grid">'+V.slice(1).map(function(v){
+  return '<article class="card" id="card-'+v.id+'">'+pic(v)+'<div class="in"><h2>'+esc(v.name)+'</h2><p>'+esc(v.sub)+'</p>'+acts(v)+'<details><summary>Specifications</summary><dl>'+v.specs.map(function(s){return '<dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd>';}).join('')+'</dl><p class="note">Design figures. Your final figures depend on items, layout and working hours.</p></details></div></article>';}).join('')+'</section>';
+var dlg=$('#dlg'),vid=$('#v'),byHash=false;
+/* #<id> opens that video, so a link can go straight to one system; the Back button closes it */
+function route(){var v=V.filter(function(x){return x.id===location.hash.slice(1);})[0];
+  if(!v){vid.pause();if(dlg.open)dlg.close();return;}
+  $('#ttl').textContent=v.name;$('#dl').href=v.file+'.mp4';if(vid.dataset.id!==v.id){vid.dataset.id=v.id;vid.poster=v.file+'.jpg';vid.src=v.file+'.mp4';}
+  if(!dlg.open)dlg.showModal();vid.currentTime=0;var p=vid.play();if(p)p.catch(function(){});}
+function shut(){if(byHash){byHash=false;history.back();}else{history.replaceState(null,'',location.pathname+location.search);route();}}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-play]'),c=e.target.closest('[data-copy]');
+  if(b){byHash=true;location.hash=b.dataset.play;}
+  if(c){var u=location.origin+location.pathname+'#'+c.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('Link copied');},function(){prompt('Copy this link',u);});}});
+function toast(s){var t=$('#toast');t.textContent=s;t.classList.add('on');setTimeout(function(){t.classList.remove('on');},1800);}
+$('#cl').onclick=shut;dlg.addEventListener('cancel',function(e){e.preventDefault();shut();});
+$('#fs').onclick=function(){if(vid.requestFullscreen)vid.requestFullscreen();else if(vid.webkitEnterFullscreen)vid.webkitEnterFullscreen();};
+window.addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:M;font-weight:500;src:url(fonts/montserrat-latin-500-normal.woff2)}@font-face{font-family:M;font-weight:600;src:url(fonts/montserrat-latin-600-normal.woff2)}@font-face{font-family:M;font-weight:700;src:url(fonts/montserrat-latin-700-normal.woff2)}@font-face{font-family:M;font-weight:800;src:url(fonts/montserrat-latin-800-normal.woff2)}
+body{margin:0;background:#333}</style><canvas id="c" width="1920" height="1080"></canvas><script src="films.js"></script><script>
+const W=1920,H=1080,cv=document.getElementById('c'),X=cv.getContext('2d',{alpha:false}),off=new OffscreenCanvas(W,H),O=off.getContext('2d');
+const G='#5F7A61',GD='#475C4A',LG='#A9C3AB',INK='#262A27',GREY='#6B6B6B',XF=10;let LOGO;
+const LEN={w1:138,w2:153,w3:153,w4:168,w5:153,p1:138,p2:153,p3:168,p4:153,p5:153,t1:138,t2:153,t3:168,t4:168,t5:153,a1:138,a2:168,a3:168,a4:153,a5:153};
+const cache=new Map();async function img(u){if(cache.has(u))return cache.get(u);const b=await createImageBitmap(await (await fetch(u)).blob());cache.set(u,b);if(cache.size>14){const k=cache.keys().next().value;if(!k.includes('@')){cache.get(k).close();cache.delete(k);}}return b;}
+const fr=(s,i)=>img('fr/'+s+'/'+String(Math.max(0,Math.min(LEN[s]-1,i))).padStart(4,'0')+'.jpg');
+const ez=x=>1-Math.pow(1-Math.max(0,Math.min(1,x)),3), io=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+function T(g,s,x,y,px,w,col,o={}){g.font=w+' '+px+'px M';g.fillStyle=col;g.textAlign=o.al||'left';g.textBaseline='alphabetic';g.letterSpacing=(o.ls||0)+'px';g.fillText(s,x,y);g.letterSpacing='0px';}
+function wrap(g,s,px,w,max){g.font=w+' '+px+'px M';const L=[''];for(const k of s.split(' ')){const t=(L[L.length-1]+' '+k).trim();if(g.measureText(t).width>max&&L[L.length-1])L.push(k);else L[L.length-1]=t;}return L;}
+function rr(g,x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill();}
+function logo(g,a=1){g.globalAlpha=a;rr(g,W-366,40,322,94,14,'rgba(255,255,255,.94)');g.drawImage(LOGO,W-366+13,40+10,296,74);g.globalAlpha=1;}
+function appear(g,t,d,fn,dy=28){const k=ez((t-d)/14);if(k<=0)return;g.save();g.globalAlpha=k;g.translate(0,(1-k)*dy);fn();g.restore();}
+async function still(g,key,t,n,z0=1.02,z1=1.08,sx=0){const [s,i]=key.split('@'),b=await fr(s,+i),z=z0+(z1-z0)*t/n,w=W*z,h=H*z;g.drawImage(b,-sx-(w-W)*(sx?(sx+415)/W:.5),-(h-H)*.5,w,h);}
+const SC={
+ async title(g,t,n,F){g.drawImage(await fr(F.shots[0],t),0,0,W,H);let l=g.createLinearGradient(0,0,1350,0);l.addColorStop(0,'rgba(22,31,25,.90)');l.addColorStop(.55,'rgba(22,31,25,.62)');l.addColorStop(1,'rgba(22,31,25,0)');g.fillStyle=l;g.fillRect(0,0,W,H);
+  const two=F.name.length>1,y=two?430:490;appear(g,t,4,()=>{T(g,'FORWARDLOG AUTOMATION',120,y-112,27,700,'#C9D8CA',{ls:5});});
+  F.name.forEach((s,i)=>appear(g,t,9+i*4,()=>T(g,s,114,y+i*124,122,800,'#fff')));const y2=y+(F.name.length-1)*124;
+  g.fillStyle=LG;g.fillRect(120,y2+44,150*ez((t-20)/16),8);
+  wrap(g,F.sub,40,500,800).forEach((s,i)=>appear(g,t,24+i*4,()=>T(g,s,120,y2+122+i*56,40,500,'#fff')));logo(g);},
+ async step(g,t,n,F,k){g.drawImage(await fr(F.shots[k+1],t),0,0,W,H);const l=g.createLinearGradient(0,700,0,H);l.addColorStop(0,'rgba(18,26,21,0)');l.addColorStop(.45,'rgba(18,26,21,.66)');l.addColorStop(1,'rgba(18,26,21,.92)');g.fillStyle=l;g.fillRect(0,700,W,380);
+  const [h,s]=F.steps[k];appear(g,t,5,()=>{g.fillStyle=G;g.beginPath();g.arc(164,903,46,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;g.stroke();T(g,String(k+1),164,920,48,800,'#fff',{al:'center'});});
+  appear(g,t,8,()=>T(g,h,244,916,66,800,'#fff'));appear(g,t,13,()=>T(g,s,246,976,36,500,'#fff'));
+  const w=(W-240-3*14)/4;for(let i=0;i<4;i++){const x=120+i*(w+14);rr(g,x,1024,w,8,4,'rgba(255,255,255,.28)');const p=i<k?1:i===k?t/n:0;if(p>0)rr(g,x,1024,Math.max(8,w*p),8,4,LG);}logo(g);},
+ async specs(g,t,n,F){await still(g,F.spec,t,n,1.0,1.06,F.sx);const l=g.createLinearGradient(0,560,0,H);l.addColorStop(0,'rgba(18,26,21,0)');l.addColorStop(1,'rgba(18,26,21,.9)');g.fillStyle=l;g.fillRect(0,560,W,520);
+  F.name.forEach((s,i)=>T(g,s,80,1000-(F.name.length-1-i)*74,68,800,'#fff'));
+  const k=ez(t/20),px=W-1090*k;g.fillStyle='#fff';g.fillRect(px,0,1100,H);g.fillStyle=G;g.fillRect(px,0,10,H);
+  g.save();g.translate(px-(W-1090),0);T(g,'SPECIFICATIONS',920,108,34,800,G,{ls:4});g.fillStyle=G;g.fillRect(922,130,86,6);
+  const y0=178,rh=108;F.specs.forEach(([a,b],i)=>appear(g,t,14+i*7,()=>{const y=y0+i*rh;T(g,a,920,y+38,25,600,GREY);let f=39;g.font='700 39px M';while(g.measureText(b).width>920)g.font='700 '+(--f)+'px M';T(g,b,920,y+84,f,700,INK);if(i<F.specs.length-1){g.fillStyle='#DDE4DD';g.fillRect(920,y+rh-3,920,2);}},16));
+  appear(g,t,70,()=>T(g,'Design figures. Your final figures depend on items, layout and working hours.',920,1002,22,500,GREY),10);T(g,'Endless Flexibility In Automation',920,1040,22,700,G);g.restore();g.drawImage(LOGO,W-300-50,40,300,75);},
+ async fits(g,t,n,F){await still(g,F.fit,t,n,1.04,1.0);g.fillStyle='rgba(38,52,42,.88)';g.fillRect(0,0,W,H);
+  const col=(x,h,L,d)=>{appear(g,t,d,()=>{T(g,h,x,300,36,800,LG,{ls:4});g.fillStyle=LG;g.fillRect(x+2,326,86,6);});L.forEach((s,i)=>appear(g,t,d+7+i*6,()=>{const y=430+i*112;g.fillStyle=LG;g.beginPath();g.arc(x+26,y-14,26,0,7);g.fill();g.strokeStyle='#26342A';g.lineWidth=6;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(x+15,y-14);g.lineTo(x+23,y-5);g.lineTo(x+38,y-23);g.stroke();
+    wrap(g,s,43,600,900).forEach((q,j,A)=>T(g,q,x+78,y+(A.length>1?-12:2)+j*50,43,600,'#fff'));}));};
+  col(130,'WORKS WELL FOR',F.fits,4);col(920,'WHAT YOU GAIN',F.gains,14);logo(g);},
+ async end(g,t,n){g.fillStyle='#fff';g.fillRect(0,0,W,H);appear(g,t,2,()=>g.drawImage(LOGO,W/2-440,250,880,220));appear(g,t,14,()=>T(g,'Ask us for a site visit and a layout for your warehouse.',W/2,600,44,600,INK,{al:'center'}));
+  g.fillStyle=G;const w=160*ez((t-18)/14);g.fillRect(W/2-w/2,650,w,8);appear(g,t,22,()=>T(g,'sales@forwardlogauto.com',W/2,752,44,700,G,{al:'center'}));appear(g,t,27,()=>T(g,'www.forwardlogauto.com    |    +603 2740 1988',W/2,820,36,500,GREY,{al:'center'}));g.fillRect(0,H-26,W,26);},
+ async intro(g,t,n){const S=[['w1',20,'WHEEL SORTER'],['p3',10,'AUTOMATIC PUTWALL'],['t3',20,'T-SORT + 3D SORTER'],['a2',50,'AIRROB']],q=n/4,k=Math.min(3,Math.floor(t/q));const d=async(i,tt,a)=>{g.globalAlpha=a;g.drawImage(await fr(S[i][0],S[i][1]+Math.floor(tt)),0,0,W,H);g.globalAlpha=1;};
+  await d(k,t-k*q,1);const e=(k+1)*q-t;if(k<3&&e<8)await d(k+1,-e+8-8,io(1-e/8));let l=g.createLinearGradient(0,0,0,H);l.addColorStop(0,'rgba(18,26,21,.55)');l.addColorStop(.5,'rgba(18,26,21,.55)');l.addColorStop(1,'rgba(18,26,21,.92)');g.fillStyle=l;g.fillRect(0,0,W,H);
+  appear(g,t,4,()=>T(g,'FORWARDLOG AUTOMATION',W/2,400,30,700,'#C9D8CA',{ls:6,al:'center'}));appear(g,t,9,()=>T(g,'OUR AUTOMATION SYSTEMS',W/2,520,100,800,'#fff',{al:'center'}));appear(g,t,18,()=>T(g,'Consultation, design, installation and local after-sales support.',W/2,606,38,500,'#fff',{al:'center'}));
+  const w=(W-240-3*20)/4;S.forEach((s,i)=>{const x=120+i*(w+20);rr(g,x,850,w,96,12,i===k?G:'rgba(255,255,255,.14)');T(g,s[2],x+w/2,910,29,700,'#fff',{al:'center'});});logo(g);}
+};
+function scenes(id){if(id==='end')return [['end',138]];if(id==='intro')return [['intro',192]];const F=FILMS[id];return [['title',LEN[F.shots[0]]],...[0,1,2,3].map(k=>['step',LEN[F.shots[k+1]],k]),['specs',340],['fits',180]];}
+function total(id){const S=scenes(id);return S.reduce((a,s)=>a+s[1],0)-XF*(S.length-1);}
+async function render(id,f,q){const S=scenes(id),F=FILMS[id];let a=0,N=total(id);X.globalAlpha=1;
+  for(let i=0;i<S.length;i++){const [k,n,e]=S[i],t=f-a;if(t>=0&&t<n){O.setTransform(1,0,0,1,0,0);O.globalAlpha=1;await SC[k](O,t,n,F,e);X.globalAlpha=i&&t<XF?io((t+1)/(XF+1)):1;X.drawImage(off,0,0);X.globalAlpha=1;}a+=n-XF;}
+  const w=Math.max(0,1-(f+1)/9,id==='end'?0:1-(N-f)/9);if(w>0&&id!=='end'){X.fillStyle='rgba(255,255,255,'+w+')';X.fillRect(0,0,W,H);}
+  return q?cv.toDataURL('image/jpeg',q):N;}
+Promise.all([500,600,700,800].map(w=>document.fonts.load(w+' 40px M','A×−²°–'))).then(async()=>{LOGO=await createImageBitmap(await (await fetch('logo.png')).blob());window.ready=1;});
+</script>
