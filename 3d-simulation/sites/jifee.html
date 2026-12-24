@@ -190,6 +190,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {cinema} from './real/cine.js';
 window.__ok=true;
 try{
 const $=s=>document.querySelector(s);
@@ -600,9 +601,10 @@ addEventListener('resize',resize); resize();
 {const [p,t]=VIEWS.overview();camera.position.copy(p);controls.target.copy(t);controls.update();}
 if(innerWidth<=760) setTimeout(()=>$('#hint').classList.add('fade'),9000);
 /* keep it smooth: drop resolution, then shadows, when the device cannot hold 24 frames a second */
-let pfT=0,pfN=0,pfS=0; function perf(d){if(document.hidden||pfS>2)return;pfT+=d;pfN++;if(pfT<3)return;const f=pfN/pfT;pfT=pfN=0;if(f<24){pfS++;if(pfS===1)renderer.setPixelRatio(Math.min(devicePixelRatio,1));else if(pfS===2){sun.castShadow=false;$('#cShd').checked=false;}else renderer.setPixelRatio(.75);}}
+let pfT=0,pfN=0,pfS=0; function perf(d){if(document.hidden||pfS>2)return;pfT+=d;pfN++;if(pfT<3)return;const f=pfN/pfT;pfT=pfN=0;if(f<24){if(CINE.on)return;pfS++;if(pfS===1)renderer.setPixelRatio(Math.min(devicePixelRatio,1));else if(pfS===2){sun.castShadow=false;$('#cShd').checked=false;}else renderer.setPixelRatio(.75);}}
 for(let i=0;i<2600;i++) step(.03);   // open with the line already running
 drawUI(); if(document.fonts) document.fonts.load('700 20px Montserrat').then(()=>{drawUI();wShown='';drawW('0.00');}).catch(()=>{});
+const CINE=cinema('jifee',{renderer,scene,camera,sun});
 const clock=new THREE.Clock(); let uiAcc=0, first=true;
 function loop(){
   const rdt=Math.min(clock.getDelta(),0.05);
@@ -617,7 +619,7 @@ function loop(){
   controls.update();
   {const ppm=innerHeight/(2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));LC.toggle('far',ppm<30);LC.toggle('mid',ppm<90);LC.toggle('vfar',ppm<12);}
   shellVis(); perf(rdt);
-  renderer.render(scene,camera); labelR.render(scene,camera);
+  CINE.render(rdt); labelR.render(scene,camera);
   uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();}
   if(first){first=false;$('#load').classList.add('gone');}
   requestAnimationFrame(loop);

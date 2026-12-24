@@ -294,6 +294,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as KIT from './real/kit.js';
+import {cinema} from './real/cine.js';
 window.__ok=true;
 try{
 const $=s=>document.querySelector(s);
@@ -2087,6 +2088,7 @@ addEventListener('resize',resize); resize();
 resetSim();
 {const [p,t]=VIEWS.site();camera.position.copy(p);controls.target.copy(t);controls.update();}
 if(innerWidth<=760) setTimeout(()=>$('#hint').classList.add('fade'),9000);
+const CINE=K.cine=cinema('ninso-v21',{renderer,scene,camera,sun,K});
 const clock=new THREE.Clock(); let uiAcc=0, first=true;
 function loop(){
   const rdt=Math.min(clock.getDelta(),0.05);
@@ -2102,7 +2104,7 @@ function loop(){
   controls.update();
   {const ppm=innerHeight/(2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));LC.toggle('far',ppm<22);LC.toggle('near',camera.position.y<9);LC.toggle('vfar',ppm<6);}
   K.dressOnce?.(); K.tick(camera,rdt);
-  renderer.render(scene,camera); labelR.render(scene,camera);
+  CINE.render(rdt); labelR.render(scene,camera);
   uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();}
   if(first){first=false;$('#load').classList.add('gone');}
   requestAnimationFrame(loop);

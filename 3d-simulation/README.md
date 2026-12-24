@@ -50,6 +50,16 @@ folder per site in `sites/real/<id>/`:
 - `sites/<id>-light.html` is the model before this change, linked at the bottom of the panel for slower devices.
 - JIFEE has its own full Blender model in `sites/jifee/`.
 
+### Cinematic look
+
+All nine current models (not the light versions) draw through `sites/real/cine.js`, a shared camera stage after the 3D picture: live floor
+reflections, contact shadows, sun shafts from the skylights with real shadows, haze, glow on bright lamps and film colour; Ninso also gets
+an evening sky and a low sun. It works from the finished picture, so layouts, simulation and baked light are untouched and nothing needs baking again.
+
+- Settings per site (floor gloss, haze, skylight strips, shaft height) are in `LOOK` at the top of the file. The strips are for looks, not surveyed skylights.
+- **Cinematic look** in the panel's Show section turns it off (kept in `s3d_cine`). Use that for true colours.
+- Below 24 frames a second it drops the reflections, then the whole look; the older quality steps in `kit.js` follow after that. Phones start without reflections.
+
 The models are pages that load three.js 0.160.0 from cdn.jsdelivr.net. They use the shared
 `/fonts/fonts.css`; their localStorage keys start with `s3d_`.
 

@@ -309,6 +309,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as KIT from './real/kit.js';
+import {cinema} from './real/cine.js';
 window.__ok=true;
 try{
 const $=s=>document.querySelector(s);
@@ -2554,6 +2555,7 @@ if(!KIT.CAP){const F=K.meta.floor,sh=new THREE.Mesh(new THREE.PlaneGeometry(F.w,
   const fade=ctex(256,256,(g,w,h)=>{const q=g.createRadialGradient(w/2,h/2,w*.25,w/2,h/2,w*.5);q.addColorStop(0,'#fff');q.addColorStop(.25,'#d8d8d8');q.addColorStop(.5,'#808080');q.addColorStop(.75,'#282828');q.addColorStop(1,'#000');g.fillStyle=q;g.fillRect(0,0,w,h);});
   const ym=new THREE.Mesh(new THREE.PlaneGeometry(Y.w,Y.d).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0,emissive:0xffffff,emissiveMap:T,emissiveIntensity:Y.k,roughness:.9,envMapIntensity:.25,alphaMap:fade,transparent:true}));ym.position.set(Y.x,Y.y,Y.z);ym.renderOrder=-3;scene.add(ym);
   const ys=new THREE.Mesh(new THREE.PlaneGeometry(230,230).rotateX(-Math.PI/2),new THREE.ShadowMaterial({color:0x0b0d10,opacity:F.sun}));ys.position.set(Y.x,Y.y+.008,Y.z);ys.receiveShadow=true;ys.renderOrder=-2;scene.add(ys);}
+const CINE=K.cine=cinema('ninso',{renderer,scene,camera,sun,K});
 const clock=new THREE.Clock(); let uiAcc=0, first=true;
 function loop(){
   const rdt=Math.min(clock.getDelta(),0.05);
@@ -2569,7 +2571,7 @@ function loop(){
   controls.update();
   {const ppm=innerHeight/(2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));LC.toggle('far',ppm<22);LC.toggle('near',camera.position.y<9);LC.toggle('vfar',ppm<6);}
   K.tick(camera,rdt);
-  renderer.render(scene,camera); labelR.render(scene,camera);
+  CINE.render(rdt); labelR.render(scene,camera);
   uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();}
   if(first){first=false;$('#load').classList.add('gone');}
   requestAnimationFrame(loop);

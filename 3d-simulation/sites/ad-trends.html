@@ -192,6 +192,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as KIT from './real/kit.js';
+import {cinema} from './real/cine.js';
 window.__ok=true;
 try{
 const $=s=>document.querySelector(s);
@@ -662,6 +663,7 @@ addEventListener('resize',resize); resize();
 {const [p,t]=VIEWS.overview();camera.position.copy(p);controls.target.copy(t);controls.update();}
 if(innerWidth<=760) setTimeout(()=>$('#hint').classList.add('fade'),9000);
 if(!KIT.CAP) for(let i=0;i<2600;i++) step(.03);   // open with the line already running
+const CINE=K.cine=cinema('ad-trends',{renderer,scene,camera,sun,K});
 const clock=new THREE.Clock(); let uiAcc=0, first=true;
 function loop(){
   const rdt=Math.min(clock.getDelta(),0.05);
@@ -677,7 +679,7 @@ function loop(){
   {const cp=camera.position,ppm=innerHeight/(2*cp.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));ppmNow=ppm;LC.toggle('far',ppm<34);LC.toggle('vfar',ppm<14);
    const lim=Math.max(6.5,cp.y*3.2);for(const [o,k] of LBL)o.visible=cp.distanceTo(o.position)<lim*k;const dv=dimOn&&cp.y>2.2;dimG.visible=dv;LC.toggle('no-dims',!dv);}
   K.tick(camera,rdt);
-  renderer.render(scene,camera); labelR.render(scene,camera);
+  CINE.render(rdt); labelR.render(scene,camera);
   uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();}
   if(first){first=false;$('#load').classList.add('gone');}
   requestAnimationFrame(loop);

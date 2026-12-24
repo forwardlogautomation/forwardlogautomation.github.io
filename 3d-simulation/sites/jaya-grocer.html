@@ -191,6 +191,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries,toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as KIT from './real/kit.js';
+import {cinema} from './real/cine.js';
 window.__ok=true;
 try{
 const $=s=>document.querySelector(s);
@@ -911,6 +912,7 @@ function resize(){const w=innerWidth,h=innerHeight,off=w>760?344:0;renderer.setS
 addEventListener('resize',resize); resize();
 {const [p,t]=VIEWS.overview();camera.position.copy(p);controls.target.copy(t);controls.update();}
 if(innerWidth<=760) setTimeout(()=>$('#hint').classList.add('fade'),9000);
+const CINE=K.cine=cinema('jaya-grocer',{renderer,scene,camera,sun,K});
 const clock=new THREE.Clock(); let uiAcc=0, first=true;
 function loop(){
   const rdt=Math.min(clock.getDelta(),0.05);
@@ -924,7 +926,7 @@ function loop(){
   controls.update();
   {const ppm=innerHeight/(2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));LC.toggle('far',ppm<28);LC.toggle('vfar',ppm<10);}
   K.tick(camera,rdt);
-  renderer.render(scene,camera); labelR.render(scene,camera);
+  CINE.render(rdt); labelR.render(scene,camera);
   uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();occlude();}
   if(first){first=false;$('#load').classList.add('gone');}
   requestAnimationFrame(loop);

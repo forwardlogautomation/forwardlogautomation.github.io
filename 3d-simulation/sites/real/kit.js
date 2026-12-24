@@ -59,15 +59,20 @@ export function concrete(size=1024){const bl=(g,w,h,n,r0,r1,cs)=>{for(let i=0;i<
   const rough=ctex(512,512,(g,w,h)=>{g.fillStyle='#707070';g.fillRect(0,0,w,h);bl(g,w,h,60,25,120,['rgba(40,40,40,.4)','rgba(235,235,235,.35)']);},1,1);rough.colorSpace=THREE.NoColorSpace;return {map,rough};}
 
 /* ---------- people ---------- */
-export function person(scene,x,z,ry,o={}){const g=new THREE.Group(),st=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r,envMapIntensity:.5}),shirt=st(o.shirt||0xb9c93a,.85),pant=st(o.pant||0x23262d,.85),skin=st(o.skin||0x8a5a3c,.6),hair=st(0x14100e,.8),shoe=st(0x1c1c1e,.6);
+const clothTex=()=>once('cloth',()=>{const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),d=g.createImageData(N,N),T=Math.PI*2/N;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const w=Math.sin(x*T*2+2.2*Math.sin(y*T*3)+1.3*Math.sin(x*T*3+y*T*2)),f=Math.sin(y*T*5+2.6*Math.sin(x*T*2+1)+Math.sin(y*T*2)),v=128+52*(1-Math.abs(w))*(1-Math.abs(w))+34*f*Math.abs(f)+((x+y)%3?0:14),i=(y*N+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}
+  g.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,1);t.anisotropy=ANI;return t;});
+export function person(scene,x,z,ry,o={}){const g=new THREE.Group(),st=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r,envMapIntensity:.5}),shirt=st(o.shirt||0xb9c93a,.85),pant=st(o.pant||0x23262d,.85),skin=st(o.skin||0x8a5a3c,.6),hair=st(0x14100e,.8),shoe=st(0x1c1c1e,.6),eye=st(0x0d0b0a,.15);cloth(shirt,pant);
   const lim=(m,a,b,r0,r1)=>{const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length(),c=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,L,14),m);c.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);c.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());c.castShadow=c.receiveShadow=true;return c;};
   const ball=(m,r,x,y,z,sx=1,sy=1,sz=1)=>{const c=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),m);c.position.set(x,y,z);c.scale.set(sx,sy,sz);c.castShadow=c.receiveShadow=true;return c;};
-  for(const e of [-1,1]){g.add(lim(pant,[e*.1,.07,-.01],[e*.095,.48,.015],.052,.066),ball(pant,.066,e*.095,.48,.015),lim(pant,[e*.095,.48,.015],[e*.085,.92,0],.066,.09));const s=new THREE.Mesh(new RoundedBoxGeometry(.095,.075,.26,3,.03),shoe);s.position.set(e*.105,.04,.04);s.castShadow=true;g.add(s);}
+  for(const e of [-1,1]){g.add(lim(pant,[e*.1,.07,-.01],[e*.095,.48,.015],.052,.066),ball(pant,.066,e*.095,.48,.015),lim(pant,[e*.095,.48,.015],[e*.085,.92,0],.066,.083));const s=new THREE.Mesh(new RoundedBoxGeometry(.095,.075,.26,3,.03),shoe);s.position.set(e*.105,.04,.04);s.castShadow=true;g.add(s);}
   const t=new THREE.Mesh(new THREE.LatheGeometry([[.15,.83],[.166,.832],[.164,.95],[.155,1.08],[.175,1.25],[.185,1.36],[.16,1.43],[.085,1.475],[.052,1.49],[.001,1.49]].map(p=>new THREE.Vector2(p[0],p[1])),26),shirt);t.scale.set(1.08,1,.7);t.castShadow=t.receiveShadow=true;g.add(t);
-  g.add(lim(skin,[0,1.46,0],[0,1.56,.012],.052,.05),ball(skin,.098,0,1.645,.018,.86,1.16,.98),ball(hair,.1,0,1.685,-.02,.92,.98,.98),ball(pant,.085,0,.865,0,1.5,.9,.9),ball(skin,.016,0,1.635,.118),ball(skin,.02,-.086,1.64,.01,.5,1,.8),ball(skin,.02,.086,1.64,.01,.5,1,.8));
+  g.add(lim(skin,[0,1.46,0],[0,1.56,.012],.052,.05),ball(skin,.098,0,1.645,.018,.86,1.16,.98),ball(hair,.1,0,1.685,-.02,.92,.98,.98),ball(pant,.085,0,.865,0,1.45,.9,.86),ball(skin,.016,0,1.635,.118),ball(eye,.011,-.034,1.662,.104,1.2,.7,.6),ball(eye,.011,.034,1.662,.104,1.2,.7,.6),ball(hair,.012,-.034,1.683,.104,1.7,.3,.6),ball(hair,.012,.034,1.683,.104,1.7,.3,.6),ball(skin,.02,-.086,1.64,.01,.5,1,.8),ball(skin,.02,.086,1.64,.01,.5,1,.8));
   for(const e of [-1,1]){const a=new THREE.Group();a.position.set(e*.182,1.375,0);const work=o.pose!=='stand',el=work?[e*.05,-.27,.06]:[e*.03,-.29,-.02],hd=work?[-e*.02,-.36,.32]:[e*.03,-.55,.06];
     a.add(ball(shirt,.06,0,0,0,.95,1.05,.95),lim(shirt,[0,0,0],[el[0]*.62,el[1]*.62,el[2]*.62],.062,.06),lim(skin,[el[0]*.55,el[1]*.55,el[2]*.55],el,.044,.04),ball(skin,.041,...el),lim(skin,el,hd,.039,.029),ball(skin,.043,hd[0],hd[1],hd[2],.75,.65,1.25));g.add(a);}
   g.scale.setScalar(o.h||1);g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);return g;}
+
+export const cloth=(...M)=>{M.forEach((m,i)=>{m.bumpMap=clothTex();m.bumpScale=i?.8:1.8;});};
 
 /* torso, head and hair for the walking figures of the large models (they face +x and keep their own animated limbs) */
 export const TORSO=new THREE.LatheGeometry([[.15,.83],[.166,.832],[.164,.95],[.155,1.08],[.175,1.25],[.185,1.36],[.16,1.43],[.085,1.475],[.05,1.49],[.05,1.56]].map(p=>new THREE.Vector2(p[0],p[1]-1.2)),18).scale(.7,1,1.08);
@@ -124,6 +129,6 @@ export async function open(site,{renderer,scene,progress,envi=.8,hall=true,lite=
     dressOnce(){if(K.done)return;K.done=1;K.dress();},
     tick(camera,dt){const c=camera.position,b=meta?.hall;if(b)for(const [o,t] of shell)o.visible=inSight(t,c,b);
       /* keep it smooth: lower resolution, then shadows off, when the device cannot hold 24 frames a second */
-      if(document.hidden||pfS>2)return;pfT+=dt;pfN++;if(pfT<3)return;const f=pfN/pfT;pfT=pfN=0;if(f<24){pfS++;if(pfS===1)renderer.setPixelRatio(Math.min(devicePixelRatio,1));else if(pfS===2)scene.traverse(o=>{if(o.isDirectionalLight)o.castShadow=false;});else renderer.setPixelRatio(.75);}}
+      if(document.hidden||pfS>2)return;pfT+=dt;pfN++;if(pfT<3)return;const f=pfN/pfT;pfT=pfN=0;if(f<24){if(K.cine?.on)return;pfS++;if(pfS===1)renderer.setPixelRatio(Math.min(devicePixelRatio,1));else if(pfS===2)scene.traverse(o=>{if(o.isDirectionalLight)o.castShadow=false;});else renderer.setPixelRatio(.75);}}
   };
   return K;}

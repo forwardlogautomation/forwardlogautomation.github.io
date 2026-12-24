@@ -195,6 +195,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as KIT from './real/kit.js';
+import {cinema} from './real/cine.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 window.__ok=true;
 try{
@@ -491,14 +492,14 @@ hit({title:'Sorter body',rows:[['Lifts','2, one per lane'],['Level shuttles','8:
 
 /* ---------- people, tables and stock ---------- */
 const ARMS=[];
-function person(x,z,ry,o={}){const g=new THREE.Group(),shirt=std(o.shirt||0xb9c93a,.85,0,.3),pant=std(o.pant||0x23262d,.85,0,.3),skin=std(o.skin||0x8a5a3c,.6,0,.35),hair=std(0x14100e,.8),shoe=std(0x1c1c1e,.6),S=o.h||1;
+function person(x,z,ry,o={}){const g=new THREE.Group(),shirt=std(o.shirt||0xb9c93a,.85,0,.3),pant=std(o.pant||0x23262d,.85,0,.3),skin=std(o.skin||0x8a5a3c,.6,0,.35),hair=std(0x14100e,.8),shoe=std(0x1c1c1e,.6),S=o.h||1; KIT.cloth?.(shirt,pant);
   const lim=(m,a,b,r0,r1)=>{const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length(),c=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,L,14),m);c.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);c.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());c.castShadow=true;return c;};
   const ball=(m,r,x,y,z,sx=1,sy=1,sz=1)=>{const c=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),m);c.position.set(x,y,z);c.scale.set(sx,sy,sz);c.castShadow=true;return c;};
   // local +z is forward
-  for(const e of [-1,1]){g.add(lim(pant,[e*0.1,0.07,-0.01],[e*0.095,0.48,0.015],0.052,0.066),ball(pant,0.066,e*0.095,0.48,0.015),lim(pant,[e*0.095,0.48,0.015],[e*0.085,0.92,0],0.066,0.09));const s=new THREE.Mesh(new RoundedBoxGeometry(0.095,0.075,0.26,3,0.03),shoe);s.position.set(e*0.105,0.04,0.04);s.castShadow=true;g.add(s);}
+  for(const e of [-1,1]){g.add(lim(pant,[e*0.1,0.07,-0.01],[e*0.095,0.48,0.015],0.052,0.066),ball(pant,0.066,e*0.095,0.48,0.015),lim(pant,[e*0.095,0.48,0.015],[e*0.085,0.92,0],0.066,0.083));const s=new THREE.Mesh(new RoundedBoxGeometry(0.095,0.075,0.26,3,0.03),shoe);s.position.set(e*0.105,0.04,0.04);s.castShadow=true;g.add(s);}
   const pts=[[0.15,0.83],[0.166,0.832],[0.164,0.95],[0.155,1.08],[0.175,1.25],[0.185,1.36],[0.16,1.43],[0.085,1.475],[0.052,1.49],[0.001,1.49]].map(p=>new THREE.Vector2(p[0],p[1]));
   const t=new THREE.Mesh(new THREE.LatheGeometry(pts,26),shirt);t.scale.set(1.08,1,0.7);t.castShadow=true;g.add(t);
-  g.add(lim(skin,[0,1.46,0],[0,1.56,0.012],0.052,0.05),ball(skin,0.098,0,1.645,0.018,.86,1.16,.98),ball(hair,0.1,0,1.685,-0.02,.92,.98,.98),ball(pant,0.085,0,0.865,0,1.5,.9,.9),ball(skin,0.016,0,1.635,0.118),ball(skin,0.02,-0.086,1.64,0.01,.5,1,.8),ball(skin,0.02,0.086,1.64,0.01,.5,1,.8));
+  g.add(lim(skin,[0,1.46,0],[0,1.56,0.012],0.052,0.05),ball(skin,0.098,0,1.645,0.018,.86,1.16,.98),ball(hair,0.1,0,1.685,-0.02,.92,.98,.98),ball(pant,0.085,0,0.865,0,1.45,.9,.86),ball(skin,0.016,0,1.635,0.118),ball(skin,0.02,-0.086,1.64,0.01,.5,1,.8),ball(skin,0.02,0.086,1.64,0.01,.5,1,.8));
   for(const e of [-1,1]){const a=new THREE.Group();a.position.set(e*0.182,1.375,0);const work=o.pose!=='stand';const el=work?[e*0.05,-0.27,0.06]:[e*0.03,-0.29,-0.02],hd=work?[-e*0.02,-0.36,0.32]:[e*0.03,-0.55,0.06];
     a.add(ball(shirt,0.06,0,0,0,.95,1.05,.95),lim(shirt,[0,0,0],[el[0]*.62,el[1]*.62,el[2]*.62],0.062,0.06),lim(skin,[el[0]*.55,el[1]*.55,el[2]*.55],el,0.044,0.04),ball(skin,0.041,...el),lim(skin,el,hd,0.039,0.029),ball(skin,0.043,hd[0],hd[1],hd[2],.75,.65,1.25));g.add(a);if(o.lane!=null&&(o.lane?e>0:e<0))ARMS[o.lane]=a;}
   g.scale.setScalar(S);g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);contact(0.75,0.65,x,z);return g;}
@@ -774,6 +775,7 @@ addEventListener('resize',resize); resize();
 {const [p,t]=VIEWS.overview();camera.position.copy(p);controls.target.copy(t);controls.update();}
 if(innerWidth<=760) setTimeout(()=>$('#hint').classList.add('fade'),9000);
 if(!KIT.CAP) for(let i=0;i<2600;i++) step(.03);   // open with the line already running
+const CINE=K.cine=cinema('gdex',{renderer,scene,camera,sun,K});
 const clock=new THREE.Clock(); let uiAcc=0, first=true;
 function loop(){
   const rdt=Math.min(clock.getDelta(),0.05);
@@ -787,7 +789,7 @@ function loop(){
   for(const f of FACE){const c=camera.position,dz=c.z*f.s-ZF,vis=dz>0.15&&dz>0.45*Math.abs(c.x-f.x)&&c.distanceTo(f.P)<f.r;if(f.vis!==vis){f.vis=vis;f.el.style.visibility=vis?'':'hidden';}}
   {const ppm=innerHeight/(2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360));LC.toggle('far',ppm<95);LC.toggle('vfar',ppm<25);}
   K.tick(camera,rdt);
-  renderer.render(scene,camera); labelR.render(scene,camera);
+  CINE.render(rdt); labelR.render(scene,camera);
   uiAcc+=rdt; if(uiAcc>0.25){uiAcc=0;ui();}
   if(first){first=false;$('#load').classList.add('gone');}
   requestAnimationFrame(loop);
