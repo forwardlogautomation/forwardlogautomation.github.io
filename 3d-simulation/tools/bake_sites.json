@@ -94,5 +94,40 @@
   "hallAmb": 0.03,
   "stain": 0.55,
   "extra": "xs=np.linspace(F['x']-F['w']/2,F['x']+F['w']/2,W)[None,:];zs=np.linspace(F['z']-F['d']/2,F['z']+F['d']/2,H)[:,None];n1=warp(noise(1.6)+.6*noise(.7),.5);dk=1/(1+np.exp(-(xs-9.3+.12*n1)*9));rgb=rgb*(1-.5*dk)[:,:,None];y=np.clip(warp(noise(2.2)+.8*noise(.9),.7)-.7,0,1.4)*(1-dk)*(xs>-4);rgb=rgb*np.stack([1-.08*y,1-.11*y,1-.24*y],2)"
+ },
+ "watsons": {
+  "sky": [
+   1,
+   1,
+   1
+  ],
+  "skyK": 0.25,
+  "emit": {
+   "lamp": 175,
+   "win": 3.2
+  },
+  "floor": {
+   "x": -10.75,
+   "z": -8.25,
+   "w": 46.5,
+   "d": 43.5
+  },
+  "env": [
+   -3.5,
+   2.4,
+   3.6
+  ],
+  "envW": 768,
+  "rough": 0.34,
+  "floorEnv": 0.7,
+  "albedo": 0.2,
+  "stain": 0.32,
+  "joint": 6,
+  "aoDist": 0.6,
+  "hallAmb": 0.03,
+  "noAO": [
+   "lrail"
+  ],
+  "extra": "rgb=rgb*np.array([1.05,1.0,.94],np.float32)"
  }
 }

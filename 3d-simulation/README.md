@@ -19,7 +19,7 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 | NINSO AirRob + T-sort + seeding, layout V25 | `sites/ninso.html` | as is (keeps its own layout switch) |
 | NINSO previous layout V21 | `sites/ninso-v21.html` | from the current model's layout switch |
 | AD Trends wheel sorter | `sites/ad-trends.html` | `sites/ad-trends.html#embed` |
-| Watsons putwall (72 totes in 5 walls, 2 lanes, 2 robots) | `sites/watsons.html` | `sites/watsons.html#embed` |
+| Watsons putwall (72 totes in 5 walls, 2 lanes, 2 lifts, 4 shuttles) | `sites/watsons.html` | `sites/watsons.html#embed` |
 | GDEX putwall (72 crates in 5 walls on rolling trolleys, 2 lanes, 2 lifts, 8 level shuttles; from site photos and video, sizes are estimates) | `sites/gdex.html` | `sites/gdex.html#embed` |
 | Elgini wheel sorter (A01–A04 + ERR, roll cages ≈ 1,750 high; Option 1 planned conveyor, cross belts and packing rows to the Option 1 drawing) | `sites/elgini.html` | `sites/elgini.html#embed` |
 | SNT, one building: wheel sorter (20 chutes + reject), Tsort + 3D sorter (22 m deck, 58 chutes, 4 lifts), AIRROB (drawing P240094-A-V13: 3 rack rows × 5,760, 322 cells, 2 AIRROB, 5 floorbots), pallet racking; from the building layout, site photos and a Tsort video (two loading spots per station, edge lanes out, middle lane back, cartons under the chutes), heights are estimates | `sites/snt.html` | `sites/snt.html#embed` |
@@ -42,7 +42,9 @@ folder per site in `sites/real/<id>/`:
 - **Elgini:** the bay around the line (shelving, tubs, coolers, windows, shutter), the all-wheel sorter deck, white wall-side cages and black
   mailers follow the gantry-camera video of 23 Dec 2026; the Site camera view repeats that picture. Baked like SNT. What stands where
   Option 1 is planned is in the group `NOW`, hidden while Option 1 is shown.
-- **Bake again** (SNT, Elgini, Ninso): in `tools/`, `python3 cap.py <id> <work>` (reads the page's geometry, needs Playwright and
+- **Watsons:** hall, open-top walls, platforms, tote labels and the inside (a lift tray per lane, a belt shuttle per level) follow the site photos
+  and video of 24 Dec 2026. Baked like SNT. Kept tidy on purpose: two people, no loose cartons or rubbish.
+- **Bake again** (SNT, Elgini, Watsons, Ninso): in `tools/`, `python3 cap.py <id> <work>` (reads the page's geometry, needs Playwright and
   three@0.160.0), `python3 bake.py <id> <work> <work>/out 0.7 floor,hall,ao,env` (`yard,floor` for Ninso; `pip install bpy`, 10 to 20 minutes),
   then `python3 finish.py <id> <work> <work>/out 4096`. Light settings are in `bake_sites.json`.
 - `sites/<id>-light.html` is the model before this change, linked at the bottom of the panel for slower devices.

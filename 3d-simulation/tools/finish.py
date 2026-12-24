@@ -42,10 +42,11 @@ if 'skyL' in CFG:
     y=np.power(np.clip(cv2.GaussianBlur(D['yard'],(0,0),1.1),0,1),.85)*CFG['skyL']+CFG['sunL'];Y=CFG['yard'];n=2048;y=cv2.resize(y,(n,n),interpolation=cv2.INTER_CUBIC)
     W=H=n;F0=F;F=Y;a=.21*(1+.025*warp(noise(16)+.6*noise(6),2)+.03*noise(1.5)+.05*rng.standard_normal((n,n)).astype(np.float32));c=np.stack([a,a*1.01,a*1.04],2)*y;kk=float(np.percentile(c,99.8));t=np.clip(c/kk,0,1);t=np.where(t<=.0031308,t*12.92,1.055*t**(1/2.4)-.055)
     cv2.imwrite(dst+'yard.jpg',(t[:,:,::-1]*255).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,78]);meta['yard']={**Y,'k':round(kk,4)};F=F0
-hk=[D[n] for n in D if n[:2]=='h_' and 'lampc' not in n];buf=b''
+hk=[D[n] for n in D if n[:2]=='h_' and 'lamp' not in n];buf=b''
 hallK=float(np.percentile(np.concatenate([h.max(1) for h in hk]),99.5)) if hk else 1;meta['hallK']=round(hallK,4)
 for n in D:
     if n[:2]=='h_':b=(np.clip(D[n].mean(1)/hallK+CFG.get('hallAmb',0),0,1)*255).astype(np.uint8)
+    elif n[2:] in CFG.get('noAO',[]):continue
     elif n[:2]=='a_':b=(111+144*np.clip(D[n],0,1)).astype(np.uint8)
     else:continue
     meta['ao'][n[2:]]=[len(buf),len(b)];buf+=b.tobytes()
