@@ -22,7 +22,7 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 | Watsons putwall (72 totes in 5 walls, 2 lanes, 2 lifts, 4 shuttles) | `sites/watsons.html` | `sites/watsons.html#embed` |
 | GDEX putwall (72 crates in 5 walls on rolling trolleys, 2 lanes, 2 lifts, 8 level shuttles; from site photos and video, sizes are estimates) | `sites/gdex.html` | `sites/gdex.html#embed` |
 | Elgini wheel sorter (A01–A04 + ERR, roll cages ≈ 1,750 high; Option 1 planned conveyor, cross belts and packing rows to the Option 1 drawing) | `sites/elgini.html` | `sites/elgini.html#embed` |
-| SNT, one building: wheel sorter (20 chutes + reject), Tsort + 3D sorter (22 m deck, 58 chutes, 4 lifts), AIRROB (drawing P240094-A-V13: 3 rack rows × 5,760, 322 cells, 2 AIRROB, 5 floorbots), pallet racking; from the building layout, site photos and a Tsort video (two loading spots per station, edge lanes out, middle lane back, cartons under the chutes), heights are estimates | `sites/snt.html` | `sites/snt.html#embed` |
+| SNT, one building: wheel sorter (20 chutes + reject), Tsort + 3D sorter (22 m deck, 58 chutes, 4 units × 40 baskets), AIRROB (drawing P240094-A-V13: 3 rack rows × 5,760, 322 cells, 2 AIRROB, 5 floorbots), pallet racking; from the building layout, site photos and a Tsort video (two loading spots per station, edge lanes out, middle lane back, cartons under the chutes), heights are estimates | `sites/snt.html` | `sites/snt.html#embed` |
 | Jaya Grocer AIRROB (drawing P250077-A-V19 and photos of the empty building: whole building, 3 rack rows, 1,728 cells, 2 AIRROB, 8 floorbots, 1 workstation) | `sites/jaya-grocer.html` | `sites/jaya-grocer.html#embed` |
 
 ## Realistic look
@@ -36,6 +36,9 @@ folder per site in `sites/real/<id>/`:
   its layout changes, bake these again**; contact shading that no longer fits is skipped, not shown wrong.
 - Jaya Grocer's `hall.glb` is the real building (low bay, high bay, shutters, louvres, cold room, toilet), modelled in Blender from drawing V19
   and the site photos. Walls, roof and low ceiling open up when the camera stands outside them. Its light version loads the same hall.
+- **SNT 3D sorter:** four units after photos and a video of unit 01 and the SNT installation photos (24 Dec 2026): racks of 4 × 5 tilted baskets on
+  both sides of an aisle, one mast on rails with an orange scoop that goes to the basket, turns and tips; cabinet, number panel, emergency stop
+  and touchscreen at the far end; unit 04 is the west one. Sizes are estimates. The code is in one block, `D3` in `sites/snt.html`.
 - **SNT:** floor, hall (walls, roof, trusses, columns: light per point in `ao.bin`, keys starting with `H`) and reflections are baked.
 - **Ninso V25:** sky light on the floor and the yard is baked; the sun is live, so moving robots and people throw shadows.
   V21 (the previous layout) uses the kit without baking.
