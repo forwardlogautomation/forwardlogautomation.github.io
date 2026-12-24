@@ -516,13 +516,16 @@ var INFO = {
   sortcheck: { name: 'SortCheck', desc: 'Check sorting results against orders, wave by wave, with reports to Drive.' },
   issues: { name: 'Issue Log', desc: 'Project issues and action plans per client, in English and 中文, with Excel and PDF export.' },
   'sorting-report': { name: 'Sorting Report', desc: 'Sorting summaries per project: today so far, daily and weekly reports, and reports on request.' },
+  morning: { name: 'Morning Check', desc: 'Yesterday at every site in one look: quantity, rejects and speed against normal, with the ones to check first.', foot: 'Uses the Sorting Report data' },
+  maintenance: { name: 'Maintenance', desc: 'Service visits per machine: what is overdue, what is next, and what was done, with reminder emails.' },
   '3d-simulation': { name: '3D Simulation', desc: '3D models of our sorting sites: walk the line, watch parcels sort, and check dimensions against the drawing.' },
   'operator-shift': { name: 'Operator Shift', desc: 'First-person game: work the wheel sorter, putwall, TSORT and AirRob PRO as the operator, 40 seconds each.', foot: 'Computer, tablet, phone', go: 'Play' },
   videos: { name: 'System Videos', desc: 'Short introduction videos of each system with its specifications, to play in a client meeting or send as a link.', foot: 'Clients can open it too', go: 'Watch' }
 };
-var ORDER = ['presales', 'progress', 'solution-calc', 'sortcheck', 'sorting-report', '3d-simulation', 'operator-shift', 'videos', 'issues'];
+var ORDER = ['morning', 'presales', 'progress', 'solution-calc', 'sortcheck', 'sorting-report', 'maintenance', '3d-simulation', 'operator-shift', 'videos', 'issues'];
 var CLOSED = ['issues'];   // portals switched off for now: no tile even if the control centre still lists them
 var OPEN = ['operator-shift', 'videos'];   // open pages with nothing to protect: every signed-in person gets the tile, no control-centre column needed
+var WITH = { morning: 'sorting-report' };   // pages that use another portal's data: the tile shows to everyone who can open that portal
 var S = { d: null };
 function titleOf(k) { return (INFO[k] && INFO[k].name) || k.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
 function healthTxt(h) {
@@ -535,7 +538,7 @@ function render() {
   var list = d.portals.filter(function (p) { return CLOSED.indexOf(p.key) < 0; }).sort(function (a, b) { var i = ORDER.indexOf(a.key), j = ORDER.indexOf(b.key); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
   var h = '<div class="tb"><span class="bar"></span><div><div class="eb">Forwardlog Automation</div><h1>Portals</h1><p>Hi ' + esc(first) + ', pick a portal. You see the ones you have access to.</p></div>' + (list.some(function (p) { return p.key === '3d-simulation' || p.key === 'sorting-report'; }) ? '<nav class="vsw" aria-label="Layout"><a class="on" aria-current="page" href="./">By portal</a><a href="/projects/">By project</a></nav>' : '') + '</div>';
   if (!list.length) h += '<div class="empty">You don\'t have access to any portal yet. Ask an admin to add you in Settings.</div>';
-  var tiles = list.concat(OPEN.filter(function (k) { return !list.some(function (p) { return p.key === k; }); }).map(function (k) { return { key: k }; }))
+  var tiles = list.concat(Object.keys(WITH).filter(function (k) { return list.some(function (p) { return p.key === WITH[k]; }); }).map(function (k) { return { key: k }; }), OPEN.filter(function (k) { return !list.some(function (p) { return p.key === k; }); }).map(function (k) { return { key: k }; }))
     .sort(function (a, b) { var i = ORDER.indexOf(a.key), j = ORDER.indexOf(b.key); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
   h += '<div class="tiles">' + tiles.map(function (p, n) {
     var i = INFO[p.key] || {};
