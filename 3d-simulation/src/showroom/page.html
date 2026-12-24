@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Showroom planner</title>
+<meta name="claude:search" content="A 3D room planner for the Forwardlog showroom office. People drag the T-sort, the 3D sorter, boxes, chairs and shelves around a true-size room, read the gaps in millimetres, see clashes, compare drawing options and save layouts. Also known as a floor plan or furniture layout tool.">
+<!--FONTS-->
+<style>
+/* The room itself is the picture; white panels, Forwardlog green #5F7A61, Montserrat, as in the other 3D models */
+:root{color-scheme:light dark;--panel:light-dark(#fff,#141916);--ink:light-dark(#17201a,#e6ebe7);--mute:light-dark(#57625a,#a3afa6);--line:light-dark(#dfe4df,#2d3631);--g:#5F7A61;--gd:light-dark(#475C4A,#a9c4ab);--gs:light-dark(#edf3ec,#223027);--red:light-dark(#b8321f,#ff9c8a);--rs:light-dark(#fdece8,#3a1f1a);--amb:light-dark(#8a5a00,#f3c469);--as:light-dark(#fdf3dd,#33290f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#dcdeda;color:var(--ink);font:500 14px/1.45 Montserrat,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:is(button,input,select,summary):focus-visible{outline:2px solid var(--g);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>setTimeout(function(){if(!window.__ok){var l=document.getElementById('load');if(l)l.textContent='The 3D engine could not load. Check your connection and reload the page.';}},45000)</script>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{display:block;outline:none}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lab,.gap{pointer-events:none;white-space:nowrap;line-height:1}
+.lab{font-size:12.5px;font-weight:700;color:#17201a;background:rgba(255,255,255,.94);padding:5px 9px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.lab.sel{background:var(--g);color:#fff}
+.lab.sock{background:#1d47d8;color:#fff;font-size:11px;padding:4px 6px;border-radius:5px}
+.gap{font-size:13px;font-weight:800;color:#1d47d8;background:rgba(255,255,255,.95);padding:4px 6px;border-radius:4px}
+.gap.warn{color:#fff;background:#b8321f}
+.top{position:fixed;left:12px;top:12px;right:356px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;pointer-events:none}
+.top>*{pointer-events:auto}
+.embed .ttl{display:none}
+.ttl{background:var(--panel);border-radius:12px;padding:9px 14px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.ttl h1{margin:0;font-size:19px;line-height:1.15;font-weight:800}
+.ttl p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.views{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:3px;scrollbar-width:none}
+.views button,.tools button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.views button.on,.tools button.on{background:var(--g);border-color:var(--g);color:#fff}
+.tools{display:flex;gap:6px;padding:0 3px}
+.tools button:disabled{color:var(--mute);background:var(--gs);box-shadow:none;cursor:default}
+.hint{position:fixed;left:12px;bottom:12px;max-width:calc(100% - 380px);background:var(--panel);border-radius:14px;padding:8px 14px;font-size:13px;color:var(--mute);box-shadow:0 1px 6px rgba(0,0,0,.12);transition:opacity .6s}
+.hint.fade{opacity:0;pointer-events:none}
+#panel{position:fixed;right:12px;top:12px;bottom:12px;width:332px;background:var(--panel);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden}
+#more{display:none}
+.scr{overflow-y:auto;padding:4px 14px 14px}
+.sec{padding:12px 0;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+h2{margin:0 0 8px;font-size:14px;font-weight:800}
+.btn{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:13px;cursor:pointer}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff}
+.btn.on{background:var(--gs);border-color:var(--g);color:var(--gd)}
+.btn.grow{flex:1}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.grid5 .btn,.grid4 .btn{padding:0}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.note{margin:8px 0 0;font-size:12.5px;color:var(--mute)}
+input[type=text],input[type=number],select{width:100%;min-height:42px;font-size:16px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel)}
+.f{display:block;font-size:12.5px;font-weight:600;color:var(--mute)}
+.f input,.f select{margin-top:3px;color:var(--ink);font-weight:600}
+#sel{background:var(--gs);border:1px solid var(--g);border-radius:12px;padding:12px;margin:12px 0 4px}
+#sel h2{font-size:16px;display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}
+#sel h2 button{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;min-width:32px;min-height:32px;margin:-6px -6px 0 0}
+#sel .size{margin:0 0 10px;font-size:13px;color:var(--mute)}
+#sel .row,#sel .grid2,#sel .grid4{margin-top:8px}
+dl{display:grid;grid-template-columns:auto auto;gap:3px 10px;margin:10px 0 0;font-size:13px}dt{color:var(--mute)}dd{margin:0;text-align:right;font-weight:700}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.chk li{font-size:13px;padding:8px 10px;border-radius:9px;background:var(--gs)}
+.chk li.bad{background:var(--rs);color:var(--red);font-weight:700}.chk li.warn{background:var(--as);color:var(--amb);font-weight:600}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}.list li:last-child{border:0}
+.list .nm{flex:1;text-align:left;border:0;background:none;min-height:40px;padding:0;cursor:pointer;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .nm.on{color:var(--gd);font-weight:800}
+.list .x{border:0;background:none;color:var(--mute);min-width:40px;min-height:40px;cursor:pointer;font-size:12.5px;font-weight:600}
+.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}
+.tg label{display:flex;gap:8px;align-items:center;min-height:36px;font-size:13px;cursor:pointer}
+.tg input{width:18px;height:18px;accent-color:var(--g)}
+input[type=range]{width:100%;accent-color:var(--g)}
+details summary{cursor:pointer;font-weight:800;font-size:14px;min-height:32px;display:flex;align-items:center}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#17201a;color:#fff;border-radius:12px;padding:11px 16px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;max-width:88vw;z-index:9}
+#toast.on{opacity:1}
+#load{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#eef0ec;color:#33433a;font-weight:700;z-index:8;padding:20px;transition:opacity .4s}
+#load.gone{opacity:0;pointer-events:none}
+@media(max-width:760px){
+ .top{right:12px}.ttl{padding:7px 12px}.ttl h1{font-size:16px}.ttl p{display:none}
+ .hint{display:none}
+ .scr{padding-bottom:20px}
+ #panel{left:0;right:0;top:auto;bottom:0;width:auto;border-radius:16px 16px 0 0;max-height:46vh;padding-bottom:env(safe-area-inset-bottom)}
+ #panel.min .scr{display:none}
+ #more{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border:0;background:none;font-weight:800;min-height:48px;width:100%;cursor:pointer}
+ #more span{color:var(--gd);font-size:13px}
+ #toast{bottom:50vh}
+}
+</style>
+<script>if(location.hash==="#embed")document.documentElement.classList.add("embed")</script>
+<div id="stage" aria-label="3D view of the showroom"></div>
+<header class="top">
+  <div class="ttl"><h1>Showroom planner</h1><p>True size, from drawing Office Layout V5.1 and photos of 24 Dec 2026</p></div>
+  <nav class="views" id="views" aria-label="Camera views">
+    <button data-v="overview" class="on">Overview</button><button data-v="plan">Plan</button><button data-v="shutter">From the shutter</button><button data-v="window">From the window</button><button data-v="entrance">From the door</button><button data-v="upstairs">From upstairs</button>
+  </nav>
+  <div class="tools"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="run" aria-pressed="false">Run machines</button></div>
+</header>
+<p class="hint" id="hint">Drag a machine or box to move it. Drag its round handle to turn it. Drag the floor to look around, scroll to zoom.</p>
+
+<aside id="panel" class="min">
+  <button id="more"><b id="moreT">Layouts and items</b><span id="moreS">Open</span></button>
+  <div class="scr">
+    <section id="sel" hidden>
+      <h2><span id="sName"></span><button id="sX" aria-label="Close">×</button></h2>
+      <p class="size" id="sSize"></p>
+      <div class="grid2">
+        <label class="f">From TV wall (mm)<input type="number" id="sL" step="10" inputmode="numeric"></label>
+        <label class="f">From window (mm)<input type="number" id="sT" step="10" inputmode="numeric"></label>
+      </div>
+      <div class="grid4"><button class="btn" data-r="-90" aria-label="Turn left 90 degrees">⟲ 90°</button><button class="btn" data-r="-15">−15°</button><button class="btn" data-r="15">+15°</button><button class="btn" data-r="90" aria-label="Turn right 90 degrees">90° ⟳</button></div>
+      <dl id="sGaps"></dl>
+      <div class="grid2"><button class="btn" id="sBack">Put back</button><button class="btn" id="sDup">Copy</button><button class="btn" id="sDel">Take out</button><button class="btn" id="sZoom">Look at it</button></div>
+      <button class="btn pri" id="sDock" style="width:100%;margin-top:8px" hidden>Join it to the T-sort</button>
+    </section>
+    <section class="sec"><h2>Checks</h2><ul class="chk" id="checks"></ul>
+      <label class="f" style="margin-top:10px">Walkway to keep free: <b id="wV">800 mm</b><input type="range" id="walk" min="500" max="1500" step="50" value="800"></label></section>
+    <section class="sec"><h2>Layouts</h2>
+      <button class="btn on" id="lToday" data-l="today" style="width:100%">As it stands today</button>
+      <p class="note" style="margin:8px 0 6px">Options in the drawing</p>
+      <div class="grid5" id="lOpt"></div>
+      <p class="note" style="margin:10px 0 0" id="lNote">Saved layouts</p>
+      <ul class="list" id="lSaved"></ul>
+      <div class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="text" id="lName" placeholder="Name this layout" maxlength="40" aria-label="Layout name"><button class="btn pri" id="lSave">Save</button></div>
+    </section>
+    <section class="sec"><h2>What to move</h2><ul class="chk" id="moves"></ul>
+      <div class="grid2" style="margin-top:8px"><button class="btn" id="mCopy">Copy the list</button><button class="btn" id="mPng">Plan as picture</button></div></section>
+    <section class="sec"><h2>Items</h2><ul class="list" id="items"></ul>
+      <details style="margin-top:8px"><summary>Add an item</summary>
+        <div class="grid2" id="addB"></div>
+        <p class="note">Or a box of your own size, for a new machine or cabinet:</p>
+        <label class="f" style="margin-top:6px">Name<input type="text" id="cN" value="New item" maxlength="30"></label>
+        <div class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px"><label class="f">Width<input type="number" id="cW" value="1200" step="10"></label><label class="f">Depth<input type="number" id="cD" value="800" step="10"></label><label class="f">Height<input type="number" id="cH" value="1000" step="10"></label></div>
+        <button class="btn pri" id="cAdd" style="width:100%;margin-top:8px">Add this box</button></details></section>
+    <section class="sec"><h2>Show</h2>
+      <div class="tg"><label><input type="checkbox" id="tNames">All names</label><label><input type="checkbox" id="tSock">Power sockets</label><label><input type="checkbox" id="tUp" checked>Upper floor</label><label><input type="checkbox" id="tGrid">1 m grid</label><label><input type="checkbox" id="tSnap" checked>Snap to edges</label><label><input type="checkbox" id="tOpen">Shutter open</label></div>
+      <p class="note">Walls, stairs, doors, sockets and machine sizes are from the drawing. Heights and today's positions were worked out from the photos, so allow about 100 mm; measure before you move anything heavy.</p></section>
+  </div>
+</aside>
+<div id="toast" role="status"></div>
+<div id="load">Loading the showroom…</div>
+<!--LIGHT-->
+<script type="module">
+/*MAIN*/
+</script>
+</body>
+</html>
