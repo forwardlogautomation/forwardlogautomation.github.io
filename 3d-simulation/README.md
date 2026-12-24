@@ -25,6 +25,13 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 | SNT, one building: wheel sorter (20 chutes + reject), Tsort + 3D sorter (22 m deck, 58 chutes, 4 lifts), AIRROB (drawing P240094-A-V13: 3 rack rows × 5,760, 322 cells, 2 AIRROB, 5 floorbots), pallet racking; from the building layout, site photos and a Tsort video (two loading spots per station, edge lanes out, middle lane back, cartons under the chutes), heights are estimates | `sites/snt.html` | `sites/snt.html#embed` |
 | Jaya Grocer AIRROB (drawing P250077-A-V19 and photos of the empty building: whole building, 3 rack rows, 1,728 cells, 2 AIRROB, 8 floorbots, 1 workstation) | `sites/jaya-grocer.html` | `sites/jaya-grocer.html#embed` |
 
+## Training games
+
+`games/operator-shift.html`: first-person game, the operator's job at a wheel sorter, putwall, TSORT and AirRob PRO, 40 seconds each.
+One self-contained page (three.js 0.160.0 from cdn.jsdelivr.net, scores in localStorage `s3d_operator` on that device). Round length and
+machine speed are the constants at the top of its script. Games are listed in `GAMES` in `src/page.js`, separate from `SITES`, so they are
+not counted as sites and do not show on the Projects page.
+
 ## Realistic look
 
 AD Trends, Elgini, Watsons, GDEX, Jaya Grocer, SNT and Ninso (V25, V21) use a shared kit, `sites/real/kit.js`, with a small
