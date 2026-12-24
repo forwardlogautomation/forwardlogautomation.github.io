@@ -5,7 +5,7 @@ const W=1920,H=1080,cv=document.getElementById('c'),X=cv.getContext('2d',{alpha:
 const G='#5F7A61',GD='#475C4A',LG='#A9C3AB',INK='#262A27',GREY='#6B6B6B',XF=10;let LOGO;
 const LEN={w1:138,w2:153,w3:153,w4:168,w5:153,p1:138,p2:153,p3:168,p4:153,p5:153,t1:138,t2:153,t3:168,t4:168,t5:153,a1:138,a2:168,a3:168,a4:153,a5:153};
 const cache=new Map();async function img(u){if(cache.has(u))return cache.get(u);const b=await createImageBitmap(await (await fetch(u)).blob());cache.set(u,b);if(cache.size>14){const k=cache.keys().next().value;if(!k.includes('@')){cache.get(k).close();cache.delete(k);}}return b;}
-const fr=(s,i)=>img('fr/'+s+'/'+String(Math.max(0,Math.min(LEN[s]-1,i))).padStart(4,'0')+'.jpg');
+const fr=(s,i)=>img('fr24/'+s+'/'+String(Math.max(0,Math.min(Math.round(LEN[s]*.8)-1,Math.round(i*.8)))).padStart(4,'0')+'.jpg');
 const ez=x=>1-Math.pow(1-Math.max(0,Math.min(1,x)),3), io=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 function T(g,s,x,y,px,w,col,o={}){g.font=w+' '+px+'px M';g.fillStyle=col;g.textAlign=o.al||'left';g.textBaseline='alphabetic';g.letterSpacing=(o.ls||0)+'px';g.fillText(s,x,y);g.letterSpacing='0px';}
 function wrap(g,s,px,w,max){g.font=w+' '+px+'px M';const L=[''];for(const k of s.split(' ')){const t=(L[L.length-1]+' '+k).trim();if(g.measureText(t).width>max&&L[L.length-1])L.push(k);else L[L.length-1]=t;}return L;}
@@ -14,7 +14,7 @@ function logo(g,a=1){g.globalAlpha=a;rr(g,W-366,40,322,94,14,'rgba(255,255,255,.
 function appear(g,t,d,fn,dy=28){const k=ez((t-d)/14);if(k<=0)return;g.save();g.globalAlpha=k;g.translate(0,(1-k)*dy);fn();g.restore();}
 async function still(g,key,t,n,z0=1.02,z1=1.08,sx=0){const [s,i]=key.split('@'),b=await fr(s,+i),z=z0+(z1-z0)*t/n,w=W*z,h=H*z;g.drawImage(b,-sx-(w-W)*(sx?(sx+415)/W:.5),-(h-H)*.5,w,h);}
 const SC={
- async title(g,t,n,F){g.drawImage(await fr(F.shots[0],t),0,0,W,H);let l=g.createLinearGradient(0,0,1350,0);l.addColorStop(0,'rgba(22,31,25,.90)');l.addColorStop(.55,'rgba(22,31,25,.62)');l.addColorStop(1,'rgba(22,31,25,0)');g.fillStyle=l;g.fillRect(0,0,W,H);
+ async title(g,t,n,F){g.drawImage(await fr(F.shots[0],t),0,0,W,H);let l=g.createLinearGradient(0,0,1350,0);l.addColorStop(0,'rgba(22,31,25,.80)');l.addColorStop(.55,'rgba(22,31,25,.50)');l.addColorStop(1,'rgba(22,31,25,0)');g.fillStyle=l;g.fillRect(0,0,W,H);
   const two=F.name.length>1,y=two?430:490;appear(g,t,4,()=>{T(g,'FORWARDLOG AUTOMATION',120,y-112,27,700,'#C9D8CA',{ls:5});});
   F.name.forEach((s,i)=>appear(g,t,9+i*4,()=>T(g,s,114,y+i*124,122,800,'#fff')));const y2=y+(F.name.length-1)*124;
   g.fillStyle=LG;g.fillRect(120,y2+44,150*ez((t-20)/16),8);
@@ -35,7 +35,7 @@ const SC={
   col(130,'WORKS WELL FOR',F.fits,4);col(920,'WHAT YOU GAIN',F.gains,14);logo(g);},
  async end(g,t,n){g.fillStyle='#fff';g.fillRect(0,0,W,H);appear(g,t,2,()=>g.drawImage(LOGO,W/2-440,250,880,220));appear(g,t,14,()=>T(g,'Ask us for a site visit and a layout for your warehouse.',W/2,600,44,600,INK,{al:'center'}));
   g.fillStyle=G;const w=160*ez((t-18)/14);g.fillRect(W/2-w/2,650,w,8);appear(g,t,22,()=>T(g,'sales@forwardlogauto.com',W/2,752,44,700,G,{al:'center'}));appear(g,t,27,()=>T(g,'www.forwardlogauto.com    |    +603 2740 1988',W/2,820,36,500,GREY,{al:'center'}));g.fillRect(0,H-26,W,26);},
- async intro(g,t,n){const S=[['w1',20,'WHEEL SORTER'],['p3',10,'AUTOMATIC PUTWALL'],['t3',20,'T-SORT + 3D SORTER'],['a2',50,'AIRROB']],q=n/4,k=Math.min(3,Math.floor(t/q));const d=async(i,tt,a)=>{g.globalAlpha=a;g.drawImage(await fr(S[i][0],S[i][1]+Math.floor(tt)),0,0,W,H);g.globalAlpha=1;};
+ async intro(g,t,n){const S=[['w1',20,'WHEEL SORTER'],['p3',10,'AUTOMATIC PUTWALL'],['t3',20,'T-SORT + 3D SORTER'],['a2',50,'AIRROB']],q=n/4,k=Math.min(3,Math.floor(t/q));const d=async(i,tt,a)=>{g.globalAlpha=a;g.drawImage(await fr(S[i][0],S[i][1]+tt),0,0,W,H);g.globalAlpha=1;};
   await d(k,t-k*q,1);const e=(k+1)*q-t;if(k<3&&e<8)await d(k+1,-e+8-8,io(1-e/8));let l=g.createLinearGradient(0,0,0,H);l.addColorStop(0,'rgba(18,26,21,.55)');l.addColorStop(.5,'rgba(18,26,21,.55)');l.addColorStop(1,'rgba(18,26,21,.92)');g.fillStyle=l;g.fillRect(0,0,W,H);
   appear(g,t,4,()=>T(g,'FORWARDLOG AUTOMATION',W/2,400,30,700,'#C9D8CA',{ls:6,al:'center'}));appear(g,t,9,()=>T(g,'OUR AUTOMATION SYSTEMS',W/2,520,100,800,'#fff',{al:'center'}));appear(g,t,18,()=>T(g,'Consultation, design, installation and local after-sales support.',W/2,606,38,500,'#fff',{al:'center'}));
   const w=(W-240-3*20)/4;S.forEach((s,i)=>{const x=120+i*(w+20);rr(g,x,850,w,96,12,i===k?G:'rgba(255,255,255,.14)');T(g,s[2],x+w/2,910,29,700,'#fff',{al:'center'});});logo(g);}
