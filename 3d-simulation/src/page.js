@@ -93,10 +93,11 @@ function cacheSet(name, data) { try { var s = JSON.stringify({ email: lastEmail(
 /* ---------- the sites ----------
    Systems come from the Forwardlog sorter registry. A site with status 'ready' opens its 3D model from sites/;
    the others show what is needed to build one. Add a model: put its page in sites/ and its picture in img/, then set it here. */
-/* stage: 'project' = completed project, 'presales' = still at tender. The home page groups the sites by stage. */
+/* stage: 'project' = completed project, 'presales' = still at tender, 'showroom' = our own office (not shown on the Projects page). The home page groups the sites by stage. */
 var STAGES = [
   { key: 'project', name: 'Projects', sub: 'Completed' },
-  { key: 'presales', name: 'Presales', sub: 'Still at tender' }
+  { key: 'presales', name: 'Presales', sub: 'Still at tender' },
+  { key: 'showroom', name: 'Showroom', sub: 'Our own office' }
 ];
 var SITES = [
   { id: 'jifee', stage: 'project', client: 'JIFEE', system: 'Wheel sorter', type: 'wheel', status: 'ready', model: 'sites/jifee.html#embed', img: 'img/jifee.jpg',
@@ -114,7 +115,9 @@ var SITES = [
   { id: 'gdex', stage: 'project', client: 'GDEX', system: 'Putwall', type: 'putwall', status: 'ready', model: 'sites/gdex.html#embed', img: 'img/gdex.jpg',
     facts: [['Crates', '72 in 5 walls, on rolling trolleys'], ['Induction', '1 station, 2 lanes, 2 lifts'], ['Shuttles', '8 (one per level, left and right)'], ['Footprint', '≈ 6.9 × 3.6 m (estimate)']] },
   { id: 'snt', stage: 'project', client: 'SNT', system: 'Wheel sorter, Tsort + 3D sorter, AIRROB', type: 'tsort', status: 'ready', model: 'sites/snt.html#embed', img: 'img/snt.jpg',
-    facts: [['Wheel sorter', '20 chutes + reject'], ['Tsort', '22,000 × 2,200 mm · 58 chutes'], ['3D sorter', '4 units × 40 baskets'], ['AIRROB', '2 AIRROB · 5 floorbots']] }
+    facts: [['Wheel sorter', '20 chutes + reject'], ['Tsort', '22,000 × 2,200 mm · 58 chutes'], ['3D sorter', '4 units × 40 baskets'], ['AIRROB', '2 AIRROB · 5 floorbots']] },
+  { id: 'showroom', stage: 'showroom', client: 'Showroom', system: 'Layout planner: T-sort + 3D sorter', type: 'tsort', status: 'ready', model: 'sites/showroom.html#embed', img: 'img/showroom.jpg',
+    facts: [['Showroom', '8,905 × 11,787 mm'], ['T-sort', '1,650 × 4,400 mm'], ['3D sorter', '1,594 × 2,535 mm'], ['Movable', 'Machines, boxes, chairs, shelf']] }
 ];
 /* old links to the separate SNT cards open the merged SNT site */
 var ALIAS = { 'snt-3d': 'snt', 'snt-wheel': 'snt', 'snt-airrob': 'snt' };
@@ -157,13 +160,13 @@ function pict(t) {
 }
 /* Client logos: shared files in /clients/ on the main site. A site with no logo, or whose logo fails to load, shows its initials. */
 var CLIENT_LOGOS = [[/watsons/i, 'watsons'], [/elgini/i, 'elgini'], [/\bsnt\b/i, 'snt'], [/gdex/i, 'gdex'], [/jaya/i, 'jaya-grocer'], [/^ad\b|ad trends|alain delon/i, 'ad-trends'], [/jifee/i, 'jifee'], [/ninso/i, 'ninso']];
-function logoFor(n) { for (var i = 0; i < CLIENT_LOGOS.length; i++) if (CLIENT_LOGOS[i][0].test(n)) return '/clients/' + CLIENT_LOGOS[i][1] + '.png'; return ''; }
+function logoFor(n) { if (n === 'Showroom') return '/icon-180.png'; for (var i = 0; i < CLIENT_LOGOS.length; i++) if (CLIENT_LOGOS[i][0].test(n)) return '/clients/' + CLIENT_LOGOS[i][1] + '.png'; return ''; }
 function initials(n) { var w = n.split(/\s+/); return /^[A-Z]{2,3}$/.test(w[0]) ? w[0] : w.map(function (x) { return x[0]; }).join('').slice(0, 2).toUpperCase(); }
 function badge(n) {
   var u = logoFor(n);
   return '<div class="ic' + (u ? ' lg' : '') + '">' + (u ? '<img src="' + u + '" alt="" onerror="this.parentNode.classList.remove(\'lg\');this.remove()">' : '') + '<span>' + esc(initials(n)) + '</span></div>';
 }
-function stageChip(s) { return s.stage === 'presales' ? '<span class="chip pre">Presales · tender</span>' : '<span class="chip brand">Project · completed</span>'; }
+function stageChip(s) { return s.stage === 'showroom' ? '<span class="chip brand">Our own office</span>' : s.stage === 'presales' ? '<span class="chip pre">Presales · tender</span>' : '<span class="chip brand">Project · completed</span>'; }
 function chip(s) { return s.status === 'ready' ? '<span class="chip ok">3D model</span>' : '<span class="chip warn">Waiting for layout</span>'; }
 function factsHtml(f) { return f ? '<dl class="sf">' + f.map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('') + '</dl>' : ''; }
 
@@ -181,13 +184,13 @@ function setTitle(s) {
 
 /* ---------- home: all sites ---------- */
 var S = { ok: false, view: '', fromHome: false, filter: ls(K + 'stage') || 'all', q: '' };
-if (!/^(all|project|presales)$/.test(S.filter)) S.filter = 'all';
+if (!/^(all|project|presales|showroom)$/.test(S.filter)) S.filter = 'all';
 function drawHome() {
   var ready = SITES.filter(function (s) { return s.status === 'ready'; }).length;
   var n = function (k) { return SITES.filter(function (s) { return s.stage === k; }).length; };
   $('#main').innerHTML =
     '<section class="card hero"><div><h2>' + APP_TITLE + '</h2><p class="big">3D models of our sites</p>' +
-    '<p>Completed projects and presales tenders. Open a site to walk around it, watch it run, and check layout dimensions against the drawing.</p></div>' +
+    '<p>Completed projects, presales tenders and our own showroom. Open a site to walk around it, watch it run, and check layout dimensions against the drawing.</p></div>' +
     '<div class="hstats"><div><b>' + n('project') + '</b><span>Projects</span></div><div><b>' + n('presales') + '</b><span>Presales</span></div><div><b>' + ready + '</b><span>3D ready of ' + SITES.length + '</span></div></div></section>' +
     '<div class="tools"><input id="q" type="search" placeholder="Search site or system" aria-label="Search sites" autocomplete="off" value="' + esc(S.q) + '">' +
     '<div class="ftabs" id="ftabs" role="group" aria-label="Show"><button type="button" data-f="all">All</button>' +
@@ -210,7 +213,7 @@ function drawGrid() {
   }).join('');
   function card(s) {
     return '<a class="site" style="--n:' + (n++) + '" href="#' + s.id + '">' +
-      '<div class="pic">' + (s.img ? '<img src="' + s.img + '" alt="3D model of the ' + esc(s.client) + ' line" loading="lazy">' : pict(s.type)) +
+      '<div class="pic">' + (s.img ? '<img src="' + s.img + '" alt="3D model of the ' + esc(s.client) + (s.stage === 'showroom' ? '' : ' line') + '" loading="lazy">' : pict(s.type)) +
       (s.status === 'ready' ? '<span class="ov ok">3D model</span>' : '<span class="ov">No model yet</span>') + '</div>' +
       '<div class="sbody"><div class="nm">' + badge(s.client) + '<div><h3>' + esc(s.client) + '</h3><p class="sys">' + esc(s.system) + '</p></div></div>' + factsHtml(s.facts) +
       '<span class="open">' + (s.status === 'ready' ? 'Open 3D model →' : 'See what is needed →') + '</span></div></a>';
@@ -239,7 +242,7 @@ function route() {
     if (!cur || cur.dataset.id !== s.id) {
       wrap.innerHTML = '';
       var f = document.createElement('iframe');
-      f.src = s.model; f.title = '3D model of the ' + s.client + ' line'; f.dataset.id = s.id;
+      f.src = s.model; f.title = '3D model of the ' + s.client + (s.stage === 'showroom' ? '' : ' line'); f.dataset.id = s.id;
       f.setAttribute('allow', 'fullscreen'); f.setAttribute('allowfullscreen', '');
       wrap.appendChild(f);
     }

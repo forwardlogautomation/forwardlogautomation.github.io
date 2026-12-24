@@ -4,6 +4,8 @@
    Sorting Report sources at build time: change them there, not here. */
 var M3D = '/3d-simulation/', REPORT = '/sorting-report/?embed=1#p=', HUB = 'https://forwardlogautomation.github.io/';
 var TABS = [['', 'Overview'], ['3d', '3D simulation'], ['report', 'Sorting report']];
+/* our own showroom is a 3D Simulation model, not a project */
+SITES = SITES.filter(function (s) { return s.stage !== 'showroom'; }); STAGES = STAGES.filter(function (g) { return g.key !== 'showroom'; });
 var TOOLS = { presales: 'Presales Pipeline', progress: 'Progress Reports', 'solution-calc': 'Solution Calc', sortcheck: 'SortCheck' };
 var S = { acc: null, rep: null, repErr: '', view: '', id: '', tab: '', fromHome: false, filter: ls(K + 'stage') || 'all', q: '' };
 if (!/^(all|project|presales)$/.test(S.filter)) S.filter = 'all';
