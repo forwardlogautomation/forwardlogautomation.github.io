@@ -5,6 +5,7 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 - **All sites:** one card per site, grouped by stage, with search and a filter (All / Projects / Presales):
   - **Projects** (completed): JIFEE, AD Trends, Elgini, Watsons, GDEX, SNT.
   - **Presales** (still at tender): Ninso, Jaya Grocer.
+  - **Showroom** (our own office): the planner in which the T-sort, 3D sorter and boxes can be moved. Not shown on the Projects page.
 
   Each site's `stage` in `src/page.js` is `'project'` or `'presales'`; when a tender is won and the project is
   complete, change its stage and rebuild with `python3 src/build.py`.
@@ -24,6 +25,7 @@ forwardlogautomation.github.io/3d-simulation/ : 3D walk-through models of our so
 | Elgini wheel sorter (A01–A04 + ERR, roll cages ≈ 1,750 high; Option 1 planned conveyor, cross belts and packing rows to the Option 1 drawing) | `sites/elgini.html` | `sites/elgini.html#embed` |
 | SNT, one building: wheel sorter (20 chutes + reject), Tsort + 3D sorter (22 m deck, 58 chutes, 4 units × 40 baskets), AIRROB (drawing P240094-A-V13: 3 rack rows × 5,760, 322 cells, 2 AIRROB, 5 floorbots), pallet racking; from the building layout, site photos and a Tsort video (two loading spots per station, edge lanes out, middle lane back, cartons under the chutes), heights are estimates | `sites/snt.html` | `sites/snt.html#embed` |
 | Jaya Grocer AIRROB (drawing P250077-A-V19 and photos of the empty building: whole building, 3 rack rows, 1,728 cells, 2 AIRROB, 8 floorbots, 1 workstation) | `sites/jaya-grocer.html` | `sites/jaya-grocer.html#embed` |
+| Showroom planner (own office, drawing Office Layout V5.1 and photos of 24 Dec 2026): machines, boxes, chairs and shelf can be moved; gaps in mm, clash checks, five drawing options. Source and how to rebuild: `src/showroom/README.md` | `sites/showroom.html` | `sites/showroom.html#embed` |
 
 ## Realistic look
 
