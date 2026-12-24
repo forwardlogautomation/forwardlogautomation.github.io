@@ -1,4 +1,4 @@
-/* Forwardlog 3D Simulation: cinematic camera, shared by all site models.
+/* Forwardlog 3D Simulation: cinematic camera, shared by all site models and the Operator Shift game.
    The page draws its scene as before, but into a high-range picture with depth. From that picture this file adds live floor
    reflections, contact shadows, sun shafts from the skylights, haze, glow around bright lamps, a sky, and film colour. Nothing in the layout or the simulation
    is touched, and no geometry is drawn twice. Steps down by itself on slow devices; "Cinematic look" in the panel turns it off. */
@@ -11,7 +11,7 @@ const KEY='s3d_cine', CAP=location.search==='?cap';
 const LOOK={
   'jifee':{refl:1,haze:.003,strip:[1.3,4.6,5],top:6}, 'ad-trends':{refl:1,haze:.0025,strip:[.9,3.4,4],top:3.6}, 'watsons':{refl:1,haze:.004,strip:[1.1,3.7,4],top:6},
   'elgini':{refl:.95,haze:.003,strip:[1,3.6,4],top:5}, 'gdex':{refl:1,haze:.004,strip:[1.4,4.6,6],top:5.5}, 'snt':{refl:1,haze:.0018,strip:[2.4,8.5,12],top:11},
-  'jaya-grocer':{refl:.95,haze:.0025,strip:[1.2,4.2,5],top:8.5}, 'ninso':{refl:.7,haze:.0005,sky:true}, 'ninso-v21':{refl:.7,haze:.0005,sky:true}};
+  'jaya-grocer':{refl:.95,haze:.0025,strip:[1.2,4.2,5],top:8.5}, 'operator-shift':{refl:.9,haze:.004,strip:[1.2,4.2,5],top:7}, 'ninso':{refl:.7,haze:.0005,sky:true}, 'ninso-v21':{refl:.7,haze:.0005,sky:true}};
 
 const VS=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 /* steel edges can give the odd pixel without a valid colour; take it from its neighbours */
@@ -105,12 +105,12 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.),s=max(0.,dot(d,sunD));
   gl_FragColor=vec4(c*k,1.);}`;
 
 export function cinema(site,{renderer,scene,camera,sun,K}){
-  const plain={render(){renderer.render(scene,camera);},on:false};
+  const plain={render(){renderer.render(scene,camera);},on:false,use(s){scene=s;}};
   if(CAP||!renderer.capabilities.isWebGL2||!renderer.extensions.has('EXT_color_buffer_float')) return plain;
   const L=LOOK[site]||{refl:.7,haze:.005}, fy=(K?.meta?.floor?.y||0), small=Math.min(innerWidth,innerHeight)<=560;
-  let on=true, forced=false, level=small?1:2, t0=0, n0=0, warm=0, W=0, H=0, S=null, sky=null; try{on=localStorage.getItem(KEY)!=='0';}catch(e){}
+  let on=true, forced=false, level=small?1:2, t0=0, n0=0, warm=0, W=0, H=0, S=null, sky=null; const sw=document.getElementById('cShd'); try{if(sw)on=localStorage.getItem(KEY)!=='0';}catch(e){}
 
-  const bg0=scene.background, sun0=sun.color.clone(), sunI=sun.intensity, bias0=sun.shadow.bias, nb0=sun.shadow.normalBias, sunP=sun.position.clone(), fog0=scene.fog;
+  let sun0=sun.color.clone(); const sunI=sun.intensity, bias0=sun.shadow.bias, nb0=sun.shadow.normalBias, sunP=sun.position.clone(), fog0=scene.fog;
   if(L.sky){const dir=sun.position.clone().sub(sun.target.position);dir.y=Math.hypot(dir.x,dir.z)*.17;dir.normalize();
     sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,uniforms:{sunD:{value:dir},k:{value:.8/renderer.toneMappingExposure}},
       vertexShader:`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p;}`,fragmentShader:SKY}));
@@ -131,7 +131,7 @@ export function cinema(site,{renderer,scene,camera,sun,K}){
   function size(w,h){free();W=w;H=h;const cap=level===2?3.8e6:2.2e6,k=Math.min(1,Math.sqrt(cap/(w*h))),mw=Math.round(w*k),mh=Math.round(h*k),hw=mw/2,hh=mh/2,dt=new THREE.DepthTexture(mw,mh,THREE.UnsignedIntType);
     S={main:rt(mw,mh,{depthBuffer:true,depthTexture:dt,samples:level===2?4:2}),a:rt(hw,hh),b:rt(hw,hh),r:rt(hw,hh),s:rt(hw,hh),g:[]};for(let i=0,x=hw,y=hh;i<6&&Math.min(x,y)>6;i++,x/=2,y/=2)S.g.push(rt(x,y));}
 
-  const box=document.createElement('label'), inp=document.createElement('input'); inp.type='checkbox';inp.id='cCine';inp.checked=on;box.append(inp,'Cinematic look'); document.getElementById('cShd')?.closest('label')?.after(box);
+  const box=document.createElement('label'), inp=document.createElement('input'); inp.type='checkbox';inp.id='cCine';inp.checked=on;box.append(inp,'Cinematic look'); sw?.closest('label')?.after(box);
   inp.addEventListener('change',()=>{on=forced=inp.checked;if(on&&level===0)level=1;t0=0;look(on);W=0;if(!on)free();try{localStorage.setItem(KEY,on?'1':'0');}catch(e){}});
   look(on);
   const buf=new THREE.Vector2(), sunT=new THREE.Vector3();
@@ -140,6 +140,8 @@ export function cinema(site,{renderer,scene,camera,sun,K}){
   const lower=()=>{t0=0;if(level===2){level=1;W=0;}else if(!forced){on=false;level=0;inp.checked=false;look(false);free();}};
   const pace=()=>{if(document.hidden)return;const t=performance.now();if(!warm)warm=t;if(t-warm<1500)return;if(!t0){t0=t;n0=0;return;}n0++;if(t-t0<2000)return;const f=n0*1000/(t-t0);t0=0;if(f<24)lower();};
   return {get on(){return on;},
+    /* a page with several scenes (the game): draw this one from now on */
+    use(s,l){if(s===scene)return;scene=s;sun=l;sun0=(l.userData.c0??=l.color.clone());const a=mAO.uniforms,c=l.shadow.camera;a.shM.value=l.shadow.matrix;a.ext.value.set(c.right-c.left,c.top-c.bottom);look(on);t0=0;},
     render(dt=0){
       if(on)pace();if(!on)return plain.render();
       renderer.getDrawingBufferSize(buf);if(buf.x!==W||buf.y!==H)size(buf.x,buf.y);

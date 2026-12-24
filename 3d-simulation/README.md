@@ -52,7 +52,7 @@ folder per site in `sites/real/<id>/`:
 
 ### Cinematic look
 
-All nine current models (not the light versions) draw through `sites/real/cine.js`, a shared camera stage after the 3D picture: live floor
+All nine current models (not the light versions) and the Operator Shift game draw through `sites/real/cine.js`, a shared camera stage after the 3D picture: live floor
 reflections, contact shadows, sun shafts from the skylights with real shadows, haze, glow on bright lamps and film colour; Ninso also gets
 an evening sky and a low sun. It works from the finished picture, so layouts, simulation and baked light are untouched and nothing needs baking again.
 

@@ -141,6 +141,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amb);outline-of
 import * as THREE from 'three';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {cinema} from '../3d-simulation/sites/real/cine.js';
 window.__ok=true;
 try{
 /* ================= settings: change the game here ================= */
@@ -159,15 +161,16 @@ const stage=$('#stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=.56;
 stage.appendChild(renderer.domElement);
 const labelR=new CSS2DRenderer(); labelR.domElement.className='labels'; stage.appendChild(labelR.domElement);
 const camera=new THREE.PerspectiveCamera(60,1,0.03,300);
+const ENV=(()=>{const p=new THREE.PMREMGenerator(renderer),t=p.fromScene(new RoomEnvironment(renderer),.04).texture;p.dispose();return t;})();   // reflections on metal and plastic
 let scene=null;                    // where new objects are added while a scene is being built
 function world(cx,span){const s=new THREE.Scene();s.background=new THREE.Color(0xdedcd6);s.fog=new THREE.Fog(0xdedcd6,30,90);
-  s.add(new THREE.HemisphereLight(0xffffff,0x8a877f,1.55));const sun=new THREE.DirectionalLight(0xffffff,2.1);
+  s.environment=ENV;s.add(new THREE.HemisphereLight(0xffffff,0x8a877f,.3));const sun=new THREE.DirectionalLight(0xffffff,2.6);
   sun.position.set(cx+7,20,11);sun.target.position.set(cx,0,-2);s.add(sun,sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-  Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:1,far:60});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;return s;}
+  Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:1,far:60});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;s.userData.sun=sun;return s;}
 
 /* ================= textures and materials ================= */
 const ANI=renderer.capabilities.getMaxAnisotropy();
@@ -908,7 +911,8 @@ function tick(dt){
   if(phase==='count')buttons();
   hudT('#hT',String(Math.ceil(S.t)));hudT('#hN',String(S.n));hudT('#hE',String(S.err));$('#clock').classList.toggle('low',phase==='play'&&S.t<=10);
 }
-function draw(){renderer.render(W0.W,camera);labelR.render(W0.W,camera);}
+const CINE=cinema('operator-shift',{renderer,scene:W0.W,camera,sun:W0.W.userData.sun});
+function draw(){CINE.use(W0.W,W0.W.userData.sun);CINE.render(.016);labelR.render(W0.W,camera);}
 /* staff who are signed in to the portals get a way back; clients with the direct link do not see it */
 try{const a=JSON.parse(localStorage.getItem('fl_auth')||'null');if(a&&a.email)$('#hub').hidden=false;}catch(e){}
 home();$('#load').remove();
