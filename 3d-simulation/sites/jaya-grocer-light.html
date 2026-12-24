@@ -188,7 +188,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries,toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as KIT from './real/kit.js';
 window.__ok=true;
 try{
@@ -593,41 +593,75 @@ function stepArm(A,dt,q,z){const m=A.arm,go=()=>{const d=z-m.z;m.z+=Math.sign(d)
 AR.forEach(placeAR);
 label('Aisle 1',BAYC(3),0.05,AISLE[0],'clab'); label('Aisle 2',BAYC(3),0.05,AISLE[1],'clab');
 
-/* ---------- floorbots (from the NINSO model, sized to 588 × 507 × 216 mm) ---------- */
-const FB=(()=>{const rr=(w,d,r)=>{const sh=new THREE.Shape();sh.moveTo(-w/2+r,-d/2);sh.lineTo(w/2-r,-d/2);sh.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);sh.lineTo(w/2,d/2-r);sh.quadraticCurveTo(w/2,d/2,w/2-r,d/2);sh.lineTo(-w/2+r,d/2);sh.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);sh.lineTo(-w/2,-d/2+r);sh.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);return sh;};
-  const slab=(w,d,r,h,y,bev)=>{const g=new THREE.ExtrudeGeometry(rr(w,d,r),{depth:h,bevelEnabled:!!bev,bevelSize:bev||0,bevelThickness:bev||0,bevelSegments:2,curveSegments:6});g.rotateX(-Math.PI/2);g.translate(0,y,0);return g;};
-  const P={yellow:[],black:[],green:[],sil:[],white:[],glass:[],red:[]},add=(k,g,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{tmpE.set(rx,ry,rz);tmpQ.setFromEuler(tmpE);tmpM.compose(tmpP.set(x,y,z),tmpQ,ONE);g.applyMatrix4(tmpM);P[k].push(g.index?g.toNonIndexed():g);};
-  // after the site photo (floorbot 640 x 491 x 276): black skirt, yellow body with a black top rim, a big drive wheel
-  // with a silver ring in each side, red power switch; a raised belt module with black side frames, silver end rollers,
-  // white plastic corner guides and a clear guard along one side.
-  add('black',slab(0.62,0.47,0.1,0.06,0.008));
-  add('yellow',slab(0.6,0.455,0.09,0.075,0.068,0.006));
-  add('black',slab(0.6,0.455,0.09,0.012,0.143));
-  for(const z of [-0.214,0.214]){add('black',new THREE.CylinderGeometry(0.075,0.075,0.04,24),0,0.075,z,Math.PI/2,0,0);
-    add('sil',new THREE.CylinderGeometry(0.056,0.056,0.042,24),0,0.075,z,Math.PI/2,0,0);add('black',new THREE.CylinderGeometry(0.046,0.046,0.044,20),0,0.075,z,Math.PI/2,0,0);}
-  for(const x of [-0.22,0.22]) for(const z of [-0.12,0.12]) add('black',new THREE.CylinderGeometry(0.025,0.025,0.02,10),x,0.025,z,Math.PI/2,0,0);
-  add('black',new THREE.BoxGeometry(0.06,0.032,0.006),0.17,0.085,0.232); add('red',new THREE.BoxGeometry(0.026,0.018,0.006),0.162,0.085,0.235);
-  for(const x of [-0.2,0.2]) for(const z of [-0.15,0.15]) add('sil',new THREE.CylinderGeometry(0.01,0.01,0.04,8),x,0.165,z);
-  add('black',new THREE.BoxGeometry(0.56,0.014,0.38),0,0.19,0);
-  for(const z of [-0.208,0.208]) add('black',new THREE.BoxGeometry(0.62,0.055,0.022),0,0.195,z);
-  add('green',new THREE.BoxGeometry(0.6,0.012,0.394),0,0.214,0);
-  for(const x of [-0.3,0.3]) add('sil',new THREE.CylinderGeometry(0.02,0.02,0.4,14),x,0.205,0,Math.PI/2,0,0);
-  for(const x of [-0.285,0.285]) for(const z of [-0.214,0.214]) add('white',new THREE.BoxGeometry(0.075,0.045,0.026),x,0.232,z);
-  add('glass',new THREE.BoxGeometry(0.5,0.07,0.006),0,0.258,0.226); add('black',new THREE.BoxGeometry(0.02,0.09,0.028),0.305,0.24,0.214);
-  const out={};for(const k in P)out[k]=mergeGeometries(P[k]);return out;})();
-const FBM={yellow:std(0xf3b21a,.38,.06),black:RB,green:GRN,sil:SIL,white:std(0xf1f1ee,.5),glass:new THREE.MeshStandardMaterial({color:0xd5e6ec,transparent:true,opacity:0.35,roughness:0.1}),red:std(0xd8262b,.4)};
-const FBS=V(0.588/0.62,YB/0.22,0.507/0.47);
+/* ---------- floorbots (after the product picture; 588 × 507 × 216 mm over the tray, front = +x) ----------
+   Yellow shell on a black skirt that rises in a wave over the drive wheel, black sensor band in the bowed front, three notches along each shoulder;
+   four posts carry two steel channels and a steel tray with a black mat, a folded guide lip down each long side and a black lead-in block at the front. */
+const FB=(()=>{const P={yellow:[],skirt:[],black:[],sil:[],steel:[],hole:[]},add=(k,g,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{tmpE.set(rx,ry,rz);tmpQ.setFromEuler(tmpE);tmpM.compose(tmpP.set(x,y,z),tmpQ,ONE);g.applyMatrix4(tmpM);P[k].push(g.index?g.toNonIndexed():g);};
+  const mesh=(k,p,crease)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(p.length/3*2),2));P[k].push(toCreasedNormals(g,crease));};
+  const smooth=(k,p,n)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(p.length/3*2),2));P[k].push(g);};
+  const quad=(p,a,b,c,d)=>p.push(...a,...b,...c,...a,...c,...d);        // a b c d counter-clockwise seen from outside
+  // plan outline of the shell: bowed ends, rounded corners, straight sides; o[i] = [x, z, nx, nz]
+  const BX=-0.02,A=0.225,B=0.2275,BOW=0.035,ZC=0.175,f0=Math.atan(2*BOW/ZC),R=(B-ZC)/(1-Math.sin(f0)),XS=A-BOW-R*Math.cos(f0),NT=[[0.149,0.0066],[0.041,0.009],[-0.085,0.009]].map(([x,w])=>[x-BX,w]),q=[];
+  for(let i=0;i<=10;i++){const z=ZC*i/10,m=2*BOW*z/ZC/ZC,l=Math.hypot(1,m);q.push([A-BOW*(z/ZC)**2,z,1/l,m/l]);}
+  for(let i=1;i<=8;i++){const t=f0+(Math.PI/2-f0)*i/8;q.push([XS+R*Math.cos(t),ZC-R*Math.sin(f0)+R*Math.sin(t),Math.cos(t),Math.sin(t)]);}
+  for(let i=1;i<=24;i++)q.push([XS-2*XS*i/24,B,0,1]);
+  const half=[...q,...q.slice(0,18).reverse().map(([x,z,a,b])=>[-x,z,-a,b])],o=[...half,...half.slice(1,-1).reverse().map(([x,z,a,b])=>[x,-z,a,-b])];
+  // split the outline at the notch edges (a doubled point gives the notch its upright sides)
+  const c=[];o.forEach((p,i)=>{const n=o[(i+1)%o.length],cut=[];c.push([...p,0]);if(Math.abs(p[1])>0.17&&p[1]*n[1]>0)for(const [x,w] of NT)for(const e of [-w,w]){const u=(x+e-p[0])/(n[0]-p[0]);if(u>=0&&u<1)cut.push([u,e*Math.sign(n[0]-p[0])<0]);}
+    cut.sort((a,b)=>a[0]-b[0]).forEach(([u,open])=>{const m=p.map((v,k)=>v+(n[k]-v)*u);c.push([...m,open?0:1],[...m,open?1:0]);});});
+  let inN=0;c.forEach((p,i)=>{if(p[4]===1&&c[i-1]&&c[i-1][4]===0&&c[i-1][0]===p[0])inN=1;else if(p[4]===0&&c[i-1]&&c[i-1][4]===1&&c[i-1][0]===p[0])inN=0;p[4]=inN||p[4];});
+  const Y0=0.010,YS=0.122,YT=0.147,IN=0.026,skirtY=p=>{const d=Math.abs(p[0]-0.022),side=Math.abs(p[1])>0.15;return 0.051+(side?0.021*(1+Math.cos(Math.PI*Math.min(1,d/0.2))):0.004*(1+Math.cos(Math.PI*Math.min(1,Math.abs(p[1])/0.14))));};
+  const at=(p,y,ins)=>[BX+p[0]-p[2]*ins,y,p[1]-p[3]*ins],prof=[[YS,0,0]];for(let i=1;i<=5;i++){const t=i/5*Math.PI/2;prof.push([YS+(YT-YS)*Math.sin(t),IN*(1-Math.cos(t)),t]);}
+  const sk=[[],[]],ye=[[],[]],nr=(p,t)=>[p[2]*Math.cos(t),Math.sin(t),p[3]*Math.cos(t)];
+  // one wall panel between the columns p and n, with true normals; where both stand on the same spot it is the upright side of a notch
+  const wall=(m,p,n,yp0,yp1,yn0,yn1,ip0,ip1,in0,in1,t0,t1)=>{quad(m[0],at(p,yp0,ip0),at(p,yp1,ip1),at(n,yn1,in1),at(n,yn0,in0));
+    if(Math.hypot(p[0]-n[0],p[1]-n[1])<1e-6){const s=Math.sign(p[4]-n[4]),a=[p[3]*s,0,-p[2]*s];quad(m[1],a,a,a,a);}else quad(m[1],nr(p,t0),nr(p,t1),nr(n,t1),nr(n,t0));};
+  c.forEach((p,i)=>{const n=c[(i+1)%c.length],a=skirtY(p),b=skirtY(n),dp=p[4]?0.013:0,dn=n[4]?0.013:0,Z=0.117;
+    wall(sk,p,n,Y0+0.006,a,Y0+0.006,b,0,0,0,0,0,0);wall(sk,p,n,Y0,Y0+0.006,Y0,Y0+0.006,0.005,0,0.005,0,-0.6,0);
+    wall(ye,p,n,a,Z,b,Z,0,0,0,0,0,0);if(dp&&dn)wall(ye,p,n,Z,Z,Z,Z,0,dp,0,dn,Math.PI/2,Math.PI/2);wall(ye,p,n,Z,YS,Z,YS,dp,dp,dn,dn,0,0);
+    for(let k=1;k<prof.length;k++){const [y0,i0,t0]=prof[k-1],[y1,i1,t1]=prof[k],deep=dp&&dn;wall(ye,p,n,y0,y1,y0,y1,Math.max(i0,dp),Math.max(i1,dp),Math.max(i0,dn),Math.max(i1,dn),deep&&i0<dp?0:t0,deep&&i1<dp?0:t1);}
+    ye[0].push(...at(p,YT,IN),BX,YT,0,...at(n,YT,IN));ye[1].push(0,1,0,0,1,0,0,1,0);});
+  smooth('skirt',...sk);smooth('yellow',...ye);
+  // sensor band and lidar window in the front
+  const band=(k,z0,z1,y0,y1,off)=>{const g=[],S=(z)=>{const az=Math.abs(z);for(let i=1;i<27;i++){const a=q[i-1],b=q[i];if(az<=b[1]+1e-9){const u=(az-a[1])/((b[1]-a[1])||1),m=a.map((v,j)=>v+(b[j]-v)*u);return [m[0],m[1]*Math.sign(z||1),m[2],m[3]*Math.sign(z||1)];}}return [q[18][0],B*Math.sign(z),0,Math.sign(z)];};
+    for(let i=0;i<24;i++){const u=i/24,v=(i+1)/24,l=(a,b,t)=>a+(b-a)*t;quad(g,at(S(l(-z1,z1,u)),y1,-off),at(S(l(-z1,z1,v)),y1,-off),at(S(l(-z0,z0,v)),y0,-off),at(S(l(-z0,z0,u)),y0,-off));}mesh(k,g,0.6);};
+  band('skirt',0.186,0.199,0.092,0.109,0.0025);band('skirt',0.05,0.06,0.078,0.093,0.0022);
+  add('skirt',new THREE.CylinderGeometry(0.02,0.02,0.016,20),BX+A-0.014,0.1005,0);
+  // drive wheels
+  const tyre=[[0.026,-0.013],[0.037,-0.013],[0.0415,-0.009],[0.043,0],[0.0415,0.009],[0.037,0.013],[0.028,0.012]].map(p=>new THREE.Vector2(...p)),hub=[[0.029,0.012],[0.027,0.0125],[0.019,0.005],[0.0001,0.005]].map(p=>new THREE.Vector2(...p));
+  for(const s of [-1,1]){const rx=s*Math.PI/2,z=s*(B+0.006);add('black',new THREE.LatheGeometry(tyre,32),0.004,0.043,z,rx,0,0);add('sil',new THREE.LatheGeometry(hub,28),0.004,0.043,z,rx,0,0);
+    for(let i=0;i<5;i++){const t=i*Math.PI*0.4;add('hole',new THREE.CylinderGeometry(0.0022,0.0022,0.001,8),0.004+0.012*Math.cos(t),0.043+0.012*Math.sin(t),z+s*0.0056,rx,0,0);}
+    add('skirt',new THREE.BoxGeometry(0.096,0.07,0.003),0.004,0.045,s*(B-0.001));}
+  add('black',new THREE.BoxGeometry(0.36,0.004,0.36),BX,0.013,0);
+  // posts, channels, tray
+  for(const x of [0.165,-0.21])for(const z of [-0.066,0.066]){add('black',new THREE.CylinderGeometry(0.0075,0.0075,0.034,14),x,0.16,z);add('black',new THREE.CylinderGeometry(0.0095,0.0095,0.012,14),x,0.153,z);}
+  for(const z of [-0.0705,0.0705]){const s=Math.sign(z);add('steel',new THREE.BoxGeometry(0.54,0.03,0.003),-0.03,0.185,z);add('steel',new THREE.BoxGeometry(0.54,0.003,0.03),-0.03,0.1985,z-s*0.0135);
+    for(const x of [0.187,0.03,-0.13,-0.274])add('hole',new THREE.CylinderGeometry(0.003,0.003,0.001,8),x,0.193,z+s*0.0018,Math.PI/2,0,0);}
+  const ZO=0.2535,zi=TW/2+0.005,zl=ZO-0.012,pl=new THREE.Shape([[0.292,-0.166],[0.292,0.166],[0.21,zl],[-0.292,zl],[-0.292,-zl],[0.21,-zl]].map(p=>new THREE.Vector2(...p)));
+  const pg=new THREE.ExtrudeGeometry(pl,{depth:0.004,bevelEnabled:false});add('steel',pg,0,0.204,0,Math.PI/2,0,0);
+  add('black',new THREE.BoxGeometry(0.572,0.011,TW-0.03),0,0.2098,0);
+  const lh=Math.hypot(0.010,0.029),la=Math.atan2(0.010,0.029);
+  for(const s of [-1,1]){const sh=new THREE.Shape();sh.moveTo(0.06,0);sh.lineTo(-0.296,0);sh.lineTo(-0.306,0.008);sh.lineTo(-0.306,lh-0.008);sh.lineTo(-0.3,lh);sh.lineTo(0.06,lh);sh.lineTo(0.06,0);
+    const g=new THREE.ExtrudeGeometry(sh,{depth:0.0025,bevelEnabled:false});g.translate(0,0,-0.00125);add('steel',g,0,0.203,s*zl,s*la,0,0);
+    // lead-in block: sections along x of [inner z, outer z at the foot, outer z at the top, y0, y1]
+    const sec=[[0.214,Math.min(zi+0.016,ZO-0.008),ZO-0.014,ZO-0.004,0.194,0.238],[0.196,Math.min(zi+0.009,ZO-0.01),ZO-0.012,ZO,0.188,0.246],[0.155,zi-0.002,ZO-0.012,ZO,0.188,0.242],[0.045,zi-0.002,ZO-0.012,ZO,0.189,0.232]]
+      .map(([x,a,b,d,y0,y1])=>[[x,y0,s*Math.min(a,b-0.004)],[x,y0,s*b],[x,y1,s*d],[x,y1,s*a]]),p=[],Q=(a,b,c,d)=>s>0?quad(p,a,b,c,d):quad(p,d,c,b,a);
+    Q(sec[0][0],sec[0][3],sec[0][2],sec[0][1]);Q(sec[3][0],sec[3][1],sec[3][2],sec[3][3]);for(let i=0;i<3;i++)for(let k=0;k<4;k++)Q(sec[i][k],sec[i][(k+1)%4],sec[i+1][(k+1)%4],sec[i+1][k]);
+    mesh('black',p,0.3);
+    for(const [x,y] of [[0.178,0.2],[0.072,0.223]])add('sil',new THREE.CylinderGeometry(0.0035,0.0035,0.003,10),x,y,s*(ZO-0.0115+(y-0.187)*0.2),s*Math.PI/2,0,0);}
+  const out={};for(const k in P)out[k]=mergeGeometries(P[k].map(g=>{for(const a in g.attributes)if(!['position','normal','uv'].includes(a))g.deleteAttribute(a);return g;}));return out;})();
+const FBM={yellow:std(0xf0b11c,.34,.04),skirt:std(0x0c0d0f,.26,.15),black:RB,sil:std(0xe2e4e6,.3,.45),steel:std(0xdcdee0,.38,.3),hole:std(0x050505,.8)};
 const LEDC={drive:0x37d05a,wait:0xf1a51c,load:0x2fb6ff,pick:0xffffff,idle:0x7f8a85};
 const BOTS=[];
 const moveMats=toteMats.map(m=>{const c=m.clone();c.color.set(0xaeb4b9);return c;});
 function mkTote(t){const m=new THREE.Mesh(TOTEG,moveMats);m.castShadow=true;m.userData.t=t;return m;}
 for(let i=0;i<8;i++){
-  const g=new THREE.Group(); scene.add(g); const body=new THREE.Group(); body.scale.copy(FBS); g.add(body);
-  for(const k in FB){const m=new THREE.Mesh(FB[k],FBM[k]);m.castShadow=true;m.receiveShadow=true;body.add(m);}
-  const ledM=new THREE.MeshBasicMaterial({color:LEDC.idle}); for(const e of [-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.02,0.28),ledM);l.position.set(e*0.29,0.12,0);g.add(l);}
+  const g=new THREE.Group(); scene.add(g);
+  for(const k in FB){const m=new THREE.Mesh(FB[k],FBM[k]);m.castShadow=true;m.receiveShadow=true;g.add(m);}
+  const ledM=new THREE.MeshBasicMaterial({color:LEDC.idle}); for(const [x,w] of [[0.206,0.09],[-0.245,0.06]]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.005,0.004,w),ledM);l.position.set(x,0.105,0);g.add(l);}   // status light: a thin line in the sensor band and one at the back
   const hb=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.4,0.55),HIDE); hb.position.y=0.2; g.add(hb); hits.push(hb);
   const el=document.createElement('div'); el.className='tag'; el.textContent='FB'+(i+1); const tag=new CSS2DObject(el); tag.position.set(0,0.75,0); g.add(tag); OCC.push(tag);
-  const bot={i,name:'Floorbot '+(i+1),g,ledM,el,x:6.2+i*0.82,z:ZLW,yaw:0,rev:false,path:[],state:'drive',why:'Starting',tote:null,col:-1,a:-1,wait:0,pickT:0,onDone:null,blockT:0,trips:0};
+  const bot={i,name:'Floorbot '+(i+1),g,ledM,el,x:6.2+i*0.86,z:ZLW,yaw:0,rev:false,path:[],state:'drive',why:'Starting',tote:null,col:-1,a:-1,wait:0,pickT:0,onDone:null,blockT:0,trips:0};
   hb.userData.info={kind:'bot',bot}; BOTS.push(bot);
 }
 function placeBot(b){const c=Math.cos(b.yaw)*0.27,s=Math.sin(b.yaw)*0.27;b.g.position.set(b.x,hgt(b.x,b.z),b.z);b.g.rotation.set(0,b.yaw,Math.atan2(hgt(b.x+c,b.z-s)-hgt(b.x-c,b.z+s),0.54));}
@@ -663,13 +697,15 @@ BOTS.forEach(toEast);
 
 // ---- traffic: keep a safe gap to the floorbot ahead; columns are exclusive; lane floorbots have priority over those leaving a column
 function inColumn(b){return b.z<ZU-0.15&&b.x<XE-0.3;}
-const YL=4.56;                                                        // yield line where a column meets the lane: wait before it, commit after it
+const YL=4.50;                                                        // yield line where a column meets the lane: wait before it, commit after it
 function mergeBlocked(b,uz,nz){if(b.col<0||uz<=0||b.z>YL+1e-6||nz<=YL)return null;
-  for(const o of BOTS){if(o===b||inColumn(o)||o.state==='hold'||(o.waiting&&o.x>XE-0.1))continue;const rx=o.x-b.x;if(Math.abs(o.z-ZU)<0.45&&rx>-0.62&&rx<1.5)return o;}return null;}
+  for(const o of BOTS){if(o!==b&&b.x>11&&o.x>XE-0.4&&o.z>ZU-0.1&&o.z<GZ-0.02)return o;if(o===b||inColumn(o)||o.state==='hold'||(o.waiting&&o.x>XE-0.1))continue;const rx=o.x-b.x;if(Math.abs(o.z-ZU)<0.45&&rx>-0.62&&rx<1.5)return o;}return null;}
+const GZ=6.02;                                                        // before the top corner: wait here while one is coming out of, or turning into, the last column
+function cornerBlocked(b,uz,nz){return b.x>XE-0.1&&uz<0&&b.z>=GZ-1e-6&&nz<GZ?BOTS.find(o=>o!==b&&o.x>11&&o.x<12.3&&o.z>YL+1e-6&&o.z<ZU+0.35):null;}
 function blocked(b,dx,dz){
   for(const o of BOTS){if(o===b)continue;const rx=o.x-b.x,rz=o.z-b.z,d=Math.hypot(rx,rz);if(d>1.3)continue;
     if(!inColumn(b)&&inColumn(o)&&o.z<YL)continue;                     // lane traffic ignores floorbots still behind the yield line of a column
-    const ahead=(rx*dx+rz*dz)/(d||1);if(d<SAFE&&ahead>0.25)return o;
+    const ahead=(rx*dx+rz*dz)/(d||1);if(ahead>0.25&&(d<SAFE||d<SAFE+0.14&&Math.abs(rx*dz-rz*dx)<0.6))return o;   // a little more room behind one that is turning in the way
   }
   return null;
 }
@@ -690,7 +726,7 @@ function stepBot(b,dt){
   if(!b.rev&&Math.abs(diff)>0.02){const s=Math.sign(diff)*Math.min(Math.abs(diff),dt*3.2);b.yaw+=s;if(Math.abs(diff)>0.5)return;}
   const v=(b.z<4.6?BVR:BV), stepL=Math.min(d,v*dt), nz=b.z+uz*stepL;
   if(crossBlocked(b,nz)){b.waiting=true;b.blockBy=null;return;}
-  const o=blocked(b,ux,uz)||mergeBlocked(b,uz,nz);
+  const o=blocked(b,ux,uz)||mergeBlocked(b,uz,nz)||cornerBlocked(b,uz,nz);
   // wait for the floorbot in the way; only a true standoff (each waiting for the other) is broken, by letting the lower number go first
   if(o&&!(o.blockBy===b&&o.waiting&&b.i<o.i&&(b.blockT+=dt)>1)){if(b.blockBy!==o)b.blockT=0;b.blockBy=o;b.waiting=true;return;}
   b.blockBy=null; b.blockT=0; b.waiting=false;
@@ -808,7 +844,7 @@ function renderInfo(){
   else if(i.kind==='ar'){const A=i.A;title=A.name;rows=[['Aisle',String(A.a+1)],['Serves','the '+FACES[A.a*2].name+' and the '+FACES[A.a*2+1].name+' (864 cells)'],['Tracks','3 rails along the rack face'],['Now',A.why||'Idle'],['Moves',fmt(A.moves)],['Floorbots waiting',String(A.jobs.length)],['Speed (est.)',VX+' m/s along, '+VY+' m/s up']];
     note='Standard AIRROB: two masts run together on three rails along the rack face and carry the tray to any level. A small arm between the two belts pulls a tote onto the tray and pushes it into a cell or onto a floorbot under the rack.';key=A.name+A.why+A.moves+A.jobs.length;}
   else if(i.kind==='bot'){const b=i.bot;title=b.name;rows=[['Now',b.waiting?'Waiting for the way to clear':b.why],['Carrying',b.tote?toteName(b.tote.userData.t):'nothing'],['Round trips',String(b.trips)],['Size','588 × 507 × 216 mm']];
-    note='The floorbot drives on the magic carpets, under the racks to its AIRROB and out to the workstation. Its own belt deck takes the tote from the AIRROB tray.';key=b.name+b.why+b.waiting+(b.tote?1:0)+b.trips;}
+    note='The floorbot drives on the magic carpets, under the racks to its AIRROB and out to the workstation. Its tray, with a guide down each side, takes the tote from the AIRROB over the front.';key=b.name+b.why+b.waiting+(b.tote?1:0)+b.trips;}
   else {title=i.title;rows=i.rows;note=i.note;key=title;}
   if(key===shown) return; shown=key;
   infoEl.innerHTML=`<div class="ih"><h2>${title}</h2><button id="ix" aria-label="Close details">×</button></div><dl class="kv">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${note?`<p class="note">${note}</p>`:''}`;
