@@ -168,10 +168,15 @@ function chip(s) { return s.status === 'ready' ? '<span class="chip ok">3D model
 function factsHtml(f) { return f ? '<dl class="sf">' + f.map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('') + '</dl>' : ''; }
 
 /* ---------- header row 2 ---------- */
+/* Games: first-person training games in games/. Kept out of SITES, so they are not counted as sites and do not show on the Projects page. */
+var GAMES = [
+  { id: 'operator-shift', game: true, client: 'Operator Shift', system: 'First-person operator game', status: 'ready', model: 'games/operator-shift.html', img: 'img/operator-shift.jpg',
+    facts: [['Stations', 'Wheel sorter, putwall, TSORT, AirRob PRO'], ['Time', '40 seconds each'], ['Plays on', 'Computer, tablet, phone']] }
+];
 function setTitle(s) {
   var h = s ? '<a class="back" href="./" id="backbtn" aria-label="All sites">← All sites</a>'
             : '<a class="flhub" href="https://forwardlogautomation.github.io/" title="All Forwardlog portals">&#8962; All portals</a>';
-  h += '<span class="app">' + APP_TITLE + '</span><h1>' + esc(s ? s.client + ' · ' + s.system : 'All sites') + '</h1>' + (s ? stageChip(s) + chip(s) : '') + '<span class="hsp"></span>';
+  h += '<span class="app">' + APP_TITLE + '</span><h1>' + esc(s ? s.client + ' · ' + s.system : 'All sites') + '</h1>' + (s ? (s.game ? '<span class="chip brand">Training game</span>' : stageChip(s) + chip(s)) : '') + '<span class="hsp"></span>';
   if (s && s.status === 'ready') h += '<button class="fsbtn" id="fs" type="button">Full screen</button>';
   $('#htitle').innerHTML = h;
   if ($('#backbtn')) $('#backbtn').onclick = function (e) { e.preventDefault(); goHome(); };
@@ -208,12 +213,15 @@ function drawGrid() {
     return '<section class="stage" aria-label="' + g.name + '"><h2 class="gh">' + g.name + '<span>' + g.sub + ' · ' + list.length + (list.length === 1 ? ' site' : ' sites') + '</span></h2>' +
       '<div class="grid">' + list.map(card).join('') + '</div></section>';
   }).join('');
+  var games = S.filter === 'all' ? GAMES.filter(function (s) { return !q || (s.client + ' ' + s.system + ' game training').toLowerCase().indexOf(q) >= 0; }) : [];
+  total += games.length;
+  if (games.length) $('#grid').innerHTML += '<section class="stage" aria-label="Training games"><h2 class="gh">Training games<span>Play the operator\'s job</span></h2><div class="grid">' + games.map(card).join('') + '</div></section>';
   function card(s) {
     return '<a class="site" style="--n:' + (n++) + '" href="#' + s.id + '">' +
-      '<div class="pic">' + (s.img ? '<img src="' + s.img + '" alt="3D model of the ' + esc(s.client) + ' line" loading="lazy">' : pict(s.type)) +
-      (s.status === 'ready' ? '<span class="ov ok">3D model</span>' : '<span class="ov">No model yet</span>') + '</div>' +
+      '<div class="pic">' + (s.img ? '<img src="' + s.img + '" alt="' + (s.game ? esc(s.client) + ' game' : '3D model of the ' + esc(s.client) + ' line') + '" loading="lazy">' : pict(s.type)) +
+      (s.game ? '<span class="ov ok">Game</span>' : s.status === 'ready' ? '<span class="ov ok">3D model</span>' : '<span class="ov">No model yet</span>') + '</div>' +
       '<div class="sbody"><div class="nm">' + badge(s.client) + '<div><h3>' + esc(s.client) + '</h3><p class="sys">' + esc(s.system) + '</p></div></div>' + factsHtml(s.facts) +
-      '<span class="open">' + (s.status === 'ready' ? 'Open 3D model →' : 'See what is needed →') + '</span></div></a>';
+      '<span class="open">' + (s.game ? 'Play →' : s.status === 'ready' ? 'Open 3D model →' : 'See what is needed →') + '</span></div></a>';
   }
   $('#none').classList.toggle('hidden', total > 0);
   $$('#ftabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.f === S.filter); });
@@ -223,7 +231,7 @@ function drawGrid() {
 function route() {
   if (!S.ok) return;
   var id = location.hash.slice(1); if (ALIAS[id]) { location.replace('#' + ALIAS[id]); return; }
-  var s = SITES.filter(function (x) { return x.id === id; })[0] || null;
+  var s = SITES.concat(GAMES).filter(function (x) { return x.id === id; })[0] || null;
   var ready = !!s && s.status === 'ready', wrap = $('#frameWrap');
   S.fromHome = !!s && S.view === 'home';
   S.view = s ? 'site' : 'home';
@@ -238,7 +246,7 @@ function route() {
     if (!cur || cur.dataset.id !== s.id) {
       wrap.innerHTML = '';
       var f = document.createElement('iframe');
-      f.src = s.model; f.title = '3D model of the ' + s.client + ' line'; f.dataset.id = s.id;
+      f.src = s.model; f.title = s.game ? s.client + ' game' : '3D model of the ' + s.client + ' line'; f.dataset.id = s.id;
       f.setAttribute('allow', 'fullscreen'); f.setAttribute('allowfullscreen', '');
       wrap.appendChild(f);
     }
