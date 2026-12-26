@@ -69,6 +69,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
   </div>
   <nav class="views" id="views" aria-label="Camera views">
     <button data-v="overview" class="on" aria-pressed="true">Overview</button>
+    <button data-v="rack" aria-pressed="false">Rack detail</button>
     <button data-v="building" aria-pressed="false">Whole building</button>
     <button data-v="inside" aria-pressed="false">From the low bay</button>
     <button data-v="high" aria-pressed="false">Inside the high bay</button>
@@ -309,21 +310,71 @@ ROWS.forEach((r,ri)=>{
 });
 // top ties across the aisles every other upright
 for(let k=0;k<=7;k+=2) for(const [z0,z1] of [[1.05,1.9],[3.1,3.95]]) box('brace',0.05,0.05,z1-z0,UPX(k),RH-0.03,(z0+z1)/2);
-const beamM=std(0xf4661f,.45,.08), beamG=new THREE.BoxGeometry(1,0.06,0.05), deckTex=ctex(128,64,(g,w,h)=>{g.fillStyle='#c3c8cb';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=16){g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x,0,2,h);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x+2,0,2,h);}speckle(g,w,h,300,.12);},3,1);
-const deckM=new THREE.MeshStandardMaterial({map:deckTex,roughness:.45,metalness:.55}), deckG=new THREE.BoxGeometry(1,0.012,1);
+// beams: 50 × 30 P-type tube (drawing), the step on the inner side carries the deck
+const beamM=std(0xf4661f,.45,.08), beamG=(()=>{const q=new THREE.Shape();q.moveTo(-0.015,-0.025);q.lineTo(0.015,-0.025);q.lineTo(0.015,0.011);q.lineTo(0.002,0.011);q.lineTo(0.002,0.025);q.lineTo(-0.015,0.025);q.closePath();
+  const g=new THREE.ExtrudeGeometry(q,{depth:1,bevelEnabled:false});g.translate(0,0,-0.5);g.rotateY(-Math.PI/2);return g;})();   // length along x, step toward +z
 const BEAMS=[[],[],[]], DECKS=[[],[],[]];
 ROWS.forEach((r,ri)=>{for(let b=0;b<NB;b++)for(let L=0;L<NL;L++){const w=BAYW(b),xc=BAYC(b),y=LY(L);
-  for(const z of [r.z0+0.03,r.z1-0.03]) BEAMS[ri].push(new THREE.Matrix4().compose(V(xc,y-0.03,z),new THREE.Quaternion(),V(w,1,1)));
-  DECKS[ri].push(new THREE.Matrix4().compose(V(xc,y-0.006,(r.z0+r.z1)/2),new THREE.Quaternion(),V(w,1,r.z1-r.z0-0.06)));}});
+  for(const e of [1,-1]) BEAMS[ri].push(new THREE.Matrix4().compose(V(xc,y-0.025,e>0?r.z0+0.022:r.z1-0.022),new THREE.Quaternion().setFromAxisAngle(V(0,1,0),e>0?0:Math.PI),V(w,1,1)));
+  DECKS[ri].push([xc,y-0.007,(r.z0+r.z1)/2,w-0.01,r.z1-r.z0-0.05]);}});
 const rowMeshes=[[],[],[]], ROWHIT=[];
 ROWS.forEach((r,ri)=>{const bm=new THREE.InstancedMesh(beamG,beamM,BEAMS[ri].length);BEAMS[ri].forEach((m,i)=>bm.setMatrixAt(i,m));bm.castShadow=bm.receiveShadow=true;scene.add(bm);rowMeshes[ri].push(bm);
-  const dm=new THREE.InstancedMesh(deckG,deckM,DECKS[ri].length);DECKS[ri].forEach((m,i)=>dm.setMatrixAt(i,m));dm.receiveShadow=true;scene.add(dm);rowMeshes[ri].push(dm);
   ROWHIT[ri]=hit({kind:'row',ri},XRK-XL,RH-0.62,r.z1-r.z0,(XL+XRK)/2,(RH+0.62)/2,(r.z0+r.z1)/2);
   label(r.name,XL+0.3+ri*1.7,RH+0.35,(r.z0+r.z1)/2);});
 label('1F',XRK+0.2,LY(0)+0.2,4.6,'clab'); label('16F',XRK+0.2,LY(15)+0.2,4.6,'clab');
 // AIRROB tracks: three rails along each AIRROB's rack face, with yellow brackets at every upright
 for(let a=0;a<2;a++){const zr=AISLE[a]-AW/2+0.0125;for(const y of RAILY){box('steel',14.174,0.06,0.025,(XL+XRK)/2,y,zr);for(const x of [XL-0.15,XRK+0.15])box('yellow',0.05,0.08,0.05,x,y,zr+0.02);}
   box('steel',XRK-XL,0.05,0.05,(XL+XRK)/2,RH-0.12,AISLE[a]-AW/2+0.06);}
+
+/* ---------- rack parts close up: sizes from the drawing and spec where given, the look of the parts from photos of our installed AIRROB racks ---------- */
+{const I0=new THREE.Quaternion(), QX=new THREE.Quaternion().setFromAxisAngle(V(0,0,1),Math.PI/2), O=V(1,1,1);
+  const inst=(ri,g,m,L,sh=true)=>{if(!L.length)return;const o=new THREE.InstancedMesh(g,m,L.length);L.forEach((q,i)=>o.setMatrixAt(i,tmpM.compose(q[0],q[1]||I0,q[2]||O)));o.castShadow=sh;o.receiveShadow=true;o.frustumCulled=false;scene.add(o);if(ri>=0)rowMeshes[ri].push(o);return o;};
+  const fine=(w,h,draw,o={})=>{const t=ctex(w,h,g=>{g.clearRect(0,0,w,h);draw(g);});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,roughness:.5,...o});};
+  // wire mesh deck: 5 mm wires, 50 × 100 mm openings
+  const meshM=fine(128,128,g=>{for(const [x,y,w,h] of [[0,29,128,6],[0,93,128,6],[61,0,6,128]]){g.fillStyle='#aeb5ba';g.fillRect(x,y,w,h);g.fillStyle='#eef1f3';if(w>h)g.fillRect(x,y,w,2);else g.fillRect(x,y,2,h);}},{metalness:.35,roughness:.4});
+  // upright faces: two columns of slots at a 50 mm pitch in front, round holes down the sides
+  const slotM=fine(128,64,g=>{g.fillStyle='#0b1220';for(const x of [26,102]){g.beginPath();g.moveTo(x-7,14);g.lineTo(x+7,14);g.lineTo(x+4,46);g.lineTo(x-4,46);g.fill();g.fillStyle='rgba(255,255,255,.28)';g.fillRect(x-7,47,14,2);g.fillStyle='#0b1220';}g.fillStyle='rgba(0,0,0,.16)';g.fillRect(46,0,3,64);g.fillRect(79,0,3,64);g.fillStyle='rgba(255,255,255,.14)';g.fillRect(49,0,2,64);});
+  const holeM=fine(96,64,g=>{g.fillStyle='#0b1220';for(const x of [20,76]){g.beginPath();g.arc(x,32,5,0,7);g.fill();}g.fillStyle='rgba(0,0,0,.18)';g.fillRect(47,0,3,64);});
+  const tieM=fine(64,64,g=>{g.fillStyle='#15181b';g.beginPath();g.arc(32,32,7,0,7);g.fill();});
+  const pane=(w,h,rx,ry)=>{const g=new THREE.PlaneGeometry(w,h),u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,u.getX(i)*rx,u.getY(i)*ry);return g;};
+  const steelM=std(0xb4babf,.38,.7), boltM=std(0x8b9196,.35,.8), chanM=std(0x101a2c,.8), galvM=std(0xc3c9cd,.4,.6);
+  const conG=mergeGeometries([(()=>{const g=new THREE.BoxGeometry(0.042,0.19,0.004);g.translate(0.021,0,0);return g;})(),(()=>{const g=new THREE.BoxGeometry(0.004,0.19,0.036);g.translate(0.044,0,0.018);return g;})()]);   // hooked end plate, folded round the upright's corner
+  const conM=conG.clone().scale(-1,1,1);{const ix=conM.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+2];ix[i+2]=t;}}   // left-hand plate
+  const YPI=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI), boltG=new THREE.CylinderGeometry(0.011,0.011,0.012,6), ZF=0.0035;
+  ROWS.forEach((r,ri)=>{const bot=r.dbl?1.2:0.8, zc=(r.z0+r.z1)/2, W=r.z1-r.z0;
+    // decks and the channels under them
+    const P=[],bars=[];for(const [x,y,z,w,d] of DECKS[ri]){const g=pane(w,d,w/0.1,d/0.1);g.rotateX(-Math.PI/2);g.translate(x,y,z);P.push(g);for(const k of [-1,0,1])bars.push([V(x+k*w/3.1,y-0.013,z),0,V(1,1,d-0.012)]);}
+    const dk=new THREE.Mesh(mergeGeometries(P),meshM);dk.receiveShadow=true;scene.add(dk);rowMeshes[ri].push(dk);
+    inst(ri,new THREE.BoxGeometry(0.032,0.02,1),galvM,bars,false);
+    // end connectors and their safety pins, on both faces, left and right of every bay
+    const con=[],conL=[],pin=[];for(let b=0;b<NB;b++)for(let L=0;L<NL;L++)for(const e of [1,-1])for(const q of [1,-1]){const xe=q>0?BAYX0(b):BAYX0(b)+BAYW(b),z=e>0?r.z0-0.003:r.z1+0.003,y=LY(L)-0.055;
+      (q*e>0?con:conL).push([V(xe-q*0.042,y,z),e>0?I0:YPI]);pin.push([V(xe-q*0.021,y+0.055,z-e*0.004),new THREE.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI/2),V(.55,.7,.55)]);}
+    inst(ri,conG,beamM,con);inst(ri,conM,beamM,conL);inst(ri,boltG,boltM,pin,false);
+    // uprights: slots, side holes, the open channel at the back; feet with two anchor bolts each
+    const S=[],H=[],C=[],F=[],N=[],BR=[];
+    for(let k=0;k<=7;k++){const x=UPX(k);for(const e of [1,-1]){const zo=e>0?r.z0:r.z1,zu=zo+e*0.035;
+        const g=pane(0.09,RH,1,RH/0.05);if(e>0)g.rotateY(Math.PI);g.translate(x,RH/2,zo-e*0.0008);S.push(g);
+        for(const q of [1,-1]){const h=pane(0.07,RH,1,RH/0.05);h.rotateY(q*Math.PI/2);h.translate(x+q*0.0458,RH/2,zu);H.push(h);F.push([V(x+q*0.063,0.022,zu)]);N.push([V(x+q*0.063,0.03,zu),I0,V(.5,3,.5)]);}
+        C.push([V(x,RH/2,zu+e*0.0352)]);}
+      // bracing: bolts at each joint, a strut at each change of direction, and the low strut near the floor as on the section
+      for(let y=0.62,j=0;y<RH-0.1;y+=bot,j++){for(const e of [1,-1])if(j%2===(e>0?0:1)||y<0.7)for(const q of [1,-1])N.push([V(x+q*0.018,y,(e>0?r.z0:r.z1)+e*0.058),QX,V(1,.8,1)]);}
+      BR.push([V(x,0.24,zc),I0,V(1,1,W-0.07)]);
+      const dz=W-0.07,l=Math.hypot(0.38,dz);BR.push([V(x,0.43,zc),new THREE.Quaternion().setFromUnitVectors(V(0,0,1),V(0,-0.38,dz).normalize()),V(1,1,l)]);}
+    for(const [L,m] of [[S,slotM],[H,holeM]]){const o=new THREE.Mesh(mergeGeometries(L),m);o.receiveShadow=true;scene.add(o);rowMeshes[ri].push(o);}
+    inst(ri,new THREE.BoxGeometry(0.052,RH-0.02,0.0012),chanM,C,false);inst(ri,boltG,boltM,F.concat(N),false);inst(ri,new THREE.BoxGeometry(0.03,0.03,1),steelM,BR);
+    // row codes from the drawing on both end frames
+    const codes=r.dbl?[['A002',2.2],['A003',2.8]]:[[ri?'A004':'A001',zc]];
+    for(const [c,z] of codes)for(const q of [1,-1]){const t=ctex(256,112,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#5F7A61';g.fillRect(0,0,w,14);g.fillStyle='#1b1f1c';g.font='800 66px Montserrat,sans-serif';g.textAlign='center';g.fillText(c,w/2,86);});
+      const p=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.14),new THREE.MeshStandardMaterial({map:t,roughness:.6}));p.position.set(q>0?XRK+0.004:XL-0.004,2.45,z);p.rotation.y=q*Math.PI/2;scene.add(p);rowMeshes[ri].push(p);}
+  });
+  // top ties: one perforated channel across all three rows at every frame, as on the section
+  const T=[],TP=[];for(let k=0;k<=7;k++){T.push([V(UPX(k),RH+0.028,2.5)]);for(const q of [1,-1]){const g=pane(4.3,0.055,43,1);g.rotateY(q*Math.PI/2);g.translate(UPX(k)+q*0.0308,RH+0.028,2.5);TP.push(g);}}
+  inst(-1,new THREE.BoxGeometry(0.06,0.056,4.3),steelM,T);const tp=new THREE.Mesh(mergeGeometries(TP),tieM);scene.add(tp);
+  // AIRROB tracks: groove along the rail, a clamp with two bolts at every upright, holes in the yellow end blocks
+  const G=[],K1=[],K2=[];for(let a=0;a<2;a++){const zr=AISLE[a]-AW/2;for(const y of RAILY){G.push([V((XL+XRK)/2,y,zr+0.0252)]);for(let k=0;k<=7;k++){K1.push([V(UPX(k),y,zr+0.006)]);for(const q of [1,-1])K2.push([V(UPX(k),y+q*0.05,zr+0.014),new THREE.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI/2),V(.7,.7,.7)]);}
+      for(const x of [XL-0.15,XRK+0.15])for(const q of [1,-1])K2.push([V(x,y+q*0.022,zr+0.058),new THREE.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI/2),V(.7,.5,.7)]);}}
+  inst(-1,new THREE.BoxGeometry(14.17,0.014,0.0012),chanM,G,false);inst(-1,new THREE.BoxGeometry(0.06,0.13,0.01),steelM,K1);inst(-1,boltG,boltM,K2,false);
+}
 
 /* ---------- totes in the racks: 1,728 cells, 1,640 totes (88 left empty) ---------- */
 function ribH(g,x0,x1,y){g.fillStyle='rgba(255,255,255,.55)';g.fillRect(x0,y,x1-x0,2);g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x0,y+2,x1-x0,2);}
@@ -826,6 +877,7 @@ dimLabel('Tote 580 × 450 × 370',BAYC(5),RH+0.5,2.5);
 let visA=1, autoDim=false;
 function fit(pos,tgt){const k=visA<0.9?1.4:visA<1.25?Math.pow(1.25/visA,0.85):1;return [tgt.clone().add(pos.clone().sub(tgt).multiplyScalar(k)),tgt];}
 const VIEWS={
+  rack:()=>innerWidth>760?[V(13.55,1.75,6.35),V(12.75,1.42,4.55),42]:[V(13.4,1.9,7.3),V(12.8,1.4,4.55),48],
   overview:()=>visA<0.9?[V(30,17,27),V(7.0,3.2,4.4)]:fit(V(2.4,9.4,23.6),V(6.9,3.0,3.9)),
   building:()=>visA<0.9?[V(39,27,33),V(2.2,1.2,5.6)]:fit(V(-1.2,20,31),V(1.7,2.0,5.0)),
   inside:()=>[V(-3.1,1.75,7.3),V(6.2,2.75,2.7),62],
@@ -860,8 +912,12 @@ function select(o){selObj=o;shown='';if(!o){selBox.visible=false;infoEl.hidden=t
   if(innerWidth<=760){panel.classList.add('open');$('#more').setAttribute('aria-expanded','true');} panel.querySelector('.pb').scrollTop=0;}
 function renderInfo(){
   if(!selObj) return; const i=selObj.userData.info; let title,rows,note,key;
-  if(i.kind==='row'){const r=ROWS[i.ri],cells=CELLS.filter(c=>FACES[c.f].row===i.ri);title=r.name;rows=[['Type',r.dbl?'Double: 2130 × 1200 × 8125 (and one 1650 bay)':'Single: 2130 × 600 × 8125 (and one 1650 bay)'],['Bays','7 (6 × 1,950 clear + 1 × 1,470)'],['Levels','16 at 450 mm, opening 400 mm'],['Cells',fmt(cells.length)],['Totes now',fmt(cells.filter(c=>c.tote>=0).length)],['Served by',r.dbl?'AIRROB 1 (back half) and AIRROB 2 (front half)':i.ri===0?'AIRROB 1':'AIRROB 2']];
-    note='Totes stand 580 deep with their labelled ends facing the aisle. The bottom 723 mm stays clear so floorbots can drive under the racks.';key='row'+i.ri+cells.filter(c=>c.tote>=0).length;}
+  if(i.kind==='row'){const r=ROWS[i.ri],cells=CELLS.filter(c=>FACES[c.f].row===i.ri);title=r.name;const full=r.dbl?8:4, tot=cells.length;rows=[['Rows on the drawing',r.dbl?'A002 and A003, back to back':i.ri===0?'A001':'A004'],['Size','13,890 × '+(r.dbl?'1,200':'600')+' × 8,125 mm'],['Bays','7: six 1,950 mm clear, one 1,470 mm'],['Levels','16, every 450 mm (400 mm clear)'],
+      ['Totes per level',full+' in a wide bay, '+(full*3/4)+' in the short bay'],['Totes per bay',full*16+' wide, '+full*12+' short'],['Tote','580 × 450 × 370 mm, 30 mm apart'],
+      ['Uprights','90 mm wide, 8 frames per row'],['Beams','50 × 30 mm P-type tube'],['Bottom beam','673 mm above the floor'],['Decks','wire mesh'],['AIRROB tracks','levels 1, 9 and 16'],
+      ['Load per level (max)',fmt(full*25)+' kg: '+full+' totes × 25 kg'],['Load per bay (max)',fmt(full*25*16)+' kg on 16 levels'],
+      ['Cells',fmt(tot)],['Totes now',fmt(cells.filter(c=>c.tote>=0).length)],['Served by',r.dbl?'AIRROB 1 (back half) and AIRROB 2 (front half)':i.ri===0?'AIRROB 1':'AIRROB 2']];
+    note='Each beam hooks into the slotted uprights with an end plate and a safety pin. The space under the bottom beam stays open so floorbots can drive through. Loads are worked out from 25 kg per tote including the tote itself; the rack maker must confirm the rated load. Slots, end plates, bolts and mesh size are drawn from photos of our installed racks or estimated.';key='row'+i.ri+cells.filter(c=>c.tote>=0).length;}
   else if(i.kind==='ar'){const A=i.A;title=A.name;rows=[['Aisle',String(A.a+1)],['Serves','the '+FACES[A.a*2].name+' and the '+FACES[A.a*2+1].name+' (864 cells)'],['Tracks','3 rails along the rack face'],['Now',A.why||'Idle'],['Moves',fmt(A.moves)],['Floorbots waiting',String(A.jobs.length)],['Speed (est.)',VX+' m/s along, '+VY+' m/s up']];
     note='Standard AIRROB: two masts run together on three rails along the rack face and carry the tray to any level. A small arm between the two belts pulls a tote onto the tray and pushes it into a cell or onto a floorbot under the rack.';key=A.name+A.why+A.moves+A.jobs.length;}
   else if(i.kind==='bot'){const b=i.bot;title=b.name;rows=[['Now',b.waiting?'Waiting for the way to clear':b.why],['Carrying',b.tote?toteName(b.tote.userData.t):'nothing'],['Round trips',String(b.trips)],['Size','588 × 507 × 216 mm']];
