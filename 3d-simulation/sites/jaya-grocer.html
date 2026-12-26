@@ -58,6 +58,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
 .views{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:3px;scrollbar-width:none}
 .views button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .views button.on{background:var(--g);border-color:var(--g);color:#fff}
+.views .labbtn{order:-1;position:sticky;left:0;z-index:2;margin-left:0;border:1px dashed #6d756f;background:#fff}.views .labbtn[aria-pressed=true]{background:#2b2f33;border:1px solid #2b2f33;color:#fff}
 .hint{position:fixed;left:12px;bottom:12px;max-width:calc(100% - 370px);background:var(--panel);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--mute);box-shadow:0 1px 6px rgba(0,0,0,.12);transition:opacity .6s}
 .hint.fade{opacity:0;pointer-events:none}
 </style>
@@ -78,6 +79,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
     <button data-v="under" aria-pressed="false">Under the racks</button>
     <button data-v="section" aria-pressed="false">End section</button>
     <button data-v="follow" aria-pressed="false">Follow a floorbot</button>
+    <button id="labBtn" class="labbtn" aria-pressed="false" title="Show or hide all names and tags (L)">Show names</button>
   </nav>
 </header>
 <div class="hint" id="hint">Drag to rotate · Right-drag or two fingers to pan · Scroll or pinch to zoom · Click a part for details, double-click to zoom to it</div>
@@ -172,14 +174,14 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
     <section class="sec">
       <h2>Show</h2>
       <div class="tg">
-        <label><input type="checkbox" id="cLab" checked>Labels</label>
+        <label><input type="checkbox" id="cLab">Labels</label>
         <label><input type="checkbox" id="cDim">Dimensions (mm)</label>
-        <label><input type="checkbox" id="cTag" checked>Robot tags</label>
+        <label><input type="checkbox" id="cTag">Robot tags</label>
         <label><input type="checkbox" id="cShd" checked>Shadows</label>
         <label class="wide"><input type="checkbox" id="cCut">Cut away the bottom row (see into aisle 2)</label>
       </div>
     </section>
-    <p class="note">From drawing P250077-A-V19: building 30,950 × 12,125 mm, low bay 3,330 mm and high bay 9,300 falling to 8,300 mm; AIRROB area 15,200 × 6,600 mm; rack rows 13,890 mm long and 8,125 mm high, 600 / 850 / 1,200 / 850 / 600 mm across; 16 levels at 450 mm from 723 mm; bays 1,950 mm clear (one 1,470 mm per row); totes 580 × 450 × 370 mm; 2 AIRROB, 8 floorbots, 1 charging station, 1 workstation, 43 magic carpets, 5 navigation pillars, 85,044 mm of track. From the site photos: walls, floor, roof, shutters, louvres, windows and beams. Assumed: the floorbot routes, where each robot hands over, robot speeds, the operator’s routine, the heights of the main shutter, cold room, toilet and windows, and where each magic carpet lies.</p>
+    <p class="note">From drawing P250077-A-V19: building 30,950 × 12,125 mm, low bay 3,330 mm and high bay 9,300 falling to 8,300 mm; AIRROB area 15,200 × 6,600 mm; rack rows 13,890 mm long and 8,125 mm high, 600 / 850 / 1,200 / 850 / 600 mm across; 16 levels at 450 mm from 723 mm; bays 1,950 mm clear (one 1,470 mm per row); totes 580 × 450 × 370 mm; 2 AIRROB, 8 floorbots, 1 charging station, 1 workstation, 43 magic carpets, 5 navigation pillars, 85,044 mm of track. From the site photos: walls, floor, roof, shutters, louvres, windows and beams. Assumed: which floorbot goes where, the operator’s routine, the heights of the main shutter, cold room, toilet and windows, and the size of the navigation pillars’ posts. From the technical specification of 25 Dec 2026: robot speeds, magic carpets and which bays have a hand-over point (bays 1 to 3 are shown there, the rest continue the pattern).</p>
     <p class="note">Slow on this device? <a href="jaya-grocer-light.html" style="color:var(--g);font-weight:700">Open the light version</a></p>
   </div>
 </aside>
@@ -210,12 +212,14 @@ const AISLE=[1.475,3.525], AW=0.85;
 const FACES=[{z:0.75,a:0,side:-1,row:0,name:'top row'},{z:2.20,a:0,side:1,row:1,name:'middle row, aisle-1 side'},{z:2.80,a:1,side:-1,row:1,name:'middle row, aisle-2 side'},{z:4.25,a:1,side:1,row:2,name:'bottom row'}];
 const RAILY=[0,8,15].map(L=>LY(L)-0.03);                            // three tracks per AIRROB, at the 1F, 9F and 16F decks as on the rack elevation
 const YB=0.216;                                                      // floorbot deck (216 mm): hand-off height
-const COLB=[2,3,4,5], COLX=COLB.map(BAYC);                         // bay columns the floorbots drive up (clear of the workstation and of the pedestrian aisle)
-const STOPZ=[2.22,4.27];                                 // floorbot waits under the middle row (AIRROB 1) or under the bottom row (AIRROB 2)
-const ZU=5.2, ZLW=6.62, XE=12.5, ZCR0=2.75, ZCR1=4.3;                // corridor lanes, east connector, aisle-2 crossing zone
+// hand-over points: one magic carpet each, 410 mm in from the bay's left upright, alternating from bay to bay (route lines on the drawing, map in the spec):
+// bays 1, 3, 5, 7 under the top row (AIRROB 1) and the aisle-2 side of the middle row (AIRROB 2); bays 2, 4, 6 under the aisle-1 side of the middle row and the bottom row
+const COLB=[2,3,4,5], COLX=[6.31,...[3,4,5].map(b=>BAYX0(b)+0.41)];  // bays the floorbots serve here and the route line each one is reached by
+const MATX=b=>BAYX0(b)+0.41, STOPZ=(b,a)=>b%2?[2.20,4.25][a]:[0.75,2.80][a];
+const ZU=5.746, ZLW=6.52, XE=12.44, CRZ=[[0.77,2.18],[2.82,4.23]];   // corridor lanes and east turn as drawn (clear of the pedestrian aisle), the two aisles as crossing zones
 const PILLARS=[5.72,6.75,8.79,10.82,12.86], ZPL=6.12, PED={x0:12.86,x1:15.17,z0:4.56,z1:6.15};   // PED: pedestrian aisle from the right-hand shutter
 // workstation: pick point and ramp foot from the drawing; the ramp has the NINSO station's slope (200 mm over 1.7 m)
-const WS={cx:1.32,cz:6.14,laneU:5.79,laneL:6.49,ramp0:5.02,ramp1:3.32,h:0.2};
+const WS={cx:1.32,cz:6.14,laneU:5.79,laneL:6.49,ramp0:5.02,ramp1:3.40,h:0.2};
 const hgt=(x,z)=>x>WS.ramp0||z<5.44||z>6.9?0:x>WS.ramp1?WS.h*(WS.ramp0-x)/(WS.ramp0-WS.ramp1):WS.h;
 
 /* ---------- renderer, scene, camera ---------- */
@@ -368,7 +372,6 @@ for(const [z,n] of [[0.75,1],[2.81,2]]){box('cab',0.17,0.9,0.47,0.495,1.45,z);bo
  for(let q=0;q<3;q++)box('redc',0.045,0.06,0.04,x-0.07+q*0.07,0.46,z+0.24);box('wsDark',0.12,0.28,0.012,x,0.2,z-0.28);box('steel',0.12,0.03,0.02,x,0.1,z-0.292);box('dark',0.56,0.006,0.6,x,0.003,2.2);box('yellow',0.6,0.003,0.64,x,0.0015,2.2);}
 label('Charging station',0.08,0.8,2.6,'clab');
 hit({title:'Charging station',rows:[['Units','1'],['Position','left end of the middle row, on the low-bay line']],note:'Floorbot charger, as on the drawing. In the simulation the floorbots do not stop to charge.'},0.6,0.6,1.3,0.08,0.3,2.5);
-for(const z of [WS.laneU,WS.laneL]) for(const x of [1.75,2.4,3.05]) box('t2',0.56,0.008,0.56,x,WS.h+0.005,z);
 /* workstation: the same unit as in the NINSO model (ramp, arch, cabinet, monitor, animated operator),
    turned to the left wall. Drawing P250077 fixes the ramp foot and the pick point. */
 const WSN=(()=>{
@@ -515,14 +518,25 @@ function drawMon(s){const g=s.mc.getContext('2d');g.fillStyle='#0c1f4a';g.fillRe
 drawMon(s);
 return {s,place:placeOp,step:dt=>stepOp(s,dt),arrive:b=>{s.cur=b;s.served=null;},done:b=>s.rel===b,leave:()=>{s.n++;s.cur=null;s.rel=null;},left:()=>s.sch&&s.relFor?Math.max(0,s.relT-s.opT)/s.k:0};
 })();
-for(const x of PILLARS){cyl('white',0.05,1.5,x,0.75,ZPL);cyl('black',0.055,0.12,x,1.32,ZPL);cyl('yellow',0.055,0.06,x,1.22,ZPL);cyl('black',0.12,0.02,x,0.01,ZPL);}
-label('Navigation pillars',PILLARS[2],1.75,ZPL,'clab');
-hit({title:'Navigation pillars',rows:[['Units','5'],['Line','down the middle of the corridor']],note:'Markers the floorbots navigate by. They also split the corridor into the lane toward the workstation and the lane back to the racks.'},PILLARS[4]-PILLARS[0]+0.3,1.6,0.3,(PILLARS[0]+PILLARS[4])/2,0.8,ZPL);
-// magic carpets (43 as drawn: type 1 × 16 in the corridor, type 2 × 12 at the workstation and junctions, type 3 × 15 under the racks; placement is mine)
-for(let i=0;i<8;i++){const x=6.2+i*0.88;box('t1',0.6,0.008,0.6,x,0.004,ZU);box('t1',0.6,0.008,0.6,x,0.004,ZLW);}
-for(const x of COLX) box('t2',0.6,0.008,0.6,x,0.005,ZU+0.02); for(const z of [ZU,ZLW])box('t2',0.6,0.008,0.6,XE,0.0045,z);
-for(const x of [...COLX,BAYC(1)]) for(const z of [STOPZ[0],AISLE[1],STOPZ[1]]) box('t3',0.6,0.008,0.6,x,0.004,z);
-hit({title:'Magic carpets',rows:[['Type 1','16'],['Type 2','12'],['Type 3','15']],note:'Floor tiles the floorbots read to find their way. The counts are from the drawing; where each one lies here is my layout.'},10.0,0.05,1.4,9.6,0.02,5.75);
+for(const x of PILLARS){cyl('white',0.0315,0.49,x,0.25,ZPL);cyl('black',0.033,0.016,x,0.5,ZPL);cyl('yellow',0.01,0.06,x,0.3,ZPL);cyl('black',0.06,0.012,x,0.006,ZPL);}   // short white post, black cap and foot, as on the SNT site (the yellow core is hidden inside)
+label('Navigation pillars',PILLARS[2],0.72,ZPL,'clab');
+hit({title:'Navigation pillars',rows:[['Units','5'],['Spacing','1,020 then 3 × 2,040 mm'],['Foot','Ø 120 mm (drawing)'],['Post (est.)','Ø 63 × 500 mm, from site photos']],note:'Short white posts the floorbots find their position by. They also split the corridor into the lane toward the workstation and the lane back to the racks.'},PILLARS[4]-PILLARS[0]+0.3,0.55,0.2,(PILLARS[0]+PILLARS[4])/2,0.27,ZPL);
+// magic carpets: black PVC, 600 × 600 × 3 mm with interlocking edges, a centre cross and a direction mark. One at each hand-over point and at the charger
+// (15, the drawing's type 3), and 2 × 4 on the workstation deck. None in the corridor: there the floorbots steer by the pillars.
+{const S=512,t=16,m=ctex(S,S,(g)=>{g.clearRect(0,0,S,S);g.fillStyle='#232425';g.fillRect(t,t,S-2*t,S-2*t);
+    const n=9,p=(S-2*t)/n;for(let i=0;i<n;i++){const c=t+p*(i+0.5),w=p*0.3,v=p*0.4;for(let k=0;k<4;k++){g.save();g.translate(S/2,S/2);g.rotate(k*Math.PI/2);g.translate(-S/2,-S/2);g.beginPath();g.moveTo(c-w,t+1);g.lineTo(c-v,1);g.lineTo(c+v,1);g.lineTo(c+w,t+1);g.fill();g.restore();}}
+    for(let i=0;i<5200;i++){g.fillStyle=Math.random()<.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.16)';g.fillRect(t+Math.random()*(S-2*t-2),t+Math.random()*(S-2*t-2),2,2);}
+    g.strokeStyle='rgba(8,8,9,.55)';g.lineWidth=3;g.strokeRect(t+5,t+5,S-2*t-10,S-2*t-10);
+    g.strokeStyle='#85898c';g.lineWidth=5;g.beginPath();g.moveTo(S/2-52,S/2);g.lineTo(S/2+52,S/2);g.moveTo(S/2,S/2-52);g.lineTo(S/2,S/2+52);g.stroke();
+    g.fillStyle='#85898c';g.beginPath();g.moveTo(S/2,t+22);g.lineTo(S/2-10,t+40);g.lineTo(S/2+10,t+40);g.fill();});
+  const mat=new THREE.MeshStandardMaterial({map:m,alphaTest:0.5,roughness:.86,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),P=[];
+  const lay=(x,y,z,yaw=0,sl=0)=>{const g=new THREE.PlaneGeometry(0.64,0.64);g.rotateX(-Math.PI/2);g.rotateY(yaw);g.rotateZ(sl);g.translate(x,y,z);P.push(g);};
+  for(let b=0;b<NB;b++)for(const a of [0,1])lay(MATX(b),0.0035,STOPZ(b,a),b%2?0:Math.PI);
+  lay(0.08,0.0095,2.2,Math.PI);                                       // in front of the charger, on its docking plate
+  const sl=-Math.atan2(WS.h,WS.ramp0-WS.ramp1); for(const z of [WS.laneU,WS.laneL])for(const x of [1.48,2.28,3.07,3.87])lay(x,hgt(x,z)+0.006,z,Math.PI/2,x>WS.ramp1?sl:0);
+  const o=new THREE.Mesh(mergeGeometries(P),mat);o.receiveShadow=true;scene.add(o);
+  const nf={rows:[['Under the racks','14, one per hand-over point'],['At the charger','1'],['On the workstation','2 × 4'],['Size','600 × 600 × 3 mm'],['Material','black PVC, RFID inside']],title:'Magic carpets',note:'The floorbot reads the carpet to stop exactly where a tote changes hands. In the open corridor there are none; it steers by the pillars there.'};
+  for(let b=0;b<NB;b++)for(const a of [0,1])hit(nf,0.64,0.03,0.64,MATX(b),0.015,STOPZ(b,a));}
 /* ---------- merge static geometry ---------- */
 const cutG=new THREE.Group(); scene.add(cutG);
 for(const k in B){const [mat,grp]=k.split('|');const m=new THREE.Mesh(mergeGeometries(B[k].some(g=>!g.index)?B[k].map(g=>g.index?g.toNonIndexed():g):B[k]),M[mat]);K.ao(k,m);m.castShadow=!mat.startsWith('t')&&mat!=='acrylic'&&mat!=='led';m.receiveShadow=true;(grp?cutG:scene).add(m);}
@@ -575,7 +589,7 @@ const ARMB=partSet((add,bx,cy)=>{bx('black',0.075,0.045,0.095,0,-0.036,0);bx('bl
 const ARMP=partSet((add,bx,cy)=>{bx('sil',0.012,0.25,0.034,0,0.125,-0.012,-0.06,0,0);bx('sil',0.012,0.25,0.012,0.022,0.115,-0.012,-0.06,0,0);});      // post
 const ARMH=partSet((add,bx,cy)=>{cy('white',0.032,0.022,0,0,-0.004,0,0,Math.PI/2);cy('sil',0.018,0.03,0,0,-0.004,0,0,Math.PI/2);bx('black',0.034,0.034,0.03,0,-0.045,0.004);cy('black',0.017,0.022,0,-0.045,0.028,Math.PI/2,0,0);cy('white',0.022,0.008,0,-0.045,0.043,Math.PI/2,0,0);}); // head with the suction cup, facing +z
 const addSet=(S,par)=>{for(const k in S){const m=mkMesh(S[k],AMAT[k],0,0,0,par);m.receiveShadow=true;}};
-const VX=1.2, VY=0.6, CONV=2.5, VARM=1.2, TARM=0.3;                       // AIRROB travel, climb (m/s), one belt transfer (s), arm slide (m/s) and arm raise or lower (s); estimates
+const VX=2.0, AX=1.0, VY=0.8, AY=0.8, CONV=2.5, VARM=1.2, TARM=0.3;        // AIRROB travel and climb: speed and acceleration from the spec; belt transfer (s), arm slide (m/s) and arm raise or lower (s): estimates
 const AR=[0,1].map(a=>{
   const A={a,x:BAYC(3+a),y:3.0,tx:0,ty:0,jobs:[],job:null,step:'',t:0,tote:null,moves:0,name:'AIRROB '+(a+1),arm:{q:1,z:-ARMO,up:1},need:1};
   const mast=new THREE.Group(); scene.add(mast); A.mast=mast; addSet(MASTG,mast);
@@ -678,10 +692,10 @@ K.dress(HIDE_OLD); K.unseed();
    the stop of the AIRROB it is assigned to → the AIRROB takes its tote (if any), stores it, fetches the next tote and conveys it onto
    the floorbot → back down the column → the upper lane → up the workstation ramp (pick) → the lower lane with the tote for storage.
    At the workstation the floorbot climbs the ramp, turns its tote toward the operator and leaves when the operator presses the button.
-   Only one floorbot is in a column at a time. Floorbots for AIRROB 1 cross aisle 2 only when AIRROB 2 is clear of their column. */
+   Only one floorbot is in a column at a time. A floorbot crosses an aisle only when that aisle's AIRROB is clear of its column. */
 let simT=0, playing=true, simSpeed=1, pickTime=10, picked=0, pickLog=[], follow=null, fly=null, selObj=null, shown='';
 const colRes=new Array(COLX.length).fill(null);
-const BV=1.0, BVR=0.6, SAFE=0.72;
+const BV=1.5, BA=1.5, BVR=1.0, SAFE=0.72;                             // floorbot speed and acceleration from the spec; slower under the racks (estimate)
 function setPath(b,pts,onDone,why){b.path=pts.map(p=>p.slice());b.onDone=onDone;b.state='drive';if(why)b.why=why;}
 function toEast(b){setPath(b,[[Math.max(b.x,XE-1.3),ZLW]],()=>chooseColumn(b),b.tote?'Bringing '+toteName(b.tote.userData.t)+' back':'Heading to the racks');}
 function chooseColumn(b){
@@ -689,53 +703,58 @@ function chooseColumn(b){
   if(!free.length){b.state='hold';b.why='Waiting for a free bay column';return;}
   const a=AR[0].jobs.length+(AR[0].job?1:0)<=AR[1].jobs.length+(AR[1].job?1:0)?0:1;
   const ci=pick(free); colRes[ci]=b; b.col=ci; b.a=a;
-  const job={bot:b,x:COLX[ci],inTote:!!b.tote}; AR[a].jobs.push(job); b.job=job;
-  setPath(b,[[XE,ZLW],[XE,ZU],[COLX[ci],ZU],[COLX[ci],STOPZ[a]]],()=>{b.state='atStop';b.why='Waiting for '+AR[a].name;},'To bay column '+(COLB[ci]+1)+' for '+AR[a].name);
+  const bay=COLB[ci],zs=STOPZ(bay,a),sd=zs<AISLE[a]?-1:1,xs=MATX(bay);   // sd -1: the stop is on the far side of the AIRROB's own aisle
+  const job={bot:b,x:xs,sd,xw:sd<0?xs-1.1:xs,inTote:!!b.tote}; AR[a].jobs.push(job); b.job=job;
+  setPath(b,[[XE,ZLW],[XE,ZU],[COLX[ci],ZU],[COLX[ci],zs],[xs,zs]],()=>{b.state='turn';b.yawT=sd<0?-Math.PI/2:Math.PI/2;b.why='Waiting for '+AR[a].name;},'To bay column '+(COLB[ci]+1)+' for '+AR[a].name);
 }
 function leaveColumn(b){
   const ci=b.col;
-  setPath(b,[[COLX[ci],ZU]],()=>{colRes[ci]=null;b.col=-1;toStation(b);},'Taking '+toteName(b.tote.userData.t)+' to the workstation');
+  setPath(b,[[COLX[ci],b.z],[COLX[ci],ZU]],()=>{colRes[ci]=null;b.col=-1;toStation(b);},'Taking '+toteName(b.tote.userData.t)+' to the workstation');
 }
-function toStation(b){setPath(b,[[5.6,ZU],[5.25,WS.laneU],[WS.cx,WS.laneU],[WS.cx,WS.cz]],()=>{b.state='pick';b.why='At the pick point';WSN.arrive(b);},b.why);}
-function afterPick(b){WSN.leave();picked++;pickLog.push(simT);setPath(b,[[WS.cx,WS.laneL],[5.25,WS.laneL],[5.6,ZLW]],()=>toEast(b),'Returning '+toteName(b.tote.userData.t)+' for storage');}
+function toStation(b){setPath(b,[[5.25,WS.laneU],[WS.cx,WS.laneU],[WS.cx,WS.cz]],()=>{b.state='pick';b.why='At the pick point';WSN.arrive(b);},b.why);}
+function afterPick(b){WSN.leave();picked++;pickLog.push(simT);setPath(b,[[WS.cx,WS.laneL],[5.25,ZLW]],()=>toEast(b),'Returning '+toteName(b.tote.userData.t)+' for storage');}
 BOTS.forEach(toEast);
 
 // ---- traffic: keep a safe gap to the floorbot ahead; columns are exclusive; lane floorbots have priority over those leaving a column
 function inColumn(b){return b.z<ZU-0.15&&b.x<XE-0.3;}
-const YL=4.50;                                                        // yield line where a column meets the lane: wait before it, commit after it
+const YL=4.95;                                                        // yield line where a column meets the lane: wait before it, commit after it
 function mergeBlocked(b,uz,nz){if(b.col<0||uz<=0||b.z>YL+1e-6||nz<=YL)return null;
   for(const o of BOTS){if(o!==b&&b.x>11&&o.x>XE-0.4&&o.z>ZU-0.1&&o.z<GZ-0.02)return o;if(o===b||inColumn(o)||o.state==='hold'||(o.waiting&&o.x>XE-0.1))continue;const rx=o.x-b.x;if(Math.abs(o.z-ZU)<0.45&&rx>-0.62&&rx<1.5)return o;}return null;}
-const GZ=6.02;                                                        // before the top corner: wait here while one is coming out of, or turning into, the last column
+const GZ=6.48;                                                        // before the top corner: wait here while one is coming out of, or turning into, the last column
 function cornerBlocked(b,uz,nz){return b.x>XE-0.1&&uz<0&&b.z>=GZ-1e-6&&nz<GZ?BOTS.find(o=>o!==b&&o.x>11&&o.x<12.3&&o.z>YL+1e-6&&o.z<ZU+0.35):null;}
 function blocked(b,dx,dz){
   for(const o of BOTS){if(o===b)continue;const rx=o.x-b.x,rz=o.z-b.z,d=Math.hypot(rx,rz);if(d>1.3)continue;
     if(!inColumn(b)&&inColumn(o)&&o.z<YL)continue;                     // lane traffic ignores floorbots still behind the yield line of a column
+    const pz=b.path[0][1]; if(b.x>5.4&&(pz<ZU+0.05&&b.z<ZU+0.05&&o.z>GZ-0.05||pz>GZ&&b.z>GZ&&o.z<ZU+0.05))continue;   // the other corridor lane, 770 mm away
     const ahead=(rx*dx+rz*dz)/(d||1);if(ahead>0.25&&(d<SAFE||d<SAFE+0.14&&Math.abs(rx*dz-rz*dx)<0.6))return o;   // a little more room behind one that is turning in the way
   }
   return null;
 }
-const A2hits=(ax,ay,x)=>Math.abs(ax-x)<0.78;                         // one of AIRROB 2's two masts, or its tray, is in the column
-function crossBlocked(b,nz){                                         // an AIRROB 1 floorbot about to cross aisle 2 while AIRROB 2 is in the way
-  if(b.a!==0)return false; const inZ=z=>z>ZCR0&&z<ZCR1; if(inZ(b.z)||!inZ(nz))return false;
-  return A2hits(AR[1].x,AR[1].y,b.x);}
+const ARhits=(ax,x)=>Math.abs(ax-x)<0.78;                              // one of the AIRROB's two masts, or its tray, is in the way
+const inZone=(k,z)=>z>CRZ[k][0]&&z<CRZ[k][1];
+function crossBlocked(b,nz){                                         // a floorbot about to drive across an aisle while that aisle's AIRROB is in the way
+  for(const k of [0,1]) if(!inZone(k,b.z)&&inZone(k,nz)&&ARhits(AR[k].x,b.x))return AR[k];
+  return null;}
 function stepBot(b,dt){
   if(b.state==='pick'){if(WSN.done(b))afterPick(b);return;}
   if(b.state==='hold'){chooseColumn(b);return;}
+  if(b.state==='turn'){const df=Math.atan2(Math.sin(b.yawT-b.yaw),Math.cos(b.yawT-b.yaw));b.yaw+=Math.sign(df)*Math.min(Math.abs(df),dt*2.4);if(Math.abs(df)<1e-3)b.state='atStop';return;}   // tray front to the aisle
   if(b.state!=='drive')return;
+  b.arBlock=null;
   if(!b.path.length){const f=b.onDone;b.onDone=null;b.state='idle';if(f)f();return;}
   const [tx,tz]=b.path[0], dx=tx-b.x, dz=tz-b.z, d=Math.hypot(dx,dz);
   if(d<1e-3){b.path.shift();return;}
   const ux=dx/d, uz=dz/d, want=Math.atan2(-uz,ux);
   let diff=((want-b.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
   if(Math.abs(Math.abs(diff)-Math.PI)<0.2&&(inColumn(b)||b.z<ZU+0.05))b.rev=true; else if(Math.abs(diff)>0.02)b.rev=false;
-  if(!b.rev&&Math.abs(diff)>0.02){const s=Math.sign(diff)*Math.min(Math.abs(diff),dt*3.2);b.yaw+=s;if(Math.abs(diff)>0.5)return;}
-  const v=(b.z<4.6?BVR:BV), stepL=Math.min(d,v*dt), nz=b.z+uz*stepL;
-  if(crossBlocked(b,nz)){b.waiting=true;b.blockBy=null;return;}
+  if(!b.rev&&Math.abs(diff)>0.02){const s=Math.sign(diff)*Math.min(Math.abs(diff),dt*3.2);b.yaw+=s;if(Math.abs(diff)>0.5){b.v=0;return;}}
+  const v=Math.min(b.z<4.6?BVR:BV,(b.v||0)+BA*dt,Math.sqrt(2*BA*d)+0.04), stepL=Math.min(d,v*dt), nz=b.z+uz*stepL;
+  b.arBlock=crossBlocked(b,nz); if(b.arBlock){b.waiting=true;b.blockBy=null;b.v=0;return;}
   const o=blocked(b,ux,uz)||mergeBlocked(b,uz,nz)||cornerBlocked(b,uz,nz);
   // wait for the floorbot in the way; only a true standoff (each waiting for the other) is broken, by letting the lower number go first
-  if(o&&!(o.blockBy===b&&o.waiting&&b.i<o.i&&(b.blockT+=dt)>1)){if(b.blockBy!==o)b.blockT=0;b.blockBy=o;b.waiting=true;return;}
+  if(o&&!(o.blockBy===b&&o.waiting&&b.i<o.i&&(b.blockT+=dt)>1)){if(b.blockBy!==o)b.blockT=0;b.blockBy=o;b.waiting=true;b.v=0;return;}
   b.blockBy=null; b.blockT=0; b.waiting=false;
-  b.x+=ux*stepL; b.z=nz; if(stepL>=d)b.path.shift();
+  b.v=v; b.x+=ux*stepL; b.z=nz; if(stepL>=d){b.path.shift();if(b.path.length){const q=b.path[0],l=Math.hypot(q[0]-b.x,q[1]-b.z)||1;if(((q[0]-b.x)*ux+(q[1]-b.z)*uz)/l<0.98)b.v=0;}}
 }
 
 // ---- AIRROB jobs
@@ -749,27 +768,29 @@ function trayPos(A){return V(A.x,A.y+TH/2,AISLE[A.a]);}
 function nextStep(A){
   const j=A.job;
   switch(A.phase){
-    case 0: A.phase=1; A.need=1; goAR(A,j.x,YB); break;                                                          // to the floorbot's column, tray low
-    case 1: if(j.bot.state!=='atStop'){A.step='wait';A.why='Waiting for '+j.bot.name;return;} A.phase=2;
+    case 0: A.phase=1; A.need=j.sd; goAR(A,j.xw,j.sd<0?1.2:YB); break;                                          // to the floorbot's stop, or beside it while the floorbot still has to cross this aisle
+    case 1: if(j.bot.state!=='atStop'){A.step='wait';A.why='Waiting for '+j.bot.name;return;} if(j.sd<0&&!j.there){j.there=1;goAR(A,j.x,YB);return;} A.phase=2;
       if(j.inTote&&j.bot.tote){const m=j.bot.tote;j.bot.tote=null;const w=m.getWorldPosition(V(0,0,0));j.bot.g.remove(m);A.step='conv';A.why='Taking '+toteName(m.userData.t)+' from '+j.bot.name;
-        convey(A,1,true,m,w,trayPos(A),()=>{A.tote=m;nextStep(A);});return;} nextStep(A);return;
+        convey(A,j.sd,true,m,w,trayPos(A),()=>{A.tote=m;nextStep(A);});return;} nextStep(A);return;
     case 2: A.phase=3; if(A.tote){const c=freeCell(A);c.res=true;A.dest=c;A.need=side(A,c);A.why='Storing '+toteName(A.tote.userData.t);goAR(A,c.x,c.y-TH/2);} else nextStep(A); break;
     case 3: A.phase=4; if(A.tote){const c=A.dest,m=A.tote;A.tote=null;A.step='conv';convey(A,side(A,c),false,m,trayPos(A),V(c.x,c.y,c.z),()=>{c.tote=m.userData.t;c.res=false;TOTES[c.tote].cell=c.i;scene.remove(m);drawCell(c);occ++;A.moves++;nextStep(A);});return;} nextStep(A);return;
     case 4: {A.phase=5; const c=fullCell(A); c.res=true; A.src=c; A.need=side(A,c); A.why='Fetching '+toteName(c.tote)+' from '+cellName(c); goAR(A,c.x,c.y-TH/2); break;}
     case 5: {A.phase=6; const c=A.src, m=mkTote(c.tote); c.tote=-1; drawCell(c); occ--; A.step='conv';
       convey(A,side(A,c),true,m,V(c.x,c.y,c.z),trayPos(A),()=>{c.res=false;A.tote=m;m.userData.from=cellName(c);A.moves++;nextStep(A);}); return;}
-    case 6: A.phase=7; A.need=1; A.why='Bringing '+toteName(A.tote.userData.t)+' to '+j.bot.name; goAR(A,j.x,YB); break;
+    case 6: A.phase=7; A.need=j.sd; A.why='Bringing '+toteName(A.tote.userData.t)+' to '+j.bot.name; goAR(A,j.x,YB); break;
     case 7: {A.phase=8; const m=A.tote; A.tote=null; A.step='conv'; const b=j.bot; const to=V(b.x,YB+TH/2,b.z);
-      convey(A,1,false,m,trayPos(A),to,()=>{giveTote(b,m);b.job=null;b.trips++;leaveColumn(b);A.job=null;A.step='';nextStep(A);}); return;}
+      convey(A,j.sd,false,m,trayPos(A),to,()=>{giveTote(b,m);b.job=null;b.trips++;leaveColumn(b);A.job=null;A.step='';nextStep(A);}); return;}
     default: A.job=null; A.step='';
   }
 }
 function stepAR(A,dt){
-  if(!A.job){if(A.jobs.length){A.job=A.jobs.shift();A.phase=0;nextStep(A);} else {A.why='Idle';if(A.a===1){const b=BOTS.find(b=>b.a===0&&b.waiting&&!b.blockBy&&A2hits(A.x,A.y,b.x));if(b){A.why='Making way for '+b.name;A.tx=clamp(b.x+(b.x>XRK/2?-1.1:1.1),XL+0.6,XRK-0.6);A.x+=Math.sign(A.tx-A.x)*Math.min(Math.abs(A.tx-A.x),VX*dt);placeAR(A);}}return;}}
+  if(!A.job){if(A.jobs.length){A.job=A.jobs.shift();A.phase=0;nextStep(A);} else {A.why='Idle';{const b=BOTS.find(b=>b.arBlock===A);if(b){A.why='Making way for '+b.name;A.tx=clamp(b.x+(b.x>XRK/2?-1.1:1.1),XL+0.6,XRK-0.6);A.x+=Math.sign(A.tx-A.x)*Math.min(Math.abs(A.tx-A.x),VX*dt);placeAR(A);}}return;}}
   if(A.step==='wait'){nextStep(A);return;}
   if(A.step==='move'){ stepArm(A,dt,A.need,A.tote?-A.need*ARMO:A.need*0.33);
-    const dx=A.tx-A.x, dy=A.ty-A.y; let nx=A.x+Math.sign(dx)*Math.min(Math.abs(dx),VX*dt), ny=A.y+Math.sign(dy)*Math.min(Math.abs(dy),VY*dt);
-    if(A.a===1){for(const b of BOTS){if(b.a===0&&b.z>ZCR0&&b.z<ZCR1&&A2hits(nx,ny,b.x)&&!A2hits(A.x,A.y,b.x)){nx=A.x;ny=A.y;A.why='Waiting for '+b.name+' to cross the aisle';}}}
+    const ax=(p,t,v,vm,ac)=>{const d=t-p,w=Math.sign(d)*Math.min(vm,Math.sqrt(2*ac*Math.abs(d))*0.96+0.01);v+=clamp(w-v,-ac*1.3*dt,ac*dt*1.3);if(Math.abs(d)<=Math.abs(v)*dt+1e-4&&Math.abs(v)<0.2)return [t,0];return [p+v*dt,v];};
+    let [nx,vx]=ax(A.x,A.tx,A.vx||0,VX,AX),[ny,vy]=ax(A.y,A.ty,A.vy||0,VY,AY);
+    for(const b of BOTS) if(inZone(A.a,b.z)&&ARhits(nx,b.x)&&Math.abs(nx-b.x)<Math.abs(A.x-b.x)){nx=A.x;vx=0;}   // let a floorbot finish crossing the aisle
+    A.vx=vx;A.vy=vy;
     A.x=nx;A.y=ny; if(Math.abs(A.tx-A.x)<1e-4&&Math.abs(A.ty-A.y)<1e-4){A.step='';nextStep(A);}
   }
   placeAR(A);
@@ -821,7 +842,7 @@ const VIEWS={
 };
 function flyTo(pos,tgt,dur=1.1,fov=45){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos.clone(),t1:tgt.clone(),f0:camera.fov,f1:fov,t:0,dur};}
 controls.addEventListener('start',()=>{fly=null;});
-function clearChips(){document.querySelectorAll('#views button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');});}
+function clearChips(){document.querySelectorAll('#views button[data-v]').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');});}
 function setFollow(b){for(const o of BOTS)o.el.classList.remove('focus');for(const A of AR)A.tag.element.classList.remove('focus');follow=b;if(b){(b.el||b.tag.element).classList.add('focus');}}
 function followPos(f){return f.g?f.g.position.clone().setY(0.4):V(f.x,f.y+0.1,AISLE[f.a]);}
 function flyNear(f){const P=followPos(f);if(f.g)flyTo(V(P.x-1.1,P.y+2.1,P.z+2.7),P,0.9);else flyTo(V(P.x+1.95,P.y+0.95,P.z+0.13),P,1.0);}   // an AIRROB is followed from inside its aisle
@@ -849,7 +870,7 @@ function renderInfo(){
   else if(i.kind==='ar'){const A=i.A;title=A.name;rows=[['Aisle',String(A.a+1)],['Serves','the '+FACES[A.a*2].name+' and the '+FACES[A.a*2+1].name+' (864 cells)'],['Tracks','3 rails along the rack face'],['Now',A.why||'Idle'],['Moves',fmt(A.moves)],['Floorbots waiting',String(A.jobs.length)],['Speed (est.)',VX+' m/s along, '+VY+' m/s up']];
     note='Standard AIRROB: two masts run together on three rails along the rack face and carry the tray to any level. A small arm between the two belts pulls a tote onto the tray and pushes it into a cell or onto a floorbot under the rack.';key=A.name+A.why+A.moves+A.jobs.length;}
   else if(i.kind==='bot'){const b=i.bot;title=b.name;rows=[['Now',b.waiting?'Waiting for the way to clear':b.why],['Carrying',b.tote?toteName(b.tote.userData.t):'nothing'],['Round trips',String(b.trips)],['Size','588 × 507 × 216 mm']];
-    note='The floorbot drives on the magic carpets, under the racks to its AIRROB and out to the workstation. Its tray, with a guide down each side, takes the tote from the AIRROB over the front.';key=b.name+b.why+b.waiting+(b.tote?1:0)+b.trips;}
+    note='The floorbot drives under the racks, stops on a magic carpet for its AIRROB, and takes the tote out to the workstation. Its tray, with a guide down each side, takes the tote from the AIRROB over the front.';key=b.name+b.why+b.waiting+(b.tote?1:0)+b.trips;}
   else {title=i.title;rows=i.rows;note=i.note;key=title;}
   if(key===shown) return; shown=key;
   infoEl.innerHTML=`<div class="ih"><h2>${title}</h2><button id="ix" aria-label="Close details">×</button></div><dl class="kv">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${note?`<p class="note">${note}</p>`:''}`;
@@ -867,13 +888,18 @@ const rlist=$('#rlist'), ROBS=[...AR,...BOTS];
 rlist.innerHTML=ROBS.map((r,k)=>`<li><button data-k="${k}" aria-label="Follow ${r.name}"><i></i><b>${r.name}</b><span></span></button></li>`).join('');
 ROBS.forEach((r,k)=>{const li=rlist.children[k];r.dot=li.querySelector('i');r.txt=li.querySelector('span');});
 rlist.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=ROBS[+b.dataset.k];clearChips();setFollow(r);flyNear(r);});
-document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+document.querySelectorAll('#views button[data-v]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
 const LC=labelR.domElement.classList;
 function applyDims(){const on=$('#cDim').checked;dimG.visible=on;LC.toggle('no-dims',!on);}
 function applyCut(){const on=$('#cCut').checked;for(const m of rowMeshes[2])m.visible=!on;ROWHIT[2].userData.off=on;}
 $('#cDim').addEventListener('change',()=>{autoDim=false;applyDims();}); $('#cCut').addEventListener('change',applyCut);
 $('#cLab').addEventListener('change',e=>LC.toggle('no-labs',!e.target.checked));
 $('#cTag').addEventListener('change',e=>LC.toggle('no-tags',!e.target.checked));
+// names and tags are hidden until asked for: the button, the L key, or the two boxes in the panel
+function syncLab(){const on=$('#cLab').checked||$('#cTag').checked,b=$('#labBtn');LC.toggle('no-labs',!$('#cLab').checked);LC.toggle('no-tags',!$('#cTag').checked);b.textContent=on?'Hide names':'Show names';b.setAttribute('aria-pressed',String(on));}
+function toggleLabs(){$('#cLab').checked=$('#cTag').checked=!($('#cLab').checked||$('#cTag').checked);syncLab();}
+$('#cLab').addEventListener('change',syncLab);$('#cTag').addEventListener('change',syncLab);$('#labBtn').addEventListener('click',toggleLabs);syncLab();
+addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!e.ctrlKey&&!e.metaKey&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))toggleLabs();});
 $('#cShd').addEventListener('change',e=>{sun.castShadow=e.target.checked;});
 function setPlay(on){playing=on;$('#play').textContent=on?'Pause':'Play';}
 $('#play').addEventListener('click',()=>setPlay(!playing));

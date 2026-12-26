@@ -58,7 +58,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
 .views{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:3px;scrollbar-width:none}
 .views button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .views button.on{background:var(--g);border-color:var(--g);color:#fff}
-.views .labbtn{margin-left:8px;border-style:dashed}.views .labbtn.on{background:#2b2f33;border-color:#2b2f33;border-style:solid}
+.views{scroll-padding-left:122px}.views .labbtn{order:-1;position:sticky;left:0;z-index:2;margin-left:0;border:1px dashed #6d756f;background:#fff}.views .labbtn[aria-pressed=true]{background:#2b2f33;border:1px solid #2b2f33;color:#fff}
 .hint{position:fixed;left:12px;bottom:12px;max-width:calc(100% - 370px);background:var(--panel);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--mute);box-shadow:0 1px 6px rgba(0,0,0,.12);transition:opacity .6s}
 .hint.fade{opacity:0;pointer-events:none}
 </style>
@@ -86,7 +86,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
     <button data-v="aisle" aria-pressed="false">AirRob aisle</button>
     <button data-v="side" aria-pressed="false">Rack end</button>
     <button data-v="follow" aria-pressed="false">Follow a floorbot</button>
-    <button id="labBtn" class="labbtn" aria-pressed="false" title="Hide or show all names and tags (L)">Hide names</button>
+    <button id="labBtn" class="labbtn" aria-pressed="false" title="Show or hide all names and tags (L)">Show names</button>
   </nav>
 </header>
 <div class="hint" id="hint">Drag to rotate · Right-drag or two fingers to pan · Scroll or pinch to zoom · Click an AirRob, floorbot, rack or station for details</div>
@@ -243,7 +243,6 @@ body.pclosed .hint{max-width:calc(100% - 24px)}
   .ttl h1{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .views{flex-wrap:nowrap;overflow-x:auto;width:100%;padding:3px 28px 3px 3px;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
   .views button{min-height:40px;padding:0 13px;scroll-snap-align:start}
-  .views .labbtn{margin-left:0}
   #panel{max-height:74vh;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -6px 26px rgba(0,0,0,.2)}
   .grip{display:block;width:100%;height:20px;border:0;background:none;padding:0;cursor:pointer;position:relative}
   .grip::after{content:"";position:absolute;left:50%;top:8px;width:42px;height:5px;margin-left:-21px;border-radius:3px;background:var(--line)}
@@ -2417,7 +2416,7 @@ $('#cLab').addEventListener('change',e=>LC.toggle('no-labs',!e.target.checked));
 $('#cTag').addEventListener('change',e=>{LC.toggle('no-tags',!e.target.checked);syncLab();});
 $('#cLab').addEventListener('change',syncLab);
 // One button hides every name and tag on the model (key L does the same).
-function syncLab(){const off=LC.contains('no-labs')&&LC.contains('no-tags'),b=$('#labBtn');b.textContent=off?'Show names':'Hide names';b.classList.toggle('on',off);b.setAttribute('aria-pressed',String(off));}
+function syncLab(){const off=LC.contains('no-labs')&&LC.contains('no-tags'),b=$('#labBtn');b.textContent=off?'Show names':'Hide names';b.setAttribute('aria-pressed',String(!off));}
 LC.add('no-labs','no-tags');$('#cLab').checked=false;if($('#cTag'))$('#cTag').checked=false;syncLab();// names hidden by default
 function toggleLabs(){if(tour)return;const off=!(LC.contains('no-labs')&&LC.contains('no-tags'));LC.toggle('no-labs',off);LC.toggle('no-tags',off);$('#cLab').checked=!off;$('#cTag').checked=!off;syncLab();}
 $('#labBtn').addEventListener('click',toggleLabs);

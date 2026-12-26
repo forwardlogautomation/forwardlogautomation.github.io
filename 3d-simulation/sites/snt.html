@@ -59,6 +59,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
 .views{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:3px;scrollbar-width:none}
 .views button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .views button.on{background:var(--g);border-color:var(--g);color:#fff}
+.views .labbtn{order:-1;position:sticky;left:0;z-index:2;margin-left:0;border:1px dashed #6d756f;background:#fff}.views .labbtn[aria-pressed=true]{background:#2b2f33;border:1px solid #2b2f33;color:#fff}
 .hint{position:fixed;left:12px;bottom:12px;max-width:calc(100% - 370px);background:var(--panel);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--mute);box-shadow:0 1px 6px rgba(0,0,0,.12);transition:opacity .6s}
 .hint.fade{opacity:0;pointer-events:none}
 </style>
@@ -77,6 +78,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
     <button data-v="airrob" aria-pressed="false">AIRROB</button>
     <button data-v="aisle" aria-pressed="false">Ride an AIRROB</button>
     <button data-v="follow" aria-pressed="false">Follow a Tsort robot</button>
+    <button id="labBtn" class="labbtn" aria-pressed="false" title="Show or hide all names and tags (L)">Show names</button>
   </nav>
 </header>
 <div class="hint" id="hint">Drag to rotate · Right-drag or two fingers to pan · Scroll or pinch to zoom · Click a part for details, double-click to zoom to it</div>
@@ -180,9 +182,9 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
     <section class="sec">
       <h2>Show</h2>
       <div class="tg">
-        <label><input type="checkbox" id="cLab" checked>Labels</label>
+        <label><input type="checkbox" id="cLab">Labels</label>
         <label><input type="checkbox" id="cDim">Dimensions (mm)</label>
-        <label><input type="checkbox" id="cTag" checked>Robot tags</label>
+        <label><input type="checkbox" id="cTag">Robot tags</label>
         <label><input type="checkbox" id="cShd" checked>Shadows</label>
         <label class="wide"><input type="checkbox" id="cRack" checked>Pallet racking</label>
       </div>
@@ -1223,7 +1225,7 @@ const VIEWS={
 };
 function flyTo(pos,tgt,dur=1.1,fov=45){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos.clone(),t1:tgt.clone(),f0:camera.fov,f1:fov,t:0,dur};}
 controls.addEventListener('start',()=>{fly=null;});
-function clearChips(){document.querySelectorAll('#views button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');});}
+function clearChips(){document.querySelectorAll('#views button[data-v]').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');});}
 const FOLLOWABLE=()=>[...AR,...BOTS,...TR];
 function setFollow(f){for(const o of FOLLOWABLE())(o.el||o.tag.element).classList.remove('focus');follow=f;if(f)(f.el||f.tag.element).classList.add('focus');}
 function followPos(f){if(f.g)return f.g.getWorldPosition(V(0,0,0)).setY(TR.includes(f)?TS.h+0.3:0.4);return W2(f.x,AISLE[f.a],f.y+0.1);}
@@ -1281,12 +1283,17 @@ const rlist=$('#rlist'), ROBS=[...AR,...BOTS];
 rlist.innerHTML=ROBS.map((r,k)=>`<li><button data-k="${k}" aria-label="Follow ${r.name}"><i></i><b>${r.name}</b><span></span></button></li>`).join('');
 ROBS.forEach((r,k)=>{const li=rlist.children[k];r.dot=li.querySelector('i');r.txt=li.querySelector('span');});
 rlist.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=ROBS[+b.dataset.k];clearChips();setFollow(r);flyNear(r);});
-document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+document.querySelectorAll('#views button[data-v]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
 const LC=labelR.domElement.classList;
 function applyDims(){const on=$('#cDim').checked;dimG.visible=on;LC.toggle('no-dims',!on);}
 $('#cDim').addEventListener('change',()=>{autoDim=false;applyDims();});
 $('#cLab').addEventListener('change',e=>LC.toggle('no-labs',!e.target.checked));
 $('#cTag').addEventListener('change',e=>LC.toggle('no-tags',!e.target.checked));
+// names and tags are hidden until asked for: the button, the L key, or the two boxes in the panel
+function syncLab(){const on=$('#cLab').checked||$('#cTag').checked,b=$('#labBtn');LC.toggle('no-labs',!$('#cLab').checked);LC.toggle('no-tags',!$('#cTag').checked);b.textContent=on?'Hide names':'Show names';b.setAttribute('aria-pressed',String(on));}
+function toggleLabs(){$('#cLab').checked=$('#cTag').checked=!($('#cLab').checked||$('#cTag').checked);syncLab();}
+$('#cLab').addEventListener('change',syncLab);$('#cTag').addEventListener('change',syncLab);$('#labBtn').addEventListener('click',toggleLabs);syncLab();
+addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!e.ctrlKey&&!e.metaKey&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))toggleLabs();});
 $('#cShd').addEventListener('change',e=>{sun.castShadow=e.target.checked;});
 $('#cRack').addEventListener('change',e=>{RG.visible=e.target.checked;});
 let playing=true, simSpeed=1, simT=0;

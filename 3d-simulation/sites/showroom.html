@@ -41,7 +41,7 @@ button,input,select{font:inherit;color:inherit}
 .row{display:flex;gap:6px;flex-wrap:wrap}
 .views{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:3px;scrollbar-width:none}
 .views button,.tools button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.views button.on,.tools button.on{background:var(--g);border-color:var(--g);color:#fff}
+.views button.on,.tools button.on{background:var(--g);border-color:var(--g);color:#fff}.views .labbtn{order:-1;position:sticky;left:0;z-index:2;margin-left:0;border:1px dashed #6d756f;background:#fff}.views .labbtn[aria-pressed=true]{background:#2b2f33;border:1px solid #2b2f33;color:#fff}
 .tools{display:flex;gap:6px;padding:0 3px}
 .tools button:disabled{color:var(--mute);background:var(--gs);box-shadow:none;cursor:default}
 .hint{position:fixed;left:12px;bottom:12px;max-width:calc(100% - 380px);background:var(--panel);border-radius:14px;padding:8px 14px;font-size:13px;color:var(--mute);box-shadow:0 1px 6px rgba(0,0,0,.12);transition:opacity .6s}
@@ -103,7 +103,7 @@ details summary{cursor:pointer;font-weight:800;font-size:14px;min-height:32px;di
 <header class="top">
   <div class="ttl"><h1>Showroom planner</h1><p>True size, from drawing Office Layout V5.1 and photos of 24 Dec 2026</p></div>
   <nav class="views" id="views" aria-label="Camera views">
-    <button data-v="overview" class="on">Overview</button><button data-v="plan">Plan</button><button data-v="shutter">From the shutter</button><button data-v="window">From the window</button><button data-v="entrance">From the door</button><button data-v="upstairs">From upstairs</button>
+    <button id="labBtn" class="labbtn" aria-pressed="false" title="Show or hide all names (L)">Show names</button><button data-v="overview" class="on">Overview</button><button data-v="plan">Plan</button><button data-v="shutter">From the shutter</button><button data-v="window">From the window</button><button data-v="entrance">From the door</button><button data-v="upstairs">From upstairs</button>
   </nav>
   <div class="tools"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="run" aria-pressed="false">Run machines</button></div>
 </header>
@@ -599,7 +599,7 @@ addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)
 
 /* ---------- panel ---------- */
 const box4=i=>{const R=rects(i).flatMap(cor);return [Math.min(...R.map(p=>p[0])),Math.max(...R.map(p=>p[0])),Math.min(...R.map(p=>p[1])),Math.max(...R.map(p=>p[1]))];};
-function names(){const all=$('#tNames').checked;for(const i of ITEMS){const on=!!(i===sel||i===hover||(all&&!i.on)||(!sel&&kd(i).main));i.lab.visible=on;const el=i.lab.element;el.classList.toggle('sel',i===sel);if(el.textContent!==nm(i))el.textContent=nm(i);}}
+function names(){const all=$('#tNames').checked;for(const i of ITEMS){const on=!!(i===sel||i===hover||(all&&!i.on));i.lab.visible=on;const el=i.lab.element;el.classList.toggle('sel',i===sel);if(el.textContent!==nm(i))el.textContent=nm(i);}}
 const li=(c,t)=>{const l=document.createElement('li');if(c)l.className=c;l.textContent=t;return l;};
 function moveList(){const out=[],T=new Map(TODAY.map(a=>[a[0],a]));for(const i of ITEMS){if(i.on&&T.has(i.id)&&T.get(i.id)[5]===i.on)continue;const t=T.get(i.id);if(!t){out.push(`Bring in ${nm(i)}: ${mm(box4(i)[0])} mm from the TV wall, ${mm(box4(i)[2])} mm from the window`);continue;}
     const dx=i.x-t[2],dz=i.z-t[3],r=norm(i.r-(t[4]||0)),p=[];if(Math.abs(dz)>.015)p.push(`${mm(Math.abs(dz))} mm towards the ${dz>0?'shutter':'window'}`);if(Math.abs(dx)>.015)p.push(`${mm(Math.abs(dx))} mm towards the ${dx>0?'right wall':'TV wall'}`);if(Math.abs(r)>1)p.push(`turn ${Math.round(Math.abs(r))}° ${r>0?'left':'right'}`);if(i.on&&i.on!==(t[5]||null)){const o=ITEMS.find(q=>q.id===i.on);if(o)p.push(`put on ${nm(o)}`);}if(p.length)out.push(`${nm(i)}: ${p.join(', ')}`);}
@@ -665,15 +665,18 @@ const VIEWS={overview:()=>innerWidth<=760?[V(4.45,17.5,27.5),V(4.45,0,7.6),46]:f
 function flyTo(p,t,f=45,d=1.1){fly={p0:camera.position.clone(),t0:controls.target.clone(),f0:camera.fov,p1:p,t1:t,f1:f,t:0,d};}
 /* in the plan a drag slides the picture, elsewhere it turns it */
 function hands(plan){controls.mouseButtons.LEFT=plan?THREE.MOUSE.PAN:THREE.MOUSE.ROTATE;controls.mouseButtons.RIGHT=plan?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN;controls.touches.ONE=plan?THREE.TOUCH.PAN:THREE.TOUCH.ROTATE;controls.touches.TWO=plan?THREE.TOUCH.DOLLY_ROTATE:THREE.TOUCH.DOLLY_PAN;}
-function setView(v){view=v;hands(v==='plan');document.querySelectorAll('#views button').forEach(b=>{b.classList.toggle('on',b.dataset.v===v);});flyTo(...VIEWS[v]());}
-document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
-function look(i){if(!i)return;const K=kd(i),s=Math.max(K.w,K.r?4.7:K.d,1.2),t=V(i.x,Math.min(1,(K.top||K.h)/2)+i.y,i.z);const d=t.clone().sub(camera.position).setY(0);if(d.length()<.1)d.set(-1,0,-1);d.normalize();flyTo(V(t.x-d.x*s*1.25,t.y+s*.85+.3,t.z-d.z*s*1.25),t,45,.8);view='';hands(false);document.querySelectorAll('#views button').forEach(b=>b.classList.remove('on'));}
+function setView(v){view=v;hands(v==='plan');document.querySelectorAll('#views button[data-v]').forEach(b=>{b.classList.toggle('on',b.dataset.v===v);});flyTo(...VIEWS[v]());}
+document.querySelectorAll('#views button[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+function look(i){if(!i)return;const K=kd(i),s=Math.max(K.w,K.r?4.7:K.d,1.2),t=V(i.x,Math.min(1,(K.top||K.h)/2)+i.y,i.z);const d=t.clone().sub(camera.position).setY(0);if(d.length()<.1)d.set(-1,0,-1);d.normalize();flyTo(V(t.x-d.x*s*1.25,t.y+s*.85+.3,t.z-d.z*s*1.25),t,45,.8);view='';hands(false);document.querySelectorAll('#views button[data-v]').forEach(b=>b.classList.remove('on'));}
 controls.addEventListener('start',()=>{fly=null;$('#hint').classList.add('fade');});
 function shell(){const c=camera.position,in0=c.x>-.02&&c.x<W+.02&&c.z>-.05&&c.z<ZB&&c.y<H,up=$('#tUp').checked&&(c.y<MU-.05||(in0&&(c.x<UX+.4||c.y>F1+.4)));for(const [o,t] of SHELL)o.visible=t==='R'?c.y<5.5||in0:t==='U'?up:t==='W'?c.x>0:t==='E'?c.x<W:t==='N'?c.z>0:t==='S'?c.z<ZS||c.y<4&&c.x>4.8&&c.z<ZS+.1:t==='V'?c.z>0&&(in0||c.y<5):t==='T'?c.y<20:t==='t'?c.y>=20:t==='B'?c.z<ZB&&(c.y<8||c.z<ZS)||in0:true;
   gridG.visible=$('#tGrid').checked;const k=$('#tSock').checked;if(sockG.visible!==k){sockG.visible=k;}for(const o of sockG.children)o.visible=k;}
 const gridG=new THREE.Group();{const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0x1d47d8,transparent:true,opacity:.35});for(let i=1;i<W;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(.008,.004,ZB),m);l.position.set(i,.008,ZB/2);g.add(l);}for(let i=1;i<ZB;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(W,.004,.008),m);l.position.set(W/2,.008,i);g.add(l);}gridG.add(g);gridG.userData.nobake=true;scene.add(gridG);}
 const sockG=new THREE.Group();{for(const [x,z,t] of SOCK){const y=/1,200/.test(t)?1.2:.3,m=new THREE.Mesh(new THREE.BoxGeometry(.03,.1,.17),new THREE.MeshBasicMaterial({color:0x1d47d8}));if(z>17)m.rotation.y=Math.PI/2;m.position.set(x,y,z);sockG.add(m);const e=document.createElement('div');e.className='lab sock';e.textContent=t;const l=new CSS2DObject(e);l.position.set(x,y+.16,z);sockG.add(l);}sockG.userData.nobake=true;scene.add(sockG);}
 for(const id of ['tNames','tUp','tGrid','tSock','tSnap'])$('#'+id).onchange=()=>names();
+function syncLab(){const on=$('#tNames').checked,b=$('#labBtn');b.textContent=on?'Hide names':'Show names';b.setAttribute('aria-pressed',String(on));}
+$('#tNames').addEventListener('change',syncLab);function toggleLabs(){$('#tNames').checked=!$('#tNames').checked;syncLab();names();}$('#labBtn').onclick=toggleLabs;
+addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!e.ctrlKey&&!e.metaKey&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))toggleLabs();});
 let shutY=0;$('#tOpen').onchange=()=>{refresh();};
 function size(){const w=innerWidth,h=innerHeight,ph=w<=760;visA=ph?w/(h*.62):(w-350)/h;renderer.setSize(w,h);labelR.setSize(w,h);camera.aspect=w/h;if(ph)camera.setViewOffset(w,h,0,h*($('#panel').classList.contains('min')?-.045:.13),w,h);else camera.setViewOffset(w,h,172,0,w,h);camera.updateProjectionMatrix();}
 addEventListener('resize',size);

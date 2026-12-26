@@ -40,7 +40,7 @@ button,input,select{font:inherit;color:inherit}
 .row{display:flex;gap:6px;flex-wrap:wrap}
 .views{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:3px;scrollbar-width:none}
 .views button,.tools button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.views button.on,.tools button.on{background:var(--g);border-color:var(--g);color:#fff}
+.views button.on,.tools button.on{background:var(--g);border-color:var(--g);color:#fff}.views .labbtn{order:-1;position:sticky;left:0;z-index:2;margin-left:0;border:1px dashed #6d756f;background:#fff}.views .labbtn[aria-pressed=true]{background:#2b2f33;border:1px solid #2b2f33;color:#fff}
 .tools{display:flex;gap:6px;padding:0 3px}
 .tools button:disabled{color:var(--mute);background:var(--gs);box-shadow:none;cursor:default}
 .hint{position:fixed;left:12px;bottom:12px;max-width:calc(100% - 380px);background:var(--panel);border-radius:14px;padding:8px 14px;font-size:13px;color:var(--mute);box-shadow:0 1px 6px rgba(0,0,0,.12);transition:opacity .6s}
@@ -102,7 +102,7 @@ details summary{cursor:pointer;font-weight:800;font-size:14px;min-height:32px;di
 <header class="top">
   <div class="ttl"><h1>Showroom planner</h1><p>True size, from drawing Office Layout V5.1 and photos of 24 Dec 2026</p></div>
   <nav class="views" id="views" aria-label="Camera views">
-    <button data-v="overview" class="on">Overview</button><button data-v="plan">Plan</button><button data-v="shutter">From the shutter</button><button data-v="window">From the window</button><button data-v="entrance">From the door</button><button data-v="upstairs">From upstairs</button>
+    <button id="labBtn" class="labbtn" aria-pressed="false" title="Show or hide all names (L)">Show names</button><button data-v="overview" class="on">Overview</button><button data-v="plan">Plan</button><button data-v="shutter">From the shutter</button><button data-v="window">From the window</button><button data-v="entrance">From the door</button><button data-v="upstairs">From upstairs</button>
   </nav>
   <div class="tools"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="run" aria-pressed="false">Run machines</button></div>
 </header>

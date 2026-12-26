@@ -59,6 +59,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
 .views{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:3px;scrollbar-width:none}
 .views button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .views button.on{background:var(--g);border-color:var(--g);color:#fff}
+.views .labbtn{order:-1;position:sticky;left:0;z-index:2;margin-left:0;border:1px dashed #6d756f;background:#fff}.views .labbtn[aria-pressed=true]{background:#2b2f33;border:1px solid #2b2f33;color:#fff}
 .views button.plan{border-style:dashed;border-color:#5d8fc4}
 .views button.plan.on{background:#2f5f92;border-color:#2f5f92;border-style:solid}
 .hint{position:fixed;left:12px;bottom:12px;max-width:calc(100% - 370px);background:var(--panel);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--mute);box-shadow:0 1px 6px rgba(0,0,0,.12);transition:opacity .6s}
@@ -78,6 +79,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
     <button data-v="end" aria-pressed="false">End view</button>
     <button data-v="follow" aria-pressed="false">Follow a parcel</button>
     <button data-v="option" class="plan" aria-pressed="false">Option 1: 21 m conveyor (planned)</button>
+    <button id="labBtn" class="labbtn" aria-pressed="false" title="Show or hide all names and tags (L)">Show names</button>
   </nav>
 </header>
 <div class="hint" id="hint">Drag to rotate · Right-drag or two fingers to pan · Scroll or pinch to zoom · Click a part for details, double-click to zoom to it</div>
@@ -181,9 +183,9 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:2px 0 6px}
     <section class="sec">
       <h2>Show</h2>
       <div class="tg">
-        <label><input type="checkbox" id="cLab" checked>Labels</label>
+        <label><input type="checkbox" id="cLab">Labels</label>
         <label><input type="checkbox" id="cDim">Dimensions (mm)</label>
-        <label><input type="checkbox" id="cTag" checked>Parcel tags</label>
+        <label><input type="checkbox" id="cTag">Parcel tags</label>
         <label><input type="checkbox" id="cShd" checked>Shadows</label>
         <label class="wide"><input type="checkbox" id="cOpt">Option 1: 21 m conveyor (planned, not installed)</label>
       </div>
@@ -698,7 +700,7 @@ function pickFollow(){let b=null;for(const p of parcels)if(p.state==='belt'&&!p.
 function setFollow(p){if(follow?.p?.tag)follow.p.tag.element.classList.remove('focus');if(!follow)return;follow.p=p;follow.wait=0;if(p?.tag)p.tag.element.classList.add('focus');}
 function flyNear(p){const P=p.mesh.position;flyTo(V(P.x-0.6,P.y+1.3,P.z-2.1),V(P.x+1.0,P.y,P.z),0.9);}
 function stopFollow(){if(follow){setFollow(null);follow=null;}}
-function clearChips(){document.querySelectorAll('#views button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');});}
+function clearChips(){document.querySelectorAll('#views button[data-v]').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');});}
 function setView(v){
   clearChips(); const b=document.querySelector(`#views button[data-v="${v}"]`); b.classList.add('on'); b.setAttribute('aria-pressed','true');
   stopFollow();
@@ -750,12 +752,17 @@ clist.innerHTML=CAGES.map(c=>`<button class="cr${c.isRej?' rej':''}" data-c="${c
 for(const c of CAGES){c.row=clist.querySelector(`[data-c="${c.code}"]`);c.fillEl=c.row.querySelector('i');c.numEl=c.row.querySelector('em');}
 clist.addEventListener('click',e=>{const b=e.target.closest('.cr');if(!b)return;const c=CAGES.find(x=>x.code===b.dataset.c);stopFollow();clearChips();
   flyTo(c.isRej?V(c.cx+3.0,2.6,-2.4):V(c.cx-1.6,2.8,c.cz+Math.sign(c.cz)*3.2),V(c.cx,0.7,c.cz));select(c.hit);});
-document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+document.querySelectorAll('#views button[data-v]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
 const LC=labelR.domElement.classList;
 function applyDims(){const on=$('#cDim').checked;dimG.visible=on;OPT.children.forEach(o=>{if(o.userData.dim)o.visible=on;});LC.toggle('no-dims',!on);}
 $('#cDim').addEventListener('change',applyDims);
 $('#cLab').addEventListener('change',e=>LC.toggle('no-labs',!e.target.checked));
 $('#cTag').addEventListener('change',e=>LC.toggle('no-tags',!e.target.checked));
+// names and tags are hidden until asked for: the button, the L key, or the two boxes in the panel
+function syncLab(){const on=$('#cLab').checked||$('#cTag').checked,b=$('#labBtn');LC.toggle('no-labs',!$('#cLab').checked);LC.toggle('no-tags',!$('#cTag').checked);b.textContent=on?'Hide names':'Show names';b.setAttribute('aria-pressed',String(on));}
+function toggleLabs(){$('#cLab').checked=$('#cTag').checked=!($('#cLab').checked||$('#cTag').checked);syncLab();}
+$('#cLab').addEventListener('change',syncLab);$('#cTag').addEventListener('change',syncLab);$('#labBtn').addEventListener('click',toggleLabs);syncLab();
+addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!e.ctrlKey&&!e.metaKey&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))toggleLabs();});
 $('#cShd').addEventListener('change',e=>{sun.castShadow=e.target.checked;});
 $('#cOpt').addEventListener('change',e=>setOpt(e.target.checked));
 function setPlay(on){playing=on;$('#play').textContent=on?'Pause':'Play';}
