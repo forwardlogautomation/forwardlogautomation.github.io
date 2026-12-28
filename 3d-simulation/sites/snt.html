@@ -73,6 +73,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
     <button data-v="plan" aria-pressed="false">Plan</button>
     <button data-v="wsort" aria-pressed="false">Wheel sorter</button>
     <button data-v="tsort" aria-pressed="false">Tsort</button>
+    <button data-v="tip" aria-pressed="false">Tray tipping</button>
     <button data-v="d3" aria-pressed="false">3D sorter</button>
     <button data-v="d3in" aria-pressed="false">Inside a 3D sorter</button>
     <button data-v="airrob" aria-pressed="false">AIRROB</button>
@@ -592,24 +593,63 @@ function placeLift(l){l.mast.position.z=l.z+.2;l.car.position.y=l.y;l.head.rotat
   const zf=11.45,zq=l.z+.2,zb=(zf+zq-1.05)/2,[a,b,c]=l.ch;a.scale.z=Math.max(.02,zf-zb);a.position.z=(zf+zb)/2;b.scale.z=Math.max(.02,zq-zb);b.position.z=(zq+zb)/2;c.position.z=zb;}
 LIFTS.forEach(placeLift);
 
-// robots: black base with a yellow body and a yellow tray that tips sideways
-const TRG={base:new THREE.BoxGeometry(0.46,0.09,0.36),body:new THREE.BoxGeometry(0.42,0.07,0.33),wheel:(()=>{const g=new THREE.CylinderGeometry(0.045,0.045,0.03,14);g.rotateX(Math.PI/2);return g;})(),
-  // tray: high wall at the back, ends that slope down, open on the side it tips to
-  tray:(()=>{const P=[new THREE.BoxGeometry(0.46,0.02,0.36).toNonIndexed()];const w=new THREE.BoxGeometry(0.46,0.13,0.02);w.translate(0,0.065,0.17);P.push(w.toNonIndexed());
-    const sh=new THREE.Shape();sh.moveTo(-0.18,0);sh.lineTo(0.18,0);sh.lineTo(0.18,0.13);sh.lineTo(0.05,0.11);sh.lineTo(-0.18,0.03);sh.closePath();
-    for(const q of [-1,1]){const g=new THREE.ExtrudeGeometry(sh,{depth:0.015,bevelEnabled:false});g.rotateY(-Math.PI/2);g.translate(q*0.2225+0.0075,0,0);P.push(g.index?g.toNonIndexed():g);}return mergeGeometries(P);})()};
+// robots, after the site photos and video: a yellow moulded shell over a wavy black skirt, one wheel in the middle of each long side, and a deep yellow scoop
+// hinged along one long edge. A rod under the scoop pushes the far side up; the parcel slides out over the low lip.
+const HNG={y:0.178,z:-0.15};                                            // hinge line, in the robot's own frame
+const TRG=(()=>{
+  const N=72, ring=(hx,hz,r)=>{const o=[];for(let i=0;i<N;i++){const t=i/N*2*Math.PI,c=Math.cos(t),n=Math.sin(t),e=0.32;o.push([Math.sign(c)*Math.abs(c)**e*hx,Math.sign(n)*Math.abs(n)**e*hz]);}return o;};
+  const loft=(rows,cap)=>{const p=[],ix=[];rows.forEach(([hx,hz,y])=>ring(hx,hz).forEach(([x,z],i)=>p.push(x,typeof y==='function'?y(i/N*2*Math.PI):y,z)));
+    for(let j=0;j<rows.length-1;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N,c=a+N,d=b+N;ix.push(a,c,b,b,c,d);}
+    if(cap){const k=(rows.length-1)*N,m=p.length/3;p.push(0,rows[rows.length-1][2],0);for(let i=0;i<N;i++)ix.push(k+i,m,k+(i+1)%N);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;};
+  const wave=t=>0.082+0.02*Math.cos(2*t)-0.01*Math.cos(4*t);            // the skirt rises toward the two ends
+  const skirt=loft([[0.205,0.155,0.016],[0.224,0.174,0.03],[0.23,0.18,t=>wave(t)+0.004]]), shell=loft([[0.232,0.182,wave],[0.234,0.184,0.115],[0.228,0.178,0.138],[0.212,0.162,0.148]],true);
+  const wheel=(()=>{const g=new THREE.CylinderGeometry(0.043,0.043,0.022,28);g.rotateX(Math.PI/2);return g;})(), hub=(()=>{const P=[];const c=new THREE.CylinderGeometry(0.03,0.03,0.026,24);c.rotateX(Math.PI/2);P.push(c);for(let k=0;k<5;k++){const q=new THREE.BoxGeometry(0.008,0.05,0.029);q.rotateZ(k*Math.PI/5);P.push(q);}return mergeGeometries(P);})();
+  const arch=(()=>{const g=new THREE.CylinderGeometry(0.052,0.052,0.004,28);g.rotateX(Math.PI/2);return g;})();
+  // black parts on top: four rubber posts the scoop rests on, the hinge bar with its lugs, the lift motor; sensor slots in both ends
+  const fit=(()=>{const P=[];const add=(g,x,y,z)=>{g.translate(x,y,z);P.push(g);};
+    for(const x of [-0.17,0.17])for(const z of [-0.115,0.125])add(new THREE.CylinderGeometry(0.011,0.013,0.028,12),x,0.161,z);
+    {const g=new THREE.CylinderGeometry(0.007,0.007,0.36,10);g.rotateZ(Math.PI/2);add(g,0,HNG.y-0.013,HNG.z);} for(const x of [-0.13,0.13])add(new THREE.BoxGeometry(0.02,0.022,0.026),x,0.157,HNG.z);
+    add(new THREE.BoxGeometry(0.2,0.012,0.11),0,0.153,0.045);
+    for(const q of [-1,1])add(new THREE.BoxGeometry(0.012,0.02,0.2),q*0.229,0.108,0);return mergeGeometries(P);})();
+  // scoop: one sheet with rounded back corners; walls full height at the back, an S-curve down the ends, a low lip at the open side
+  const scoop=(()=>{const hx=0.226, zb=0.33, zf=-0.035, rc=0.06, path=[], H=0.148, L=0.026;                  // z from the hinge
+    const top=z=>{const u=Math.min(1,Math.max(0,(z-0.06)/0.15));return L+(H-L)*u*u*(3-2*u);};
+    const nA=16;for(let i=0;i<=nA;i++)path.push([-hx,zf+(zb-rc-zf)*i/nA,-1,0]);
+    for(let i=1;i<=8;i++){const t=i/8*Math.PI/2;path.push([-hx+rc-rc*Math.cos(t),zb-rc+rc*Math.sin(t),-Math.cos(t),Math.sin(t)]);}
+    for(let i=1;i<=6;i++)path.push([-hx+rc+(2*hx-2*rc)*i/6,zb,0,1]);
+    for(let i=1;i<=8;i++){const t=i/8*Math.PI/2;path.push([hx-rc+rc*Math.sin(t),zb-rc+rc*Math.cos(t),Math.sin(t),Math.cos(t)]);}
+    for(let i=1;i<=nA;i++)path.push([hx,zb-rc-(zb-rc-zf)*i/nA,1,0]);
+    const P=[];const prof=[[-0.045,0],[-0.022,0.004],[-0.008,0.014],[0,0.034]];
+    const sheet=(off,flip)=>{const p=[],ix=[],M=path.length,K=prof.length+3;
+      for(const [x,z,nx,nz] of path){const h=Math.max(top(z),L);const col=prof.map(([i,y])=>[i,Math.min(y,h)]);for(const f of [0.4,0.75,1])col.push([0.010*f,Math.max(Math.min(0.034,h),0.034+(h-0.034)*f)]);
+        for(const [i,y] of col)p.push(x+nx*(i+off),y-off*0.6,z+nz*(i+off));}
+      for(let j=0;j<M-1;j++)for(let k=0;k<K-1;k++){const a=j*K+k,b=a+1,c=a+K,d=c+1;flip?ix.push(a,c,b,b,c,d):ix.push(a,b,c,b,d,c);}
+      // floor: strips between the matching left and right points
+      for(let j=0;j<(M-1)/2;j++){const l=j*K,l2=(j+1)*K,r=(M-1-j)*K,r2=(M-2-j)*K;flip?ix.push(l,r,l2,r,r2,l2):ix.push(l,l2,r,r,l2,r2);}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return [g,p,K,M];};
+    const [i1,pi,K,M]=sheet(0,false),[o1,po]=sheet(0.006,true);P.push(i1,o1);
+    const rp=[],ri=[];for(let j=0;j<M;j++){const q=(j*K+K-1)*3;rp.push(pi[q],pi[q+1],pi[q+2],po[q],pi[q+1],po[q+2]);if(j<M-1){const a=j*2;ri.push(a,a+1,a+2,a+1,a+3,a+2);}}
+    const rim=new THREE.BufferGeometry();rim.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));rim.setIndex(ri);rim.computeVertexNormals();P.push(rim);
+    for(const g of P)g.deleteAttribute('uv');
+    for(const x of [-0.12,-0.06,0,0.06,0.12]){const g=new THREE.BoxGeometry(0.006,0.004,0.27);g.translate(x,0.001,0.12);g.deleteAttribute('uv');P.push(g);}   // ribs the parcel slides on
+    for(const x of [-0.1,0.1]){const g=new THREE.BoxGeometry(0.02,0.012,0.26);g.translate(x,-0.008,0.14);g.deleteAttribute('uv');P.push(g);}                  // stiffeners underneath
+    return mergeGeometries(P);})();
+  return {skirt,shell,wheel,hub,arch,fit,scoop,rod:new THREE.BoxGeometry(0.014,0.014,1),bar:(()=>{const g=new THREE.CylinderGeometry(0.007,0.007,0.17,8);g.rotateZ(Math.PI/2);return g;})()};})();
+const TRYM=M.tsY.clone();TRYM.side=THREE.DoubleSide;TRYM.color.set(0xffa40a);
 const TR=[];
 // traffic: three lanes. 0 = north edge (westbound), 1 = middle (eastbound), 2 = south edge (westbound)
-const LZN=[8.42,9.1,9.78], LDIR=[-1,1,-1], TXW=0.5, TXE=21.5, XHOLD=20.75;
+const LZN=[8.33,9.1,9.87], LDIR=[-1,1,-1], TXW=0.5, TXE=21.5, XHOLD=20.75;
 const NTR=18;
 for(let i=0;i<NTR;i++){
   const g=new THREE.Group();scene.add(g);
-  mkMesh(TRG.base,M.black,0,0.065,0,g); mkMesh(TRG.body,M.tsY,0,0.145,0,g);
-  for(const x of [-0.14,0.14]) for(const z of [-0.185,0.185]) mkMesh(TRG.wheel,M.dark,x,0.045,z,g);
-  const tray=new THREE.Group();tray.position.y=0.19;g.add(tray);mkMesh(TRG.tray,M.tsY,0,0,0,tray);
+  mkMesh(TRG.skirt,M.black,0,0,0,g); mkMesh(TRG.shell,TRYM,0,0,0,g); mkMesh(TRG.fit,M.black,0,0,0,g);
+  for(const q of [-1,1]){mkMesh(TRG.arch,M.black,0,0.05,q*0.184,g);const w=mkMesh(TRG.wheel,M.dark,0,0.043,q*0.186,g);mkMesh(TRG.hub,M.steel,0,0,0,w);}
+  const tray=new THREE.Group();tray.position.set(0,HNG.y,HNG.z);g.add(tray);mkMesh(TRG.scoop,TRYM,0,0,0,tray);
+  const rods=[-0.07,0.07].map(x=>mkMesh(TRG.rod,M.steel,x,0,0,g)); mkMesh(TRG.bar,M.black,0,-0.013,0.2,tray);
   const hb=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.4,0.4),HIDE);hb.position.y=0.18;g.add(hb);hits.push(hb);
   const el=document.createElement('div');el.className='tag ts';el.textContent='R'+(i+1);const tag=new CSS2DObject(el);tag.position.set(0,0.55,0);g.add(tag);OCC.push(tag);
-  const r={i,name:'Tsort robot '+(i+1),g,tray,el,x:i<9?20.2-i*2.1:19.4-(i-9)*2.1,z:LZN[i<9?0:2],lane:i<9?0:2,tl:-1,home:i%2,slot:0,wait:0,yaw:0,state:'run',t:0,parcel:null,dest:null,tilt:0,yawV:0,done:0,released:false,why:'Heading to a station'};
+  const r={i,name:'Tsort robot '+(i+1),g,tray,rods,el,x:i<9?20.2-i*2.1:19.4-(i-9)*2.1,z:LZN[i<9?0:2],lane:i<9?0:2,tl:-1,home:i%2,slot:0,wait:0,yaw:0,state:'run',t:0,parcel:null,dest:null,tilt:0,yawV:0,done:0,released:false,why:'Heading to a station'};
   hb.userData.info={kind:'tsr',r}; TR.push(r);
 }
 let tsN=0, ts3=0, tsLog=[], loadTime=2.4;
@@ -620,14 +660,21 @@ function loadRobot(r,side){                                             // side:
   for(const c of TCH) if(side!==-c.side&&(side||c.x>4.4)&&!c.full&&c.n+c.pend<CHCAP){opts.push({c,w:1});W+=1;}
   if(side>=0) for(const l of LIFTS) if(liftAvail(l)){opts.push({l,w:3.5});W+=3.5;}
   let u=Math.random()*W,o=opts[opts.length-1];for(const x of opts){u-=x.w;if(u<=0){o=x;break;}}
-  const m=mkParcel(false);m.scale.set(m.userData.l,m.userData.h,m.userData.w);m.position.set(0,0.02+m.userData.h/2,0);r.tray.add(m);r.parcel=m;
+  const m=mkParcel(false);m.scale.set(m.userData.l,m.userData.h,m.userData.w);m.position.set(0,0.004+m.userData.h/2,0.15);r.tray.add(m);r.parcel=m;
   if(o&&o.c){o.c.pend++;r.dest={kind:'ch',c:o.c,x:o.c.x,lane:o.c.side<0?0:2};r.why='Taking '+parcelName(m)+' to chute '+o.c.name;}
   else if(o){o.l.pend++;r.dest={kind:'lift',l:o.l,x:o.l.xc,lane:2};r.why='Taking '+parcelName(m)+' to '+o.l.name;}
   else {const c=TCH.find(q=>side!==-q.side&&q.x>4.4);c.pend++;r.dest={kind:'ch',c,x:c.x,lane:c.side<0?0:2};}
 }
+// robot scoop → top of the chute → down the slope, gaining speed → over the lip → carton
+const SLD=[];
+function slideChute(m,c,done){const p=m.getWorldPosition(V(0,0,0)),q=m.getWorldQuaternion(new THREE.Quaternion()),h=m.userData.h/2,E=(rx)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,0,0)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0,1,0),c.side<0?0:Math.PI));
+  if(m.parent)m.parent.remove(m);scene.add(m);m.position.copy(p);m.quaternion.copy(q);const sl=c.side*0.396, z=d=>c.edge+c.side*d;
+  SLD.push({m,done,t:0,i:0,K:[{p,q},{p:V(c.x,0.725+h,z(0.13)),q:E(sl),d:0.16,e:1.3},{p:V(c.x,0.425+h,z(0.84)),q:E(sl),d:0.44,e:1.5},{p:V(c.x,0.41+h,z(1.0)),q:E(sl*0.5),d:0.08,e:1},{p:chutePos(c,Math.min(c.n,CHCAP-1)).add(V(0,h,0)),q:E(0),d:0.2,e:1.7}]});}
+function stepSlide(dt){for(let i=SLD.length-1;i>=0;i--){const s=SLD[i];s.t+=dt;let b=s.K[s.i+1];while(b&&s.t>=b.d){s.t-=b.d;s.i++;b=s.K[s.i+1];}
+  if(!b){SLD.splice(i,1);scene.remove(s.m);s.done();continue;} const a=s.K[s.i],u=(s.t/b.d)**b.e;s.m.position.lerpVectors(a.p,b.p,u);s.m.quaternion.slerpQuaternions(a.q,b.q,u);}}
 function releaseTS(r){const m=r.parcel;r.parcel=null;const d=r.dest;tsN++;tsLog.push(simT);
-  if(d.kind==='ch'){const c=d.c;flyParcel(m,V(c.x,0.72,c.edge+c.side*0.2),0.25,0.03,()=>flyParcel(m,V(c.x,0.46,c.outer-c.side*0.02),0.4,0,()=>flyParcel(m,chutePos(c,Math.min(c.n,CHCAP-1)).add(V(0,0.04,0)),0.2,0,()=>{
-    c.pend--;c.n=Math.min(CHCAP,c.n+1);if(c.n>=CHCAP&&!c.full){c.full=true;c.tf=simT;c.clr=rnd(8,18);}drawChute(c);})));}
+  if(d.kind==='ch'){const c=d.c;slideChute(m,c,()=>{
+    c.pend--;c.n=Math.min(CHCAP,c.n+1);if(c.n>=CHCAP&&!c.full){c.full=true;c.tf=simT;c.clr=rnd(8,18);}drawChute(c);});}
   else {const l=d.l;l.state='recv';flyParcel(m,V(l.xc,LYH+0.02+m.userData.h/2,LZ),0.36,0.06,()=>{l.pend--;liftReceive(l,m);});}
   r.done++; sendHome(r);}
 function liftReceive(l,m){const opts=CRATES.filter(c=>c.lift===l.i&&!c.full&&c.n+c.pend<CRCAP);const c=opts.length?pick(opts):CRATES.find(c=>c.lift===l.i);
@@ -651,7 +698,7 @@ function laneClear(r,l){for(const o of TR)if(o!==r&&inLane(o,l)){const d=(o.x-r.
 function tsDrive(r,x,dt){const dir=LDIR[r.lane],dist=Math.max(0,(x-r.x)*dir),mv=Math.max(0,Math.min(TSV*dt,dist,gapAhead(r,r.lane)-TSP));r.x+=mv*dir;r.moving=mv>1e-6;return dist-mv<1e-6;}
 function tsCross(r,l){if(!laneClear(r,l))return false;r.tl=l;r.state='cross';r.moving=true;return true;}
 const faceDest=r=>r.dest.lane===0?0:Math.PI;                                                            // open side of the tray towards the chutes it will use
-function stepTS(dt){
+function stepTS(dt){ stepSlide(dt);
   for(const r of TR){ r.moving=false;
     if(r.state==='cross'){const z=LZN[r.tl],d=z-r.z;r.yaw=Math.abs(d)<0.12?r.yaw:(d>0?-Math.PI/2:Math.PI/2);r.moving=true;r.z+=Math.sign(d)*Math.min(XV*dt,Math.abs(d));
       if(Math.abs(z-r.z)<1e-6){r.z=z;r.lane=r.tl;r.tl=-1;r.state='run';r.t=0.3;r.yaw=r.parcel?faceDest(r):(r.lane===2?Math.PI:0);}continue;}
@@ -661,9 +708,10 @@ function stepTS(dt){
       continue;}
     if(r.slot&&r.st&&r.parcel&&(r.st.dir>0?r.x<XHOLD:r.lane===1)){r.st.slot[r.slot-1]=null;r.slot=0;r.st=null;}
     if(r.state==='waitLift'){if(r.dest.l.state==='idle'){r.state='drop';r.t=0;r.dest.l.state='recv';}continue;}
-    if(r.state==='drop'){r.t+=dt;const A=-1.05;r.tilt=r.t<0.3?A*r.t/0.3:r.t<0.75?A:r.t<1?A*(1-(r.t-0.75)/0.25):0;
-      if(!r.released&&r.t>=0.28){r.released=true;releaseTS(r);}
-      if(r.t>=1){r.tilt=0;r.state='run';r.released=false;r.dest=null;r.t=0;}continue;}
+    if(r.state==='drop'){r.t+=dt;const t=r.t,A=-1.1;                                                     // from the video: up in 0.3 s, held 0.3 s, down in 0.6 s
+      r.tilt=t<0.3?A*ease(t/0.3):t<0.6?A:t<1.2?A*(1-ease((t-0.6)/0.6)):0;
+      if(!r.released){const u=clamp((t-0.17)/0.25,0,1);r.parcel.position.z=0.15-0.2*u*u;if(u>=1){r.released=true;releaseTS(r);}}   // the parcel starts to slide once the scoop is steep enough
+      if(t>=1.2){r.tilt=0;r.state='run';r.released=false;r.dest=null;r.t=0;}continue;}
     if(r.parcel){const d=r.dest;
       if(r.lane!==1&&d.x>r.x+1e-4){tsCross(r,1);continue;}                                                // loaded at station 01: out by the middle lane
       if(r.round){                                                                                        // edge lane was busy at its chute: go round by the station 02 end
@@ -692,7 +740,9 @@ function stepTS(dt){
   for(const c of CRATES) if(c.full&&simT-c.tf>c.clr){c.n=0;c.full=false;drawCrate(c);}
 }
 function placeTS(rdt){for(const r of TR){let d=((r.yaw-r.yawV+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;r.yawV+=d*Math.min(1,rdt*9);
-  r.g.position.set(r.x,TS.h,r.z);r.g.rotation.y=r.yawV;r.tray.rotation.x=r.tilt;r.tray.position.y=0.19+0.17*Math.sin(-r.tilt);}}
+  r.g.position.set(r.x,TS.h,r.z);r.g.rotation.y=r.yawV;r.tray.rotation.x=r.tilt;
+  const by=0.206*Math.sin(-r.tilt)-0.016*Math.cos(r.tilt)+HNG.y, bz=0.2*Math.cos(r.tilt)+HNG.z, ay=0.158, az=0.005, dy=by-ay, dz=bz-az, l=Math.hypot(dy,dz);   // the lift rods reach from the motor to the bar under the scoop
+  for(const o of r.rods){o.position.y=(ay+by)/2;o.position.z=(az+bz)/2;o.rotation.x=-Math.atan2(dy,dz);o.scale.z=l;}}}
 
 /* ---------- wheel sorter: spine of swivel wheels with 5 chute positions (two chutes a side), cages, reject, scanner, infeed ---------- */
 const WZM=(WZ0+WZ1)/2;
@@ -1212,7 +1262,7 @@ aD(-0.505,5.1,9.495,5.1,'10000'); aD(10.6,-0.4,10.6,4.6,'5000'); aD(XRK,-0.75,7.
 [[0,0.6,'600'],[0.6,1.45,'850'],[1.45,2.65,'1200'],[2.65,3.5,'850'],[3.5,4.1,'600']].forEach(([a,b,t])=>aD(-0.6,a,-0.6,b,t));
 
 /* ---------- camera views, fly, follow ---------- */
-let visA=1, autoDim=false, fly=null, follow=null, selObj=null, shown='';
+let visA=1, autoDim=false, fly=null, tip=null, follow=null, selObj=null, shown='';
 function fit(pos,tgt){const k=visA<0.9?1.45:visA<1.25?Math.pow(1.25/visA,0.85):1;return [tgt.clone().add(pos.clone().sub(tgt).multiplyScalar(k)),tgt];}
 const VIEWS={
   overview:()=>visA<0.9?[V(68,90,26),V(-1,0,15)]:[V(39.6,8.6,29.4),V(7.5,0.2,9.3),50],
@@ -1224,7 +1274,12 @@ const VIEWS={
   airrob:()=>fit(W2(12.6,9.4,7.4),W2(5.0,1.7,1.35))
 };
 function flyTo(pos,tgt,dur=1.1,fov=45){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos.clone(),t1:tgt.clone(),f0:camera.fov,f1:fov,t:0,dur};}
-controls.addEventListener('start',()=>{fly=null;});
+controls.addEventListener('start',()=>{fly=null;tip=null;});
+// tray tipping: watch one robot arrive at a north-side chute and tip, then move to the next
+function tipStep(rdt){const T=tip;T.hold-=rdt;
+  if(!T.r||(T.r.state==='run'&&!T.r.parcel&&T.hold<=0)){const L=TR.filter(r=>r.parcel&&r.state==='run'&&r.lane===0&&r.dest.kind==='ch'&&r.dest.lane===0&&r.x-r.dest.x>0.9).sort((a,b)=>(a.x-a.dest.x)-(b.x-b.dest.x));if(L.length){T.r=L[0];T.x=T.r.dest.x;T.hold=0;}}
+  if(T.r&&T.r.state==='drop')T.hold=1.1/simSpeed;
+  const k=1-Math.exp(-3.2*rdt), far=visA<0.9?1.5:1;controls.target.lerp(V(T.x-0.05,0.8,8.02),k);camera.position.lerp(V(T.x+1.05*far,0.8+0.95*far,8.02-1.65*far),k);}
 function clearChips(){document.querySelectorAll('#views button[data-v]').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');});}
 const FOLLOWABLE=()=>[...AR,...BOTS,...TR];
 function setFollow(f){for(const o of FOLLOWABLE())(o.el||o.tag.element).classList.remove('focus');follow=f;if(f)(f.el||f.tag.element).classList.add('focus');}
@@ -1232,11 +1287,13 @@ function followPos(f){if(f.g)return f.g.getWorldPosition(V(0,0,0)).setY(TR.inclu
 function flyNear(f){const P=followPos(f);if(!f.g)flyTo(V(P.x+1.95,P.y+0.95,P.z-0.13),P,1.0);else if(TR.includes(f))flyTo(V(P.x-1.6,P.y+1.8,P.z+3.2),P,0.9);else flyTo(V(P.x+2.2,P.y+2.0,P.z+3.0),P,0.9);}
 function setView(v){
   clearChips(); const b=document.querySelector(`#views button[data-v="${v}"]`); b.classList.add('on'); b.setAttribute('aria-pressed','true');
-  setFollow(null);
+  setFollow(null); tip=null;
+  if(v==='tip'){fly=null;camera.fov=45;camera.updateProjectionMatrix();tip={r:null,x:14,hold:0};}
   if(autoDim&&v!=='plan'){$('#cDim').checked=false;applyDims();autoDim=false;}
   if(v==='plan'&&!$('#cDim').checked){$('#cDim').checked=true;applyDims();autoDim=true;}
   if(v==='follow'){const r=TR.find(o=>o.parcel&&o.state==='run')||TR[0];setFollow(r);flyNear(r);return;}
   if(v==='aisle'){setFollow(AR[0]);flyNear(AR[0]);return;}
+  if(v==='tip')return;
   const [p,t,f]=VIEWS[v](); flyTo(p,t,1.2,f||45);
 }
 function followStep(rdt){const P=followPos(follow),old=controls.target.clone();controls.target.lerp(P,1-Math.exp(-5*rdt));camera.position.add(controls.target.clone().sub(old));}
@@ -1258,7 +1315,7 @@ function renderInfo(){
   else if(i.kind==='bot'){const b=i.bot;title=b.name;rows=[['Now',b.waiting?'Waiting for the way to clear':b.why],['Carrying',b.tote?toteName(b.tote.userData.t):'nothing'],['Round trips',String(b.trips)],['Size','588 × 507 × 216 mm']];
     note='The floorbot drives along the aisle and backs onto a mat under the racks, where the AIRROB takes and gives its tote over the front of the tray, and on to the workstation. The way it goes follows the grid on the control screen on site; the order in which floorbots wait for each other is assumed.';key=b.name+b.why+b.waiting+(b.tote?1:0)+b.trips;}
   else if(i.kind==='tsr'){const r=i.r;title=r.name;rows=[['Now',r.state==='drop'?'Tipping its parcel':r.why],['Carrying',r.parcel?parcelName(r.parcel):'nothing'],['Parcels delivered',String(r.done)],['Size (est.)','460 × 360 mm']];
-    note='The robot carries one parcel at a time from an induction station to its chute or to a 3D sorter, then tips its tray sideways to drop it, and goes back down the middle lane for the next one.';key=r.name+r.why+r.state+r.done;}
+    note='The robot carries one parcel at a time from an induction station to its chute or to a 3D sorter, then tips its tray sideways to drop it: the scoop is hinged along one side, a rod pushes the other side up to about 60° in 0.3 s, and the parcel slides out over the low lip. It then goes back down the middle lane for the next one.';key=r.name+r.why+r.state+r.done;}
   else if(i.kind==='lift'){const L=i.L,cr=CRATES.filter(c=>c.lift===L.i);title=L.name;rows=[['Baskets','40 (4 levels × 5, on both sides of the aisle)'],['Parcels in baskets',String(cr.reduce((a,c)=>a+c.n,0))],['Full baskets',String(cr.filter(c=>c.full).length)],['Scoop',{idle:'Waiting at the deck',recv:'Taking a parcel',up:L.crate?'Going to level '+(L.crate.tier+1)+', basket '+(L.crate.col+1):'Moving',tip:'Tipping into the basket',down:'Coming back'}[L.state]]];
     note='A Tsort robot tips its parcel into the orange scoop at the deck end. The scoop runs along the aisle and up its mast at the same time, turns to the basket and tips. Full baskets are taken out by hand from the outside.';key=L.name+L.state+cr.reduce((a,c)=>a+c.n,0);}
   else if(i.kind==='wch'){const c=i.c,rej=c===WREJ;title=rej?'Wheel sorter · reject cage':'Wheel sorter · chute '+c.name;
@@ -1355,6 +1412,7 @@ function loop(){
   visuals(rdt);
   if(fly){fly.t+=rdt;const u=Math.min(1,fly.t/fly.dur),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);
     if(fly.f0!==fly.f1){camera.fov=lerp(fly.f0,fly.f1,e);camera.updateProjectionMatrix();}if(u>=1)fly=null;}
+  else if(tip) tipStep(rdt);
   else if(follow) followStep(rdt);
   if(selObj&&selBox.visible) selBox.setFromObject(selObj);
   controls.update();
